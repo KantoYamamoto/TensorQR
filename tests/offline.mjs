@@ -49,6 +49,11 @@ try {
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await page.waitForFunction(() => document.querySelector("[data-offline-status]")?.textContent.includes("ready to scan"));
   await page.context().setOffline(true);
+  for (const [selector, path] of [['a[download="TensorQR.html"]', "offline.html"], ["#food a[download]", "examples/food.png"]]) {
+    const download = page.waitForEvent("download");
+    await click(selector);
+    assert.deepEqual(readFileSync(await (await download).path()), readFileSync("docs/" + path));
+  }
   await page.goto(demo);
   await result("Curry");
   await page.evaluate(() => {
