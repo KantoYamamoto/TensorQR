@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fetchGallery, issuesURL, submissionURL } from "../docs/gallery.js";
-import { createFour, createTarget, encodeForIPhone } from "../docs/model.js";
+import { createFour, createTarget } from "../docs/compact.js";
 import { modelURL } from "../docs/qr.js";
-import { curry, hotdog } from "../docs/samples.js";
-import { dishes } from "./legacy-dishes.mjs";
+import { curry, hotdog, food } from "../docs/presets.js";
 
 const pages = "https://kantoyamamoto.github.io/TensorQR/";
 const repo = "https://github.com/KantoYamamoto/TensorQR/issues";
@@ -19,14 +18,14 @@ function issue(number, model = curry) {
 
 test("submission opens a draft on the fixed repository without a request or photo", t => {
   const request = t.mock.method(globalThis, "fetch", () => assert.fail("unexpected request"));
-  const model = { ...dishes, name: "赤 & 青 + 白?", photo: "private.jpg" };
+  const model = { ...curry, name: "赤 & 青 + 白?", photo: "private.jpg" };
   const draft = new URL(submissionURL(model));
   assert.equal(issuesURL, repo);
   assert.equal(draft.origin + draft.pathname, repo + "/new");
   assert.equal(draft.hash, "");
   assert.deepEqual([...draft.searchParams], [
     ["title", "[TensorQR] 赤 & 青 + 白?"],
-    ["body", modelURL({ ...dishes, name: model.name }, pages)]
+    ["body", modelURL({ ...curry, name: model.name }, pages)]
   ]);
   assert.equal(request.mock.callCount(), 0);
   assert.throws(() => submissionURL({ ...curry, name: "@test" }), /mentions/);
@@ -36,13 +35,13 @@ test("submission opens a draft on the fixed repository without a request or phot
 
 test("gallery drafts round-trip the same target with and without a Maybe threshold", async t => {
   const models = [
-    createTarget("Hot dog", -0.01, hotdog.weights, -0.11),
-    createTarget("Hot dog", -0.01, hotdog.weights)
+    createTarget("Hot dog", hotdog.threshold, hotdog.weights, 6.875),
+    hotdog
   ];
   const issues = models.map((model, index) => {
     const draft = new URL(submissionURL(model)).searchParams;
     assert.equal(draft.get("title"), "[TensorQR] Hot dog");
-    assert.ok(draft.get("body").startsWith(pages + "#TQR2:"));
+    assert.ok(draft.get("body").startsWith(pages + "#TQV:"));
     return { number: index + 1, state: "open", user: { login: "Test-123" }, ...Object.fromEntries(draft) };
   });
   assert.notEqual(issues[0].body, issues[1].body);
@@ -51,24 +50,18 @@ test("gallery drafts round-trip the same target with and without a Maybe thresho
   assert.deepEqual(items.map(item => item.model), models);
 });
 
-test("the gallery keeps four-class CNNs distinct from older palette models with the same name", async t => {
-  const model = createFour(dishes.name, dishes.labels, curry.weights + hotdog.weights.slice(-27));
+test("the gallery accepts four-class codes and skips previous QR formats", async t => {
+  const model = createFour("", food.labels, food.weights);
   const draft = Object.fromEntries(new URL(submissionURL(model)).searchParams);
-  assert.ok(draft.body.startsWith(pages + "#TQR3:"));
+  assert.ok(draft.body.startsWith(pages + "#TQV:"));
   const post = { ...issue(7), ...draft };
-  t.mock.method(globalThis, "fetch", async () => Response.json([post, issue(6, dishes)]));
-  assert.deepEqual((await fetchGallery()).map(item => item.model), [model, dishes]);
-});
-
-test("previously published TQR1 label pairs still open after compact encoding", async t => {
-  const post = { ...issue(5), body: pages + "#" + encodeForIPhone(curry) };
-  t.mock.method(globalThis, "fetch", async () => Response.json([post]));
-  const items = await fetchGallery();
-  assert.deepEqual(items.map(item => item.model), [curry]);
+  const obsolete = { ...issue(6), body: pages + "#TQR1:" + btoa("{}") };
+  t.mock.method(globalThis, "fetch", async () => Response.json([post, obsolete]));
+  assert.deepEqual((await fetchGallery()).map(item => item.model), [food]);
 });
 
 test("gallery reads one public page, returns at most 100 entries and reconstructs issue URLs", async t => {
-  const issues = Array.from({ length: 101 }, (_, i) => issue(200 - i, i ? curry : dishes));
+  const issues = Array.from({ length: 101 }, (_, i) => issue(200 - i, i ? curry : food));
   issues[0].body = "説明\r\n\r\n" + issues[0].body + "\r\n";
   issues[0].html_url = "https://example.org/";
   const request = t.mock.method(globalThis, "fetch", async () => Response.json(issues));
@@ -84,7 +77,7 @@ test("gallery reads one public page, returns at most 100 entries and reconstruct
   assert.equal(options.referrerPolicy, "no-referrer");
   assert.equal(options.redirect, "error");
   assert.equal(items.length, 100);
-  assert.deepEqual(items[0], { model: dishes, author: "Test-123", issueURL: repo + "/200" });
+  assert.deepEqual(items[0], { model: food, author: "Test-123", issueURL: repo + "/200" });
   assert.deepEqual(items.at(-1), { model: curry, author: "Test-123", issueURL: repo + "/101" });
 });
 
@@ -100,8 +93,8 @@ test("unrelated issues and malformed links are skipped without hiding valid post
       ok.body.replace(pages, pages + "other/"), ">" + ok.body, ok.body + "\n" + ok.body
     ].map(body => ({ ...ok, body })),
     { ...ok, title: "[TensorQR] 別の分類器" },
-    issue(9, { ...dishes, name: "<b>料理</b>" }),
-    issue(10, { ...curry, labels: ["[link](https://example.org)", "B"] })
+    issue(9, { ...curry, name: "<b>料理</b>" }),
+    issue(10, { ...curry, name: "[link](https://example.org)" })
   ];
   t.mock.method(globalThis, "fetch", async () => Response.json([...rejected, ok]));
   assert.deepEqual(await fetchGallery(), [{ model: curry, author: "Test-123", issueURL: repo + "/8" }]);

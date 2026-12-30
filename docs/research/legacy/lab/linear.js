@@ -1,58 +1,10 @@
 // Experimental four-class model for 32 × 32 RGB pixels. No trained parameters
 // are built into this module. All three affine functions come from the QR.
 import { encodeBase44, decodeBase44 } from "./pack.js";
-
-
-// Re-express the same 54 features using luminance, chromatic contrasts and
-// differences between adjacent crop sizes. Fixed powers of two compensate
-// for lower variation in green contrast, derivative and crop differences.
-function contrast(x) {
-  const y = [];
-  for (let j = 0; j < 54; j += 3) {
-    const r = x[j], g = x[j + 1], b = x[j + 2];
-    const k = j % 18 < 3 ? 1 : j % 18 < 6 ? 2 : 4;
-    y.push(k * (r + 2 * g + b) / 4, k * (r - b), k * (4 * g - 2 * r - 2 * b));
-  }
-  for (let j = 0; j < 18; j++) {
-    const a = y[j], b = y[j + 18], c = y[j + 36];
-    y[j] = (a + b + c) / 3;
-    y[j + 18] = 2 * (a - b);
-    y[j + 36] = 2 * (b - c);
-  }
-  return y;
-}
+import { contrast, features } from "../../../food-model.js";
 
 function check(value) {
   if (!value) throw new Error("Invalid linear classifier.");
-}
-
-function features(rgb) {
-  check(rgb.length === 3072);
-  const result = [];
-  for (const inset of [0, 4, 8]) {
-    const end = 32 - inset;
-    for (const order of [0, 1, 2]) {
-      const sums = [0, 0, 0], squares = [0, 0, 0];
-      let count = 0;
-      for (let y = inset + (order === 1 ? 1 : 0); y < end; y++) {
-        for (let x = inset + (order === 2 ? 2 : 0); x < end; x++) {
-          count++;
-          for (let c = 0; c < 3; c++) {
-            const i = (32 * y + x) * 3 + c;
-            let v = rgb[i];
-            if (order === 1) v -= rgb[i - 96];
-            if (order === 2) v += rgb[i - 6] - 2 * rgb[i - 3];
-            sums[c] += Math.abs(v);
-            squares[c] += v * v;
-          }
-        }
-      }
-      // Accumulate in integers so horizontal flips leave features identical.
-      result.push(...sums.map(s => s / (count * 255)));
-      result.push(...sums.map((s, c) => Math.sqrt(squares[c] * count - s * s) / (count * 255)));
-    }
-  }
-  return result;
 }
 
 export function predictLinear(model, rgb) {

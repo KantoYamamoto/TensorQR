@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import jsQR from "jsqr";
-import { createFour, createTarget, encodeForIPhone, encodeModel } from "../docs/model.js";
-import { modelFromText, modelURL, renderQR } from "../docs/qr.js";
-import { curry, hotdog, sushi, cat, mug, food } from "../docs/samples.js";
-import { dishes } from "./legacy-dishes.mjs";
+import { createFour, createTarget, encodeModel, modelSize } from "../docs/compact.js";
+import { modelFromText, modelURL, renderQR, qrMatrix } from "../docs/qr.js";
+import { curry, hotdog, sushi, cat, mug, food } from "../docs/presets.js";
+import { scanText } from "../docs/media.js";
 
 const pages = "https://kantoyamamoto.github.io/TensorQR/";
 
@@ -30,26 +30,25 @@ function scanRenderedQR(text) {
   renderQR(canvas, text);
   const qr = jsQR(pixels, canvas.width, canvas.height);
   assert.ok(qr, "jsQR could not read the rendered QR code");
+  assert.equal(scanText(pixels, canvas.width, canvas.height), text);
+  assert.equal(qr.version, qrMatrix(text).version);
   return qr.data;
 }
 
-function sixColors() {
-  const labels = ["赤", "緑", "青", "黄", "紫", "水"].map(color => color + "色のアクセサリーの見本");
-  const weights = new Uint8Array(64 * labels.length);
-  for (const [i, bin] of [48, 12, 3, 60, 51, 15].entries()) weights[i * 64 + bin] = 255;
-  return {
-    kind: "palette", name: "身近な小物を分ける六色のカラーチャート", labels,
-    weights: Buffer.from(weights).toString("base64")
-  };
-}
-
-for (const model of [curry, hotdog, sushi, cat, mug, food, dishes, sixColors()]) {
-  test(`${model.name} (${model.kind}) survives scans of the full link and the model data byte for byte`, () => {
+for (const [model, length, version] of [
+  [curry, 41, 4], [hotdog, 72, 5], [sushi, 78, 5], [cat, 79, 5], [mug, 80, 5], [food, 79, 5]
+]) {
+  test(`${model.name} fits ${length} bytes in V${version}-M and scans offline and as a link`, () => {
     const raw = encodeModel(model);
-    const prefix = { palette: "TQR1:", conv9: "TQR2:", conv4: "TQR3:" };
-    assert.ok(raw.startsWith(prefix[model.kind]));
+    assert.match(raw, /^TQV:[0-9A-Z$%*+.\/:-]+$/);
+    assert.ok(raw.length <= 122);
+    assert.equal(modelSize(model), length);
+    const matrix = qrMatrix(raw);
+    assert.equal(matrix.version, version);
+    assert.equal(matrix.size, 17 + 4 * version);
     const link = modelURL(model, pages + "index.html?discard=1#old");
-    assert.equal(link, pages + "#" + raw);
+    assert.equal(link, pages + "#" + raw.replaceAll("%", "%25"));
+    assert.ok(qrMatrix(link).version > version);
     for (const text of [link, raw]) {
       const scanned = scanRenderedQR(text);
       assert.equal(scanned, text);
@@ -60,45 +59,21 @@ for (const model of [curry, hotdog, sushi, cat, mug, food, dishes, sixColors()])
   });
 }
 
-test("four-class web QR codes preserve UTF-8 labels, order and packed weights", () => {
-  const model = createFour("料理と飲み物", ["カレー", "牛丼", "カプチーノ", "ラーメン"],
-    " " + curry.weights + "\\".repeat(25) + " ");
-  const { name, labels, weights } = model;
-  const raw = "TQR3:" + Buffer.from(JSON.stringify({ name, labels, weights })).toString("base64");
-  assert.equal(encodeModel(model), raw);
-  assert.equal(modelURL(model, pages), pages + "#" + raw);
-  assert.deepEqual(modelFromText("#" + raw), model);
-  for (const text of [raw, pages + "#" + raw]) {
-    const scanned = scanRenderedQR(text);
-    assert.equal(scanned, text);
-    assert.deepEqual(modelFromText(scanned), model);
-  }
-  assert.throws(() => encodeForIPhone(model), /web QR code/);
+test("the four-class QR carries custom labels in order, the model name and weights", () => {
+  const model = createFour("Food", ["Tea", "Stew", "Cafe", "Rice"], food.weights);
+  assert.equal(model.name, "Food");
+  assert.equal(model.weights, food.weights);
+  const text = encodeModel(model);
+  assert.deepEqual(modelFromText(scanRenderedQR(text)), model);
 });
 
-test("web QR codes include the lower threshold only when Maybe is enabled", () => {
-  const settings = { target: "Hot dog", threshold: -0.01, weights: hotdog.weights };
-  for (const options of [{}, { maybeThreshold: -0.11 }]) {
-    const model = createTarget(settings.target, settings.threshold, settings.weights, options.maybeThreshold);
-    const scanned = scanRenderedQR(modelURL(model, pages));
-    assert.ok(scanned.startsWith(pages + "#TQR2:"));
-    const data = Buffer.from(new URL(scanned).hash.slice("#TQR2:".length), "base64");
-    assert.deepEqual(JSON.parse(data.toString("utf8")), { ...settings, ...options });
-    assert.deepEqual(modelFromText(scanned), {
-      kind: "conv9", name: "Hot dog", labels: ["not Hot dog", "Hot dog"],
-      threshold: -0.01, weights: hotdog.weights, ...options
-    });
-  }
-});
-
-test("iPhone QR codes keep two labels and omit the web-only Maybe threshold", () => {
-  const model = createTarget("Hot dog", -0.01, hotdog.weights, -0.11);
-  const raw = scanRenderedQR(encodeForIPhone(model));
-  assert.ok(raw.startsWith("TQR1:"));
-  const expected = createTarget("Hot dog", -0.01, hotdog.weights);
-  assert.deepEqual(JSON.parse(Buffer.from(raw.slice(5), "base64").toString("utf8")), expected);
-  assert.deepEqual(modelFromText(raw), expected);
-  assert.deepEqual(modelFromText(pages + "#" + raw), expected);
+test("a 255-tick Maybe band does not increase the largest model's QR size", () => {
+  const { name, threshold, weights } = mug;
+  const model = createTarget(name, threshold, weights, threshold - 255 / 64);
+  const text = encodeModel(model);
+  assert.equal(modelSize(model), 80);
+  assert.equal(qrMatrix(text).version, 5);
+  assert.deepEqual(modelFromText(scanRenderedQR(text)), model);
 });
 
 test("HTTP(S) links and pasted fragments supply model data without a network request", t => {

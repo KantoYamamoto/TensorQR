@@ -1,4 +1,4 @@
-// See playground.html for model sources and how the examples were produced.
+// Historical Tiny CNN baselines. The active models are in presets.js.
 export const curry = {
   "kind": "conv9",
   "labels": [

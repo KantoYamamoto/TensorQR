@@ -1,9 +1,9 @@
 // QR Lab base-44 encoding. Re-encode to check the canonical representation.
 import { encodeModel } from "../../../model.js";
+import { toBytes, encodeInteger, decodeInteger } from "../../../base44.js";
+export { encodeBase44, decodeBase44 } from "../../../base44.js";
 
 const prefix = "TQ5:";
-// Every symbol fits QR alphanumeric mode. Spaces could be lost to trim().
-const alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$%*+-./:";
 const utf8 = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
@@ -13,15 +13,6 @@ function check(valid) {
 
 function canonical(pair) {
   return pair < 32 || pair === 34 ? pair + 81 : pair;
-}
-
-function toBytes(value) {
-  const bytes = [];
-  while (value > 0n) {
-    bytes.push(Number(value & 255n));
-    value >>= 8n;
-  }
-  return Uint8Array.from(bytes.reverse());
 }
 
 function toInteger(model) {
@@ -72,41 +63,6 @@ function toInteger(model) {
     value = legacy ? value * 95n + BigInt(c - 32) : value * 81n + BigInt(c % 81);
   }
   return value * 10n + BigInt(tag + (legacy ? 5 : 0));
-}
-
-function encodeInteger(value) {
-  let body = "";
-  while (value > 0n) {
-    body = alphabet[Number(value % 44n)] + body;
-    value /= 44n;
-  }
-  return body;
-}
-
-function decodeInteger(body) {
-  check(typeof body === "string" && body.length > 0 && body[0] !== "0");
-  let value = 0n;
-  for (const c of body) {
-    const digit = alphabet.indexOf(c);
-    check(digit >= 0);
-    value = value * 44n + BigInt(digit);
-  }
-  return value;
-}
-
-// General byte strings need a sentinel to preserve any leading zero bytes.
-export function encodeBase44(bytes) {
-  check(bytes instanceof Uint8Array && bytes.length <= 2048);
-  let value = 1n;
-  for (const byte of bytes) value = value * 256n + BigInt(byte);
-  return encodeInteger(value);
-}
-
-export function decodeBase44(text) {
-  check(typeof text === "string" && text.length <= 3002);
-  const bytes = toBytes(decodeInteger(text));
-  check(bytes[0] === 1 && bytes.length <= 2049);
-  return bytes.slice(1);
 }
 
 export function encodeCompact(model) {

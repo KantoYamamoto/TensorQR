@@ -1,7 +1,7 @@
 import "./offline.js";
 import "./qr-format.js";
-import * as models from "./samples.js";
-import { encodeModel } from "./model.js";
+import * as models from "./presets.js";
+import { modelHash } from "./compact.js";
 
 const viewer = document.querySelector("#viewer");
 const image = viewer.querySelector("img");
@@ -38,7 +38,7 @@ codes.forEach((code, position) => {
   const section = code.closest(".sample");
   const model = models[section.id];
   const link = section.querySelector(".try-model");
-  link.hash = encodeModel(model);
+  link.hash = modelHash(model);
   link.setAttribute("aria-label", "Try model: " + model.name);
   section.querySelector(".sample-code").onclick = () => openViewer(codes, position);
 });

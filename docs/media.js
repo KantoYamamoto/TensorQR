@@ -1,3 +1,10 @@
+import { readQR } from "./research/qr/read.js";
+
+export function scanText(rgba, width, height) {
+  const bytes = readQR(rgba, width, height);
+  return bytes ? new TextDecoder().decode(bytes) : null;
+}
+
 const imageError = "Couldn’t open this image. Try a JPEG or PNG.";
 
 export async function loadImage(file) {
@@ -77,9 +84,6 @@ export function scanQR(source) {
   const width = source.videoWidth ?? source.naturalWidth;
   const height = source.videoHeight ?? source.naturalHeight;
   if (!width || !height || source.readyState < 2) return null;
-  if (typeof window.jsQR !== "function") {
-    throw new Error("The QR scanner didn’t load. Refresh the page.");
-  }
 
   const scale = Math.min(1, 1200 / Math.max(width, height));
   const w = Math.round(width * scale), h = Math.round(height * scale);
@@ -87,7 +91,7 @@ export function scanQR(source) {
   qrCanvas ??= document.createElement("canvas");
   const rgba = draw(qrCanvas, source, 0, 0, width, height, w, h);
   try {
-    return window.jsQR(rgba, w, h)?.data ?? null;
+    return scanText(rgba, w, h);
   } catch {
     throw new Error("Couldn’t read the QR code. Make sure the whole code is visible and in focus.");
   }
@@ -109,7 +113,7 @@ export function createLiveScanner(onCode, useWorker = true) {
 
   if (useWorker) {
     try {
-      worker = new Worker(new URL("./qr-worker.js", import.meta.url));
+      worker = new Worker(new URL("./qr-worker.js", import.meta.url), { type: "module" });
       worker.onmessage = event => {
         if (!pending) return;
         pending = null;
@@ -136,7 +140,7 @@ export function createLiveScanner(onCode, useWorker = true) {
         worker.postMessage({ rgba, size }, [rgba.buffer]);
         return;
       }
-      value = window.jsQR(rgba, size, size)?.data ?? null;
+      value = scanText(rgba, size, size);
     } catch {
       // A failed transfer can be retried locally. A bad frame can be skipped.
       if (pending) return fallback();

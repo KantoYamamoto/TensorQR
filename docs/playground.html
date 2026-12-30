@@ -37,9 +37,11 @@
         </div>
         <details>
           <summary>Model details &amp; credits</summary>
-          <p><a href="https://x.com/mattn_jp/status/2138089947425091821">mattn</a> adapted <a href="https://x.com/divamgupta/status/2137780964273316250">Divam Gupta’s hot dog model</a> to recognize curry. This version uses the 225 bytes of weights from <a href="https://github.com/mattn/tiny-curry">tiny-curry</a> and predicts “Curry” for scores above 0.1.</p>
-          <p>The original 396 bytes include both the Python code and the weights.</p>
+          <p>41 bytes · V4-M · Scores above 4.109375 give “Curry”.</p>
+          <p>This model got 117 of 140 photos right (83.6%). The alternatives were limited to beef bowls, cappuccinos and ramen. See the <a href="#food">Food &amp; drink</a> datasets below.</p>
+          <p><a href="https://x.com/mattn_jp/status/2138089947425091821">mattn’s curry demo</a> adapted <a href="https://x.com/divamgupta/status/2137780964273316250">Divam Gupta’s hot dog idea</a>. The original <a href="https://github.com/mattn/tiny-curry">tiny-curry</a> fits Python code and weights into 396 bytes. TensorQR trained new weights for this QR.</p>
           <p><a href="assets/tiny-curry.txt">Yasuhiro Matsumoto · MIT license</a></p>
+          <p><a href="https://github.com/KantoYamamoto/TensorQR/blob/main/training/compact.md#curry">Test details</a></p>
         </details>
       </section>
       <section class="sample" id="hotdog">
@@ -51,11 +53,11 @@
         </div>
         <details>
           <summary>Model details &amp; credits</summary>
-          <p>This model uses the architecture of <a href="https://x.com/divamgupta/status/2137780964273316250">Divam Gupta’s 398-byte original</a>. We trained the weights from scratch for TensorQR.</p>
-          <p>We used the <a href="https://github.com/mattn/tiny-curry/tree/main/train">tiny-curry trainer</a> with 2,000 training images from <a href="https://d2l.ai/chapter_computer-vision/fine-tuning.html#hot-dog-recognition">Dive into Deep Learning</a> and 249 photos of other foods from <a href="https://www.kaggle.com/datasets/dansbecker/hot-dog-not-hot-dog">Dan Becker’s dataset</a>.</p>
-          <p>At a threshold of −0.01, the model classified 680 of 800 test images correctly in Python. The test used a 480 × 480 center crop before resizing. Camera conditions and browser resizing can affect results. For example, the model can mistake curry and rice for a hot dog.</p>
-          <p><a href="examples/hotdog-maybe.png" download>Download QR with Maybe</a> to try a lower threshold of −0.11. Load the code, then choose the cappuccino from Sample photos to see “maybe Hot dog”.</p>
-          <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training">Training and evaluation steps</a></p>
+          <p>72 bytes · V5-M · Scores above 9.875 give “Hot dog”.</p>
+          <p>We trained on two sources. The model got 653 of 800 test photos right in <a href="https://d2l.ai/chapter_computer-vision/fine-tuning.html#hot-dog-recognition">Dive into Deep Learning</a> (81.6%) and 336 of 499 in <a href="https://www.kaggle.com/datasets/dansbecker/hot-dog-not-hot-dog">Dan Becker’s food dataset</a> (67.3%). Many of the first set’s alternatives are bananas.</p>
+          <p><a href="examples/hotdog-maybe.png" download>Download QR with Maybe</a> to try a lower threshold of 6.875. Load it and choose the cappuccino in Sample photos.</p>
+          <p><a href="https://x.com/divamgupta/status/2137780964273316250">Divam Gupta’s 398-byte original</a> inspired the earlier model trained with the <a href="https://github.com/mattn/tiny-curry/tree/main/train">tiny-curry trainer</a>.</p>
+          <p><a href="https://github.com/KantoYamamoto/TensorQR/blob/main/training/compact.md#hot-dog">Test details</a></p>
         </details>
       </section>
       <section class="sample" id="sushi">
@@ -67,10 +69,9 @@
         </div>
         <details>
           <summary>Model details &amp; credits</summary>
-          <p>Try the sushi platter, then switch to the curry rice photo. Scores above 0.57 show “Sushi”. All other scores show “not Sushi” unless you turn on Maybe.</p>
-          <p>We trained this CNN with the <a href="https://github.com/mattn/tiny-curry/tree/main/train">tiny-curry trainer</a> and <a href="https://data.vision.ee.ethz.ch/cvl/datasets_extra/food-101/">Food-101</a> images of 650 sushi dishes and 1,900 other dishes.</p>
-          <p>The model correctly identified 193 of 250 sushi photos and rejected 195 of 250 other food photos in a separate test. It can miss close-ups of a single piece of sushi.</p>
-          <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training#sushi">Training and evaluation steps</a></p>
+          <p>78 bytes · V5-M · Scores above 12.28125 give “Sushi”.</p>
+          <p>We trained on 650 sushi photos and 1,900 photos of other dishes from <a href="https://data.vision.ee.ethz.ch/cvl/datasets_extra/food-101/">Food-101</a>. The model recognized 183 of 250 sushi photos and rejected 188 of 250 other dishes (74.2% overall).</p>
+          <p><a href="https://github.com/KantoYamamoto/TensorQR/blob/main/training/compact.md#sushi">Test details</a></p>
         </details>
       </section>
       <section class="sample" id="cat">
@@ -82,10 +83,10 @@
         </div>
         <details>
           <summary>Model details &amp; credits</summary>
-          <p>Center one cat in the frame. A score above 0.62 gives “Cat”. Try the pizza photo for “not Cat”.</p>
-          <p>We trained this CNN on cats and dogs from <a href="https://www.robots.ox.ac.uk/~vgg/data/pets/">Oxford-IIIT Pet</a>, with additional negatives from <a href="https://www.cs.toronto.edu/~kriz/cifar.html">CIFAR-100</a> and <a href="https://www.kaggle.com/datasets/dansbecker/hot-dog-not-hot-dog">food photos</a>.</p>
-          <p>On a separate test set it identified 903 of 1,183 cats and rejected 825 of 1,183 other images (73.0% overall). It mistook 246 of 600 dogs for cats.</p>
-          <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training#cat">Training and evaluation steps</a></p>
+          <p>79 bytes · V5-M · Scores above −19.875 give “Cat”.</p>
+          <p>Center one cat in the frame. The model recognized 842 of 1,183 cats and rejected 879 of 1,183 other photos (72.7% overall).</p>
+          <p>We used cats and dogs from <a href="https://www.robots.ox.ac.uk/~vgg/data/pets/">Oxford-IIIT Pet</a>, plus images from <a href="https://www.cs.toronto.edu/~kriz/cifar.html">CIFAR-100</a> and <a href="https://www.kaggle.com/datasets/dansbecker/hot-dog-not-hot-dog">Dan Becker’s food dataset</a>.</p>
+          <p><a href="https://github.com/KantoYamamoto/TensorQR/blob/main/training/compact.md#cat">Test details</a></p>
         </details>
       </section>
       <section class="sample" id="mug">
@@ -97,10 +98,10 @@
         </div>
         <details>
           <summary>Model details &amp; credits</summary>
-          <p>Center the whole mug, including its handle, in the frame. A score above 0.32 gives “Mug”. Try the tabby photo for “not Mug”.</p>
-          <p>We trained this CNN on <a href="https://storage.googleapis.com/openimages/web/download_v7.html">Open Images</a> photos of mugs and 32 other types of objects, including bowls, kettles and bottles.</p>
-          <p>On a separate test set it identified 105 of 142 mugs and rejected 103 of 142 other objects (73.2% overall). We cropped the test photos around each object. A small mug in a busy scene may be harder to recognize.</p>
-          <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training#mug">Training and evaluation steps</a></p>
+          <p>80 bytes · V5-M · Scores above 11.796875 give “Mug”.</p>
+          <p>Center the whole mug in the frame. The model recognized 95 of 142 mugs and rejected 107 of 142 other objects (71.1% overall).</p>
+          <p>We cropped <a href="https://storage.googleapis.com/openimages/web/download_v7.html">Open Images</a> photos around mugs and 32 other types of objects. A small mug in a busy scene may be harder to recognize.</p>
+          <p><a href="https://github.com/KantoYamamoto/TensorQR/blob/main/training/compact.md#mug">Test details</a></p>
         </details>
       </section>
       <section class="sample" id="food">
@@ -112,10 +113,10 @@
         </div>
         <details>
           <summary>Model details &amp; credits</summary>
-          <p>Choose a photo of curry, a beef bowl, a cappuccino or ramen. Tap the score to compare the four predictions. The highest score wins, even if the photo shows something else.</p>
-          <p>We trained a five-layer CNN on food photos from <a href="https://www.kaggle.com/datasets/coderlaviru/uecfood256">UEC FOOD 256</a> and cappuccino photos from <a href="https://commons.wikimedia.org/wiki/Category:Cups_of_cappuccino">Wikimedia Commons</a>.</p>
-          <p>We selected a model that recognized all six relevant samples. It classified 92 of 140 separate test photos correctly (65.7%). Beef bowls were the hardest to recognize, with 15 correct out of 29.</p>
-          <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training#food--drink">Training, evaluation and photo credits</a></p>
+          <p>79 bytes · V5-M · Tap the score to see all four predictions. The model always picks one, even on unrelated photos.</p>
+          <p>It got 106 of 140 test photos right (75.7%). We used curry, beef bowl and ramen photos from <a href="https://www.kaggle.com/datasets/coderlaviru/uecfood256">UEC FOOD 256</a> and cappuccino photos from <a href="https://commons.wikimedia.org/wiki/Category:Cups_of_cappuccino">Wikimedia Commons</a>. Differences between sources may influence the results.</p>
+          <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training#food--drink">Training photo credits</a></p>
+          <p><a href="https://github.com/KantoYamamoto/TensorQR/blob/main/training/compact.md#food-and-drink">Test details</a></p>
         </details>
       </section>
     </div>
@@ -131,9 +132,9 @@
   <section id="format">
     <div><h2>How it works</h2>
       <p>The 32 × 32 preview beside the prediction shows what the model sees. TensorQR crops the center of each camera frame or photo to a square, resizes it to 480 × 480 pixels and averages each 15 × 15 block into one RGB pixel.</p>
-      <p>Each sample uses a five-layer convolutional neural network (CNN). Single-target models use 450 weights. Food &amp; drink uses 504 weights to produce four scores. Each weight has nine possible values. Scores don’t measure accuracy or probability.</p>
-      <p>For a single target, scores above the main threshold show the target in green. With Include Maybe on, scores above the lower threshold and at or below the main threshold show “maybe” and the target in amber. All lower scores show “not” and the target in red. Four-class CNNs use web QR codes and have no thresholds.</p>
-      <p>Every model QR carries all its trained weights. Scan it inside TensorQR to classify offline. In Create QR, choose Model data to omit the URL or Web link to include the app address. Web links store the same model after the <code>#</code>.</p>
+      <p>TensorQR measures color, texture and edges in that square. Each code carries the labels and trained weights that turn those measurements into scores. The scores are specific to each model and do not measure probability.</p>
+      <p>Above the threshold, the target appears in green. Otherwise you see “not” in red. With Maybe on, scores above the lower threshold and up to the main one show “maybe” in amber. Four-class models pick the highest score.</p>
+      <p>In Create QR, choose <strong>Model data</strong> for a code that fits up to 80 bytes in QR Version 5 or smaller at error correction level M. <strong>Web link</strong> adds the site address and puts the same model after the <code>#</code>, making the code larger.</p>
       <p><span data-offline-status role="status">Preparing this browser for offline use…</span> You can also <a href="offline.html" download="TensorQR.html">download the offline reader</a> and transfer it to a device without internet.</p>
       <details class="qr-format" hidden></details>
       <p>The Gallery loads public posts from GitHub. When you publish, your GitHub username, model name, labels and weights become public. Shared links and QR codes keep working after you close the issue.</p></div>
@@ -165,10 +166,9 @@
     </div>
   </section>
   <section>
-    <div><h2>Libraries &amp; source code</h2>
+    <div><h2>Source code &amp; icons</h2>
       <ul>
-        <li><a href="vendor/jsQR-LICENSE.txt">jsQR 1.4.0 / Apache 2.0</a></li>
-        <li><a href="vendor/qrcode-LICENSE.txt">QR Code Generator 2.0.4 / MIT</a></li>
+        <li><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/docs/research/qr">TensorQR’s QR reader and writer</a></li>
         <li><a href="vendor/lucide-LICENSE.txt">Lucide 1.96.0 / ISC and MIT</a></li>
       </ul>
       <p><a href="https://github.com/KantoYamamoto/TensorQR">TensorQR source code</a></p></div>

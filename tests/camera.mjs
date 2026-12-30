@@ -2,7 +2,7 @@
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { modelURL } from "../docs/qr.js";
-import { curry, hotdog, sushi, food } from "../docs/samples.js";
+import { curry, hotdog, sushi, food } from "../docs/presets.js";
 
 const base = process.env.LOCAL_URL || "http://127.0.0.1:8080/";
 const browser = process.env.BROWSER === "webkit" ? await webkit.launch() : await chromium.launch({channel:"chrome"});
@@ -44,6 +44,7 @@ try {
     }
     Object.defineProperty(navigator, "mediaDevices", {value:{getUserMedia}});
   });
+  const waitForURL = expected => page.waitForURL(url => url.href === expected);
   const click = selector => page.locator(selector).click();
   const pointAt = src => page.evaluate(src => window.pointAt(src), src);
   const result = label => page.waitForFunction(expected => document.querySelector("#label")?.textContent === expected, label);
@@ -70,10 +71,10 @@ try {
   assert.equal(await page.innerText(".controls #pick"), "Open photo");
   assert.equal(await page.innerText(".controls #input-link"), "Sample photos");
   await click("header #playground-link");
-  await page.waitForURL(new URL("playground.html", base).href);
+  await waitForURL(new URL("playground.html", base).href);
   assert.equal(await page.evaluate(() => window.cameraRequests), 0);
   await page.locator("header nav").getByRole("link", {name:"Camera", exact:true}).click();
-  await page.waitForURL(base);
+  await waitForURL(base);
   await assertCameraNotRequested();
   await page.setInputFiles("#photo-file", "docs/assets/sample-07.jpg");
   await result("not Curry");
@@ -92,7 +93,7 @@ try {
 
   // The same stream reads a real QR, then continues classifying.
   await pointAt("examples/hotdog-maybe.png");
-  await page.waitForURL(modelURL({...hotdog, maybeThreshold:-0.11}, base));
+  await waitForURL(modelURL({...hotdog, maybeThreshold:6.875}, base));
   assert.ok(await page.isChecked("#maybe"));
   await click("#maybe");
   await page.waitForTimeout(1200); // Keep the QR in frame for two more scans.
@@ -100,7 +101,7 @@ try {
   await pointAt("assets/hotdog.jpg");
   await result("Hot dog");
   await pointAt("examples/food.png");
-  await page.waitForURL(modelURL(food, base));
+  await waitForURL(modelURL(food, base));
   await pointAt("assets/sample-10.jpg");
   await result("Ramen");
   assert.equal(await page.evaluate(() => window.streams.length), 1);
@@ -114,7 +115,7 @@ try {
   await click("#live");
   await result("Curry");
   await page.setInputFiles("#photo-file", "docs/examples/sushi.png");
-  await page.waitForURL(modelURL(sushi, base));
+  await waitForURL(modelURL(sushi, base));
   await result("not Sushi");
   assert.ok(await page.isVisible("#source video"));
   await page.setInputFiles("#photo-file", "docs/assets/sushi.jpg");
@@ -132,18 +133,18 @@ try {
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await page.context().setOffline(true);
   await click(".controls #input-link");
-  await page.waitForURL(new URL("demo.html" + new URL(modelURL(sushi, base)).hash, base).href);
+  await waitForURL(new URL("demo.html" + new URL(modelURL(sushi, base)).hash, base).href);
   await result("Sushi");
   assert.equal(await page.evaluate(() => window.cameraRequests), 0);
   await click(".controls #input-link");
-  await page.waitForURL(modelURL(sushi, base));
+  await waitForURL(modelURL(sushi, base));
   await assertCameraNotRequested();
   assert.equal(await page.innerText("#model-open .current-name"), "Sushi");
   await click("#live");
   await result("not Sushi");
   assert.equal(await page.evaluate(() => window.cameraRequests), 1);
   await pointAt("examples/curry.png");
-  await page.waitForURL(modelURL(curry, base));
+  await waitForURL(modelURL(curry, base));
   await click("#live");
 
   // Denial and a permission grant arriving after cancellation must both leave
@@ -174,7 +175,7 @@ try {
   await click("#live");
   await page.waitForFunction(() => document.querySelector("#image-type").textContent === "Live");
   await pointAt("examples/sushi.png");
-  await page.waitForURL(modelURL(sushi, base));
+  await waitForURL(modelURL(sushi, base));
   await click("#more-open");
   await click("#create-open");
   await assertCameraCleared();

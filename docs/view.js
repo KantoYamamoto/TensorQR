@@ -125,7 +125,6 @@ document.body.insertAdjacentHTML("beforeend", `
     <div class="choice" id="qr-choice" role="group" aria-label="QR format">
       <button data-mode="data" aria-pressed="true">Model data</button>
       <button data-mode="web" aria-pressed="false">Web link</button>
-      <button data-mode="raw" aria-pressed="false">iPhone app</button>
     </div>
     <p class="hint" id="qr-note"></p>
     <label id="share-maybe-option" class="switch" hidden>
@@ -134,7 +133,7 @@ document.body.insertAdjacentHTML("beforeend", `
     </label>
     <label id="share-threshold-field" hidden>
       Maybe threshold
-      <input type="number" id="share-maybe-threshold" aria-describedby="share-error" min="-1" step="any" autocomplete="off" required>
+      <input type="number" id="share-maybe-threshold" aria-describedby="share-error" step="any" autocomplete="off" required>
     </label>
     <div class="actions">
       <button id="download" class="btn primary"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Save QR</button>
@@ -171,16 +170,16 @@ document.body.insertAdjacentHTML("beforeend", `
 <dialog id="help" aria-labelledby="help-title">
   <div class="dialog-head"><h2 id="help-title">How it works</h2><button class="icon-btn close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#X"/></svg></button></div>
   <div class="dialog-body stack">
-    <p>Each code carries the labels, settings and all trained weights. Your browser classifies images on your device without downloading a model.</p>
+    <p>A TensorQR model fits in 80 bytes or less, including labels, settings and trained weights. Your browser uses color, edges and texture to classify photos on this device.</p>
     <p><strong>Offline use.</strong> <span data-offline-status role="status">Preparing this browser for offline use…</span> For a device without internet, <a href="offline.html" download="TensorQR.html">download the offline reader</a> and transfer the HTML file.</p>
-    <p><strong>Try a model.</strong> Select Start camera and allow access if prompted, then point at an object. The 32 × 32 preview shows what the model sees. Tap the score for details or the model name to switch models.</p>
+    <p><strong>Try a model.</strong> Select Start camera or open a photo. The 32 × 32 preview shows what the model sees. Tap the score for details or the model name to switch models.</p>
     <p><strong>Single target.</strong> Scores above the threshold count as a match. Turn on Maybe to flag scores between two thresholds.</p>
     <p><strong>Four classes.</strong> The label with the highest score wins. Try Food &amp; drink, then tap the score to compare all four labels.</p>
     <p><strong>Switch by QR.</strong> Hold a TensorQR code in the camera view. The model changes automatically. You can also use Open photo for pictures and QR images, or choose More (…) → Paste code.</p>
     <p><strong>Sample photos.</strong> Try the selected model on 12 photos without camera access. Switching between Camera and Sample photos keeps your model and Maybe setting.</p>
     <p><strong><a href="research.html">Research</a>.</strong> Compare accuracy across QR sizes and try the experimental models in the Research reader.</p>
     <p><strong><a href="playground.html">Playground</a>.</strong> Scan a model QR code with your phone or select Try model to test it on this device.</p>
-    <p><strong>Create QR.</strong> Open More (…) → Create QR and choose Single target or Four classes. Enter your labels and trained weights or load an example. Choose Model data for a QR without a URL. Web link includes the same model and can open the app in a browser. The gallery needs a connection.</p>
+    <p><strong>Create QR.</strong> Choose More (…) → Create QR. Load an example or enter your labels and trained weights. Model data fits a V5-M code and scans offline in TensorQR. Web link adds the app address for phone cameras and may need a larger QR. Publishing to the gallery needs a connection.</p>
     <details class="qr-format" hidden></details>
     <p class="hint">This browser can store up to 30 models. TensorQR never saves your photos.</p>
   </div>

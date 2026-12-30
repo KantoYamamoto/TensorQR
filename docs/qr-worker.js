@@ -1,5 +1,5 @@
-importScripts("./vendor/jsQR.js");
+import { scanText } from "./media.js";
 
 self.onmessage = ({ data: { rgba, size } }) => {
-  self.postMessage(self.jsQR(rgba, size, size)?.data ?? null);
+  self.postMessage(scanText(rgba, size, size));
 };

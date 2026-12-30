@@ -1,4 +1,7 @@
-// Included in offline.html after model.js and media.js by tools/offline.mjs.
+import { modelFromText, predict } from "../docs/compact.js";
+import { createLiveScanner, loadImage, pixels, scanQR, startCamera, stopCamera } from "../docs/media.js";
+
+const modelCode = /(?:^|#)TQV:/;
 const $ = selector => document.querySelector(selector);
 const source = $("#source"), camera = $("#live"), label = $("#label"), error = $("#error");
 let model, live, selection = 0;
@@ -12,7 +15,7 @@ function classify() {
   }
   const result = predict(model, pixels(image));
   if (label.textContent !== result.label) label.textContent = result.label;
-  label.dataset.outcome = model.kind !== "conv9" ? "neutral"
+  label.dataset.outcome = model.kind !== "linear" ? "neutral"
     : result.index === null ? "maybe" : result.index ? "positive" : "negative";
   $("#score").textContent = "Score " + result.score.toFixed(3);
 }
@@ -41,7 +44,7 @@ $("#photo-file").onchange = async event => {
     const image = await loadImage(file);
     if (request !== selection) return;
     const code = scanQR(image);
-    if (code && /(?:^|#)TQR\d+:/.test(code)) return loadModel(code);
+    if (code && modelCode.test(code)) return loadModel(code);
     stop();
     error.textContent = "";
     image.alt = "Selected photo";
@@ -80,7 +83,7 @@ camera.onclick = async () => {
     job.scanner = createLiveScanner(code => {
       if (code === lastCode) return;
       lastCode = code;
-      if (!code || !/(?:^|#)TQR\d+:/.test(code)) return;
+      if (!code || !modelCode.test(code)) return;
       try { loadModel(code); }
       catch (e) { error.textContent = e.message; }
     }, false);

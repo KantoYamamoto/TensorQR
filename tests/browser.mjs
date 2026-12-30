@@ -1,17 +1,19 @@
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { curry, hotdog, sushi, cat, mug, food } from "../docs/samples.js";
-import { dishes } from "./legacy-dishes.mjs";
+import { curry, hotdog, sushi, cat, mug, food } from "../docs/presets.js";
 import { modelURL } from "../docs/qr.js";
-import { createTarget, encodeModel, encodeForIPhone, decodeModel } from "../docs/model.js";
+import {
+  createTarget, createFour, defaultMaybeThreshold, encodeModel, modelFromText, modelHash, modelSize
+} from "../docs/compact.js";
 import { submissionURL } from "../docs/gallery.js";
 
 const base = process.env.LOCAL_URL || "http://127.0.0.1:8080/";
 // Keep existing links to sample photos working, including shared model hashes.
 const samplesPage = new URL("demo.html", base).href;
-const samplesURL = model => samplesPage + "#" + encodeModel(model);
+const samplesURL = model => samplesPage + modelHash(model);
 const samples = { curry, hotdog, sushi, cat, mug, food };
+const hotdogMaybe = { ...hotdog, maybeThreshold: 6.875 };
 const emoji = { curry: "🍛", hotdog: "🌭", sushi: "🍣", cat: "🐱", mug: "☕", food: "🍽️" };
 const photoCounts = { samples: 12, stream: 18 };
 const browser = process.env.BROWSER === "webkit" ? await webkit.launch() : await chromium.launch({channel: "chrome"});
@@ -30,12 +32,14 @@ try {
     Object.defineProperty(navigator, "mediaDevices", {value:{getUserMedia}});
   });
   const result = label => page.waitForFunction(expected => document.querySelector("#label").textContent === expected, label);
+  // Base44 codes can contain *, which Playwright interprets in URL globs.
+  const waitForModel = model => page.waitForURL(url => url.href === samplesURL(model));
   const close = () => page.locator("dialog[open] .close").click();
   const click = selector => page.locator(selector).click();
   const selectModel = async model => {
     await click("#model-open");
     await page.locator("#options").getByText(model.name, {exact:true}).click();
-    await page.waitForURL(samplesURL(model));
+    await waitForModel(model);
   };
   const chooseMore = async selector => {
     await click("#more-open");
@@ -44,7 +48,7 @@ try {
   const openQR = async (file, model) => {
     const photo = await page.getAttribute("#source img", "src");
     await page.setInputFiles("#photo-file", file);
-    await page.waitForURL(samplesURL(model));
+    await waitForModel(model);
     assert.equal(await page.getAttribute("#source img", "src"), photo);
   };
   await page.goto(samplesPage);
@@ -75,15 +79,14 @@ try {
   };
   await click("#help-open");
   const example = await readQRExample("#help");
-  assert.equal("TQR2:" + Buffer.from(JSON.stringify(example)).toString("base64"),
-    encodeModel({ ...hotdog, maybeThreshold: -0.11 }));
+  assert.deepEqual(createTarget(example.target, example.threshold, example.weights, example.maybeThreshold), hotdogMaybe);
   await click("#help [data-format=four]");
   const fourExample = JSON.parse(await page.textContent("#help .qr-format pre code"));
-  assert.equal("TQR3:" + Buffer.from(JSON.stringify(fourExample)).toString("base64"), encodeModel(food));
-  assert.equal(await page.textContent("#help .qr-format .prefix"), "TQR3:");
+  assert.deepEqual(createFour("", fourExample.labels, fourExample.weights), food);
+  assert.equal(await page.textContent("#help .qr-format .prefix"), "TQV:");
   await close();
   await click("#score-open");
-  assert.match(await page.innerText("#how"), /Scores above 0.1/);
+  assert.ok((await page.innerText("#how")).includes(String(curry.threshold)));
   await close();
   for (const width of [320, 375, 381, 390, 414, 768, 900, 1366]) {
     await page.setViewportSize({ width, height: 844 });
@@ -107,16 +110,18 @@ try {
   await result("not Hot dog");
   const originalScore = await page.innerText("#score");
   await click("#maybe");
+  assert.equal(page.url(), samplesURL({ ...hotdog, maybeThreshold: defaultMaybeThreshold(hotdog.threshold) }));
+  // The Playground QR sets a wider band for the cappuccino sample.
+  await openQR("docs/examples/hotdog-maybe.png", hotdogMaybe);
   await result("maybe Hot dog");
   const uncertain = await color("#label");
   assert.equal(new Set([positive, negative, uncertain]).size, 3);
   assert.equal(await page.innerText("#score"), originalScore);
-  const hotdogMaybe = { ...hotdog, maybeThreshold: -0.11 };
   assert.equal(page.url(), samplesURL(hotdogMaybe));
   assert.equal(await page.locator("#input-link").evaluate(link => link.href), modelURL(hotdogMaybe, base));
   await click("#score-open");
   assert.match(await page.innerText("#score-result"), /^maybe Hot dog/);
-  assert.match(await page.innerText("#how"), /above -0.11/);
+  assert.ok((await page.innerText("#how")).includes(String(hotdogMaybe.maybeThreshold)));
   assert.equal(await color("#score-result"), uncertain);
   await close();
   await page.reload();
@@ -142,25 +147,28 @@ try {
   await page.waitForSelector("#sharing");
   assert.equal(await page.isChecked("#share-maybe"), false);
   await click("#share-maybe");
-  await page.fill("#share-maybe-threshold", "-0.01");
+  assert.equal(await page.inputValue("#share-maybe-threshold"), String(defaultMaybeThreshold(hotdog.threshold)));
+  await page.fill("#share-maybe-threshold", String(hotdog.threshold));
   assert.ok(await page.isVisible("#share-error"));
   assert.ok(await page.isHidden("#large-qr"));
   assert.ok(await page.isDisabled("#download"));
-  await page.fill("#share-maybe-threshold", "-0.2");
-  const shared = { ...hotdog, maybeThreshold: -0.2 };
+  await page.fill("#share-maybe-threshold", String(hotdog.threshold - 4));
+  assert.ok(await page.isDisabled("#download"));
+  await page.fill("#share-maybe-threshold", String(hotdogMaybe.maybeThreshold));
   assert.equal(await page.getAttribute('[data-mode="data"]', 'aria-pressed'), "true");
   await click('[data-mode="web"]');
-  const sharedLink = modelURL(shared,base);
+  const sharedLink = modelURL(hotdogMaybe, base);
   await click("#sharing .copy");
   await click("#share-native");
   assert.deepEqual(await page.evaluate(() => [window.copied, window.shared]), [sharedLink, sharedLink]);
   await click("#publish summary");
   await click("#submit-link");
-  assert.equal(await page.getAttribute("#submit-link", "href"), submissionURL(shared));
-  await click('[data-mode="raw"]');
-  assert.ok(await page.isHidden("#share-maybe"));
+  assert.equal(await page.getAttribute("#submit-link", "href"), submissionURL(hotdogMaybe));
+  assert.equal(await page.locator("#qr-choice button").count(), 2);
+  await click('[data-mode="data"]');
+  assert.ok(await page.isChecked("#share-maybe"));
   await click("#sharing .copy");
-  assert.equal(await page.evaluate(() => window.copied), encodeForIPhone(hotdog));
+  assert.equal(await page.evaluate(() => window.copied), encodeModel(hotdogMaybe));
   await click('[data-mode="web"]');
   assert.ok(await page.isChecked("#share-maybe"));
   const withMaybeDownload = page.waitForEvent("download");
@@ -169,7 +177,7 @@ try {
   await close();
   await result("not Hot dog");
   assert.equal(page.url(), samplesURL(hotdog));
-  await openQR({name:"maybe.png", mimeType:"image/png", buffer:readFileSync(withMaybePath)}, shared);
+  await openQR({name:"maybe.png", mimeType:"image/png", buffer:readFileSync(withMaybePath)}, hotdogMaybe);
   await result("maybe Hot dog");
   const options = await page.locator("#options .model-row strong").allTextContents();
   assert.deepEqual(options, Object.values(samples).map(model => model.name));
@@ -189,32 +197,38 @@ try {
   assert.equal(page.url(), samplesURL(sushi));
   await close();
 
-  // Four classes share one CNN and use the label order supplied in Create QR.
+  // Four classes use the label order supplied in Create QR.
   await chooseMore("#create-open");
-  await click("#creator [data-kind=conv4]");
+  await click("#creator [data-kind=linear4]");
   assert.ok(await page.isHidden("[name=includeMaybe]"));
   assert.ok(await page.isHidden("[name=threshold]"));
   await click("#creator [data-example]");
   const labels = page.locator("#creator [name=label]");
-  assert.equal(await page.inputValue("[name=modelName]"), food.name);
+  assert.equal(await page.inputValue("[name=modelName]"), "");
+  assert.equal(await page.innerText("#creator [data-size]"), "V5-M · 79/80 bytes");
   assert.deepEqual(await labels.evaluateAll(inputs => inputs.map(input => input.value)), food.labels);
   await labels.nth(1).fill(food.labels[0]);
   await click("#creator [type=submit]");
-  assert.match(await page.innerText("#creator .error"), /different name/);
+  assert.match(await page.innerText("#creator .error"), /different labels/);
   await labels.nth(1).fill(food.labels[1]);
   await page.fill("[name=weights]", "[1, 2]");
   await click("#creator [type=submit]");
-  assert.match(await page.innerText("#creator .error"), /504 weights/);
+  assert.match(await page.innerText("#creator .error"), /Base64/);
   await click("#creator [data-example]");
+  await page.fill("[name=modelName]", "Example model");
+  await click("#creator [type=submit]");
+  assert.match(await page.innerText("#creator .error"), /80 bytes/);
+  await page.fill("[name=modelName]", "");
   await click("#creator [type=submit]");
   await page.waitForSelector("#sharing");
   const foodLink = modelURL(food, base);
   assert.equal(page.url(), samplesURL(food));
-  assert.ok(foodLink.includes("#TQR3:"));
+  assert.ok(foodLink.includes("#TQV:"));
+  assert.match(await page.innerText("#qr-note"), /V5-M · 79 B model/);
   assert.equal(await page.innerText("#share-labels"), food.labels.join(" / "));
   assert.ok(await page.isHidden("#share-maybe"));
   assert.ok(await page.isVisible('#qr-choice [data-mode="data"]'));
-  assert.ok(await page.isHidden('#qr-choice [data-mode="raw"]'));
+  assert.equal(await page.locator('#qr-choice [data-mode="raw"]').count(), 0);
   await click('[data-mode="web"]');
   await click("#sharing .copy");
   await click("#share-native");
@@ -234,7 +248,8 @@ try {
   assert.deepEqual(await page.locator("#class-scores > div dt").allTextContents(), food.labels);
   const scores = (await page.locator("#class-scores > div dd").allTextContents()).map(Number);
   assert.equal(scores.length, 4);
-  assert.ok(scores.every(score => score >= -1 && score <= 1));
+  assert.ok(scores.every(Number.isFinite));
+  assert.equal(scores[3], 0);
   const winner = await page.innerText("#class-scores .winner dt");
   assert.equal(winner, await page.innerText("#label"));
   assert.equal(scores[food.labels.indexOf(winner)], Math.max(...scores));
@@ -246,7 +261,7 @@ try {
     await result(name);
   }
   await chooseMore("#create-open");
-  assert.equal(await page.getAttribute("#creator [data-kind=conv4]", "aria-pressed"), "true");
+  assert.equal(await page.getAttribute("#creator [data-kind=linear4]", "aria-pressed"), "true");
   assert.equal(await page.inputValue("[name=weights]"), food.weights);
   await click("#creator [data-close]");
 
@@ -265,18 +280,20 @@ try {
   await click("[data-example]");
   await page.fill('[name="weights"]', "[1, 2]");
   await click("#creator [type=submit]");
-  assert.match(await page.innerText("#creator .error"), /450 weights/);
+  assert.match(await page.innerText("#creator .error"), /Base64/);
   await click("[data-example]");
   await page.fill('[name="target"]',"カレー検証用");
   await click('[name="includeMaybe"]');
-  assert.equal(await page.inputValue('[name="maybeThreshold"]'),"0");
-  await page.fill('[name="maybeThreshold"]',"0.1");
+  assert.equal(await page.inputValue('[name="maybeThreshold"]'), String(defaultMaybeThreshold(curry.threshold)));
+  await page.fill('[name="threshold"]', "0.1");
+  await page.fill('[name="maybeThreshold"]', "0.1");
   await click("#creator [type=submit]");
-  assert.match(await page.innerText("#creator .error"), /lower than/);
+  assert.match(await page.innerText("#creator .error"), /below the main threshold/);
   await page.fill('[name="maybeThreshold"]',"-0.25");
   await click("#creator [type=submit]");
   await page.waitForSelector("#sharing");
   const custom = createTarget("カレー検証用",0.1,curry.weights,-0.25);
+  assert.equal(custom.threshold, 6 / 64);
   assert.ok(await page.isChecked("#share-maybe"));
   assert.equal(await page.inputValue("#share-maybe-threshold"),"-0.25");
   assert.equal(page.url(), samplesURL(custom));
@@ -289,44 +306,45 @@ try {
   const withoutMaybe = createTarget(custom.name, custom.threshold, custom.weights);
   assert.equal(await page.evaluate(() => window.copied), modelURL(withoutMaybe,base));
   assert.equal(page.url(), samplesURL(custom));
-  await click('[data-mode="raw"]');
-  assert.ok((await page.textContent("#qr-note")).includes(String(encodeForIPhone(custom).length)));
+  await click('[data-mode="data"]');
+  await click("#sharing .copy");
+  assert.equal(await page.evaluate(() => window.copied), encodeModel(withoutMaybe));
   await close();
   await selectModel(food);
   await openQR({name:"saved.png", mimeType:"image/png", buffer:readFileSync(qrFile)}, custom);
-  // Both formats work directly in the single weights form.
+  // Switching types preserves each weights draft and keeps the fields separate.
   await chooseMore("#create-open");
   await click("[data-example]");
-  const values = [...curry.weights].flatMap(char => {
-    const pair = char.charCodeAt(0) % 81;
-    return [Math.floor(pair / 9) / 8 - 0.5, (pair % 9) / 8 - 0.5];
-  });
-  await page.fill('[name="weights"]', JSON.stringify(values));
+  await click("#creator [data-kind=linear4]");
+  assert.equal(await page.inputValue("[name=weights]"), "");
+  await click("[data-example]");
+  await click("#creator [data-kind=linear]");
+  assert.equal(await page.inputValue("[name=weights]"), curry.weights);
   await click("#creator [type=submit]");
   await page.waitForSelector("#sharing");
-  assert.deepEqual(decodeModel(new URL(page.url()).hash.slice(1)), curry);
+  assert.deepEqual(modelFromText(page.url()), curry);
   await close();
 
-  // A previously shared color model can still be opened without recreating it.
-  const legacy = { ...dishes, name:"料理と飲み物", labels:["カレー","牛丼","カプチーノ","ラーメン"] };
+  // Short labels leave space for an explicit name, including in gallery posts.
+  const meals = createFour("Meals", ["Curry", "Beef", "Coffee", "Soup"], food.weights);
   await chooseMore("#read-open");
-  await page.fill("#code-input", encodeModel(legacy));
+  await page.fill("#code-input", encodeModel(meals));
   await click("#paste-load");
   await page.waitForSelector("#reader", {state:"hidden"});
   await click("#photos [data-id='sample-07']");
-  await result("牛丼");
+  await result("Beef");
   assert.ok(await page.isHidden("#maybe"));
   assert.equal(await color("#label"), await color("body"));
   await click("#photos [data-id='sample-13']");
-  await result("カプチーノ");
+  await result("Coffee");
   await click("#photos [data-id='sample-03']");
-  await result("カレー");
-  assert.equal(await page.innerText("#model-open .current-name"), legacy.name);
+  await result("Curry");
+  assert.equal(await page.innerText("#model-open .current-name"), meals.name);
   assert.ok(await page.isHidden("#sharing"));
 
   // Select a gallery entry while another model is active.
   await selectModel(food);
-  const mock = new URL(submissionURL(legacy)).searchParams;
+  const mock = new URL(submissionURL(meals)).searchParams;
   await page.evaluate(issue => {
     const realFetch = window.fetch.bind(window);
     window.fetch = (url, init) => String(url).startsWith("https://api.github.com/repos/KantoYamamoto/TensorQR/issues?")
@@ -337,19 +355,21 @@ try {
   await page.waitForSelector(".gallery-item");
   assert.equal(await page.locator("#publish-current").count(), 0);
   await click(".gallery-item .model-row");
-  await result("カレー");
-  assert.equal(page.url(), samplesURL(legacy));
+  await result("Curry");
+  assert.equal(page.url(), samplesURL(meals));
   assert.equal(await page.locator("dialog[open]").count(), 0);
 
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await page.context().setOffline(true);
   await page.reload();
-  await result("カレー");
+  await result("Curry");
   await click("#photos [data-id='sample-13']");
-  await result("カプチーノ");
+  await result("Coffee");
   await click("#model-open");
   await click("#manage");
-  assert.equal(await page.locator(".saved-item").count(),2);
+  assert.equal(await page.locator(".saved-item").count(), 2);
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("TensorQR.saved.v2"))),
+    [encodeModel(meals), encodeModel(custom)]);
   await click(".saved-item:first-child .model-row");
 
   // Reopening a sample QR offline selects its own positive example.
@@ -380,7 +400,6 @@ try {
   assert.deepEqual(await page.locator("header nav a").allInnerTexts(), ["Research", "Camera"]);
   assert.equal(await page.getAttribute("header nav a:first-child","href"),"research.html");
   assert.equal(await page.getAttribute("html", "lang"), "en");
-  await page.addScriptTag({url: new URL("vendor/jsQR.js", base).href});
   const home = await page.locator(".open-app img").evaluate(async img => {
     await img.decode();
     const { scanQR } = await import("./media.js");
@@ -479,6 +498,8 @@ try {
       return scanQR(img);
     });
     assert.equal(data, encodeModel(model));
+    assert.match(data, /^TQV:/);
+    assert.ok(data.length <= 122 && modelSize(model) <= 80);
     await section.locator(".sample-code").click();
     await checkImage(src);
     assert.equal(await viewer.locator("h2").innerText(), model.name);
@@ -496,7 +517,7 @@ try {
 
   // Trying a model from Playground should work offline without a camera.
   await click("#cat .try-model");
-  await page.waitForURL(samplesURL(cat));
+  await waitForModel(cat);
   await result("Cat");
   assert.equal(await page.getAttribute("#photos [aria-pressed=true]", "data-id"), "cat");
 

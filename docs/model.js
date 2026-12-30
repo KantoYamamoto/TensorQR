@@ -1,3 +1,4 @@
+// Historical CNNs for Research and training comparisons. The main app uses compact.js.
 // QR codes hold data for fixed classifiers, never executable code.
 const legacyPrefix = "TQR1:";
 const targetPrefix = "TQR2:";

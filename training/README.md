@@ -1,4 +1,6 @@
-# Training the TensorQR classifiers
+# Training the original Tiny CNN classifiers
+
+For the current app, see [Compact classifiers](compact.md). The scripts below reproduce the earlier CNN baselines for comparison.
 
 Hot dog and Sushi follow the architecture of [Divam Gupta’s 398-byte original](https://x.com/divamgupta/status/2137780964273316250). We trained fresh weights using [the tiny-curry trainer](https://github.com/mattn/tiny-curry/blob/7cbb037abae69e248e684db034191193d70b2ab2/train/train.c) by Yasuhiro Matsumoto ([MIT license](tiny-curry.LICENSE.txt)).
 

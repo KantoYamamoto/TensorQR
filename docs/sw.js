@@ -1,13 +1,13 @@
 // Only cache this project's static resources. Gallery data is never cached here.
 const prefix = "tensorqr-web:";
-const cacheName = prefix + "24";
+const cacheName = prefix + "25";
 const files = [
   "./", "index.html", "demo.html", "playground.html", "credits.html", "style.css", "creator.css", "manifest.webmanifest",
   "playground.css", "playground.js", "assets/hotdogs.jpg", "assets/nigiri.jpg",
   "assets/cat-black.jpg", "assets/cat-ginger.jpg", "assets/mug.jpg", "assets/mug-red.jpg",
   "assets/pizza.jpg", "assets/strawberries.jpg", "assets/cat.jpg", "assets/mountains.jpg",
-  "app.js", "view.js", "offline.js", "offline.html", "qr-worker.js", "creator.js", "media.js", "gallery.js", "qr.js", "qr-format.js", "model.js", "samples.js",
-  "vendor/jsQR.js", "vendor/qrcode.js", "vendor/qrcode-LICENSE.txt", "vendor/jsQR-LICENSE.txt",
+  "app.js", "view.js", "offline.js", "offline.html", "qr-worker.js", "creator.js", "media.js", "gallery.js", "qr.js", "qr-format.js", "model.js",
+  "compact.js", "base44.js", "food-model.js", "presets.js",
   "vendor/lucide-LICENSE.txt", "assets/logo.svg", "assets/icons.svg",
   "assets/sample-03.jpg", "assets/sample-04.jpg", "assets/sample-05c.jpg", "assets/sample-07.jpg",
   "assets/sample-10.jpg", "assets/sample-13.jpg", "assets/hotdog.jpg", "assets/sushi.jpg", "assets/tiny-curry.txt",
