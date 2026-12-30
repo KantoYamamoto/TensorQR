@@ -1,18 +1,17 @@
 .credits { padding-block: 28px 64px; }
 .credits h1 { font-size: clamp(30px, 4vw, 42px); letter-spacing: -.045em; line-height: 1.2; }
 .credits p, .credits li { margin-top: 12px; line-height: 1.65; }
-.sample-list > .hint { margin-top: 4px; }
+.open-app { display: flex; align-items: center; gap: 14px; margin-top: 16px; }
+.open-app > a { flex: none; }
+.open-app img { image-rendering: pixelated; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); }
+.open-app p { margin: 0; }
 .credits section { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--line); }
 .credits section > div:only-child, .credits details { max-width: 820px; }
 .credits .qr-format { margin-top: 16px; }
 
-.sample-list, #stream-frame {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--tile-gap); align-items: start;
-}
-/* Use the same tested sizes for both grids. Arbitrary scaling can distort the QR modules. */
-.wrap { --tile-size: 280px; --tile-gap: 20px; }
-.sample-list > :not(.sample) { grid-column: 1 / -1; }
-.sample { width: min(100%, var(--tile-size)); justify-self: center; overflow-wrap: anywhere; }
+/* Keep the stream photos at the same tested size as the QR codes. */
+.sample-board { --tile-size: 280px; --tile-gap: 20px; }
+.sample { width: min(100%, var(--tile-size)); margin-inline: auto; overflow-wrap: anywhere; }
 .sample h2 { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .sample .model-art { width: 36px; height: 36px; }
 .sample-code, #stream-frame button { display: block; width: 100%; cursor: zoom-in; border-radius: 14px; }
@@ -43,7 +42,6 @@ img[src$="/food.png"] { --qr-unit: 93px; }
 @media (max-width: 800px) {
   .credits { padding-block: 24px 48px; font-size: 15px; }
   .credits section { margin-top: 18px; padding-top: 18px; }
-  .sample-list { grid-template-columns: minmax(0, 1fr); }
   .sample h2 { font-size: 19px; }
   .sample .model-art { width: 32px; height: 32px; }
 }
@@ -56,35 +54,26 @@ img[src$="/food.png"] { --qr-unit: 93px; }
 /* Keep the moving photos in view while the user changes models. */
 .stream-hint { display: none; }
 @media (min-width: 1000px) {
-  .wrap {
-    --board-gap: 48px;
-    width: calc(4 * var(--tile-size) + 2 * var(--tile-gap) + var(--board-gap));
-  }
+  .wrap { width: min(1008px, 100% - 56px); }
   .sample-board {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start; gap: var(--board-gap);
+    display: grid; grid-template-columns: minmax(0, 1fr) calc(2 * var(--tile-size) + var(--tile-gap));
+    align-items: start; gap: 48px;
   }
   .sample-board:has(#photo-stream[hidden]) { display: block; }
   .sample-board:has(#photo-stream:not([hidden])) .stream-hint { display: inline; }
-  #photo-stream { position: sticky; top: 24px; }
-  .stream-head { display: flex; align-items: center; gap: 4px; min-height: 50px; margin-bottom: 12px; }
-  #stream-title { margin-right: auto; }
+  #photo-stream { position: sticky; top: 12px; }
+  .stream-head { display: flex; justify-content: center; align-items: center; gap: 4px; margin-bottom: 8px; }
   #stream-toggle { width: 76px; min-height: 40px; padding: 8px; }
   .stream-window {
-    height: clamp(240px, 100dvh - 200px, 700px); overflow: clip;
+    /* Leave room for the controls and 12px above and below the panel. */
+    height: calc(100dvh - 72px);
+    overflow: hidden auto; scrollbar-width: none;
     mask-image: linear-gradient(transparent, black 18px, black calc(100% - 18px), transparent);
   }
   #stream-frame {
-    row-gap: var(--tile-gap);
+    display: grid; grid-template-columns: repeat(2, var(--tile-size)); gap: var(--tile-gap);
     /* A full gap at the end makes the two copies exactly equal in height. */
     padding-bottom: var(--tile-gap);
   }
   #stream-frame button { background: var(--soft); }
-}
-@media (min-width: 1000px) and (max-width: 1263px) {
-  .wrap { --tile-size: 240px; }
-}
-@media (min-width: 1000px) and (max-width: 1119px) {
-  .wrap { --tile-size: 215px; }
-  .sample-actions .icon { display: none; }
 }

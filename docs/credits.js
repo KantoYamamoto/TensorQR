@@ -13,9 +13,9 @@ function showSlide(position) {
   image.src = source.src;
   image.alt = source.alt;
   const code = source.closest(".sample-code") !== null;
-  viewer.querySelector("h2").textContent = code ? models[source.closest(".sample").id].name : "Photo stream";
+  viewer.querySelector("h2").textContent = code ? models[source.closest(".sample").id].name : source.alt;
   image.classList.toggle("code", code);
-  caption.textContent = code ? "Scan to load the model" : source.alt;
+  caption.textContent = code ? "Scan to load the model" : `${index + 1} / ${slides.length}`;
 }
 
 function openViewer(images, position) {
@@ -41,6 +41,7 @@ codes.forEach((code, position) => {
 
 function setupPhotoStream() {
   const stream = document.querySelector("#photo-stream");
+  const viewport = stream.querySelector(".stream-window");
   const frame = document.querySelector("#stream-frame");
   const toggle = document.querySelector("#stream-toggle");
   const desktop = matchMedia("(min-width: 1000px)");
@@ -56,13 +57,13 @@ function setupPhotoStream() {
   const rowTime = 12000;
   const duration = rowTime * photos.length / 2;
   let playing = !reducedMotion.matches;
-  let motion;
+  let animation;
 
   function buildStream() {
     // Keep keyboard focus on the visible rows as they pass through the window.
     const visible = new IntersectionObserver(entries => {
       for (const entry of entries) entry.target.tabIndex = entry.intersectionRatio >= 0.5 ? 0 : -1;
-    }, { root: frame.parentElement, threshold: 0.5 });
+    }, { root: viewport, threshold: 0.5 });
     const images = [];
     for (const [i, [file, name]] of [...photos, ...photos].entries()) {
       const photo = new Image();
@@ -77,30 +78,47 @@ function setupPhotoStream() {
       visible.observe(button);
       if (images.length < photos.length) images.push(photo);
     }
-    return frame.animate([{ transform: "translateY(0)" }, { transform: "translateY(-50%)" }],
-      { duration, iterations: Infinity, easing: "linear" });
+  }
+
+  function pause() {
+    playing = false;
+    sync();
   }
 
   function sync() {
+    cancelAnimationFrame(animation);
     stream.hidden = !desktop.matches;
-    if (!stream.hidden && !motion) motion = buildStream();
+    if (!stream.hidden && !frame.childElementCount) buildStream();
     toggle.textContent = playing ? "Pause" : "Play";
-    if (!motion) return;
-    if (playing && !stream.hidden && !document.hidden && !viewer.open) motion.play();
-    else motion.pause();
+    if (!playing || stream.hidden || document.hidden || viewer.open) return;
+
+    // Share one scroll position with the browser so a gesture takes over without a jump.
+    const start = performance.now();
+    const from = viewport.scrollTop;
+    const loopHeight = frame.offsetHeight / 2;
+    let last = from;
+    function advance(now) {
+      if (viewport.scrollTop !== last) return pause();
+      const distance = Math.max(0, now - start) * loopHeight / duration;
+      viewport.scrollTop = (from + distance) % loopHeight;
+      last = viewport.scrollTop;
+      animation = requestAnimationFrame(advance);
+    }
+    animation = requestAnimationFrame(advance);
   }
 
   function stepBy(rows) {
-    playing = false;
-    sync();
-    motion.currentTime = (motion.currentTime + duration + rows * rowTime) % duration;
+    pause();
+    const loopHeight = frame.offsetHeight / 2;
+    const rowHeight = loopHeight / (photos.length / 2);
+    viewport.scrollTop = (viewport.scrollTop + loopHeight + rows * rowHeight) % loopHeight;
   }
 
   toggle.onclick = () => { playing = !playing; sync(); };
   document.querySelector("#stream-prev").onclick = () => stepBy(-1);
   document.querySelector("#stream-next").onclick = () => stepBy(1);
-  frame.addEventListener("focusin", event => {
-    if (event.target.matches(":focus-visible")) { playing = false; sync(); }
+  viewport.addEventListener("focusin", event => {
+    if (event.target.matches(":focus-visible")) pause();
   });
   desktop.addEventListener("change", sync);
   reducedMotion.addEventListener("change", () => { playing = !reducedMotion.matches; sync(); });

@@ -358,14 +358,24 @@ try {
 
   await page.goto(new URL("credits.html", base).href);
   assert.equal(await page.getAttribute("html", "lang"), "en");
+  await page.addScriptTag({url: new URL("vendor/jsQR.js", base).href});
+  const home = await page.locator(".open-app img").evaluate(async img => {
+    await img.decode();
+    const { scanQR } = await import("./media.js");
+    return scanQR(img);
+  });
+  assert.equal(home, "https://kantoyamamoto.github.io/TensorQR/");
   // Each sample includes a QR, and Hot dog also offers a version with Maybe.
   assert.equal(await page.locator(".credits a[download]").count(), Object.keys(samples).length + 1);
   assert.equal(await page.locator("#dishes").count(), 0);
   assert.equal(await page.locator(".sample img").count(), Object.keys(samples).length);
   const stream = page.locator("#photo-stream");
   assert.ok(await stream.isHidden());
-  await page.setViewportSize({width:1280, height:840});
+  await page.setViewportSize({width:1280, height:1100});
   await stream.waitFor({state:"visible"});
+  assert.doesNotMatch(await page.innerText("main"), /photo stream/i);
+  const pane = stream.locator(".stream-window");
+  assert.ok(await pane.evaluate(el => el.clientHeight > 700), "Photos should fill tall screens");
   const toggle = page.locator("#stream-toggle");
   assert.equal((await toggle.innerText()).trim(), "Pause");
   await toggle.click();
@@ -374,8 +384,14 @@ try {
     await img.decode();
     return img.src;
   })));
-  for (const width of [1000, 1180, 1280]) {
+  const columns = selector => page.locator(selector).evaluateAll(images =>
+    new Set(images.map(img => img.getBoundingClientRect().left)).size);
+  for (const width of [390, 999, 1000, 1180, 1280]) {
     await page.setViewportSize({width, height:840});
+    await stream.waitFor({state: width < 1000 ? "hidden" : "visible"});
+    assert.equal(await columns(".sample-code img"), 1, "One QR column at " + width);
+    if (width < 1000) continue;
+    assert.equal(await columns("#stream-frame img"), 2, "Two photo columns at " + width);
     const sizes = await page.locator(".sample-code img, #stream-frame img").evaluateAll(images =>
       images.map(img => [img.clientWidth, img.clientHeight]));
     const size = sizes[0][0];
@@ -385,14 +401,12 @@ try {
   assert.equal(new Set(firstLoop).size, photoCounts.stream);
   assert.deepEqual(photos.slice(photoCounts.stream), firstLoop);
   assert.equal(await page.locator("#photo-credits .sources a").count(), photoCounts.stream);
-  await page.locator("#stream-frame").evaluate(el => Promise.all(el.getAnimations().map(async animation => {
-    await animation.ready;
-  })));
-  const top = await page.locator("#stream-frame img").first().evaluate(img => img.getBoundingClientRect().top);
+  const scrollTop = () => pane.evaluate(el => el.scrollTop);
+  const top = await scrollTop();
   await click("#stream-next");
-  await page.waitForFunction(y => document.querySelector("#stream-frame img").getBoundingClientRect().top < y - 1, top);
+  await page.waitForFunction(y => document.querySelector(".stream-window").scrollTop > y + 1, top);
   await click("#stream-prev");
-  await page.waitForFunction(y => Math.abs(document.querySelector("#stream-frame img").getBoundingClientRect().top - y) < 1, top);
+  await page.waitForFunction(y => Math.abs(document.querySelector(".stream-window").scrollTop - y) < 1, top);
   assert.equal((await toggle.innerText()).trim(), "Play");
   const viewer = page.locator("dialog#viewer");
   const checkImage = async src => {
@@ -408,6 +422,22 @@ try {
   await checkImage(firstLoop[0]);
   await click("#viewer-close");
   await viewer.waitFor({state:"hidden"});
+
+  await toggle.click();
+  await pane.hover();
+  const pageTop = await page.evaluate(() => scrollY);
+  const start = await scrollTop();
+  await page.mouse.wheel(0, 160);
+  await toggle.filter({hasText: "Play"}).waitFor();
+  const down = await scrollTop();
+  assert.ok(down > start + 50, "The wheel should scroll the photos");
+  await page.mouse.wheel(0, -80);
+  await page.waitForFunction(y => document.querySelector(".stream-window").scrollTop < y, down);
+  assert.equal(await page.evaluate(() => scrollY), pageTop);
+  const paused = await scrollTop();
+  await toggle.click();
+  assert.equal(await toggle.innerText(), "Pause");
+  await page.waitForFunction(y => document.querySelector(".stream-window").scrollTop > y + 2, paused);
 
   await page.setViewportSize({width:390, height:844});
   await stream.waitFor({state:"hidden"});

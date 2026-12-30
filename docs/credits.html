@@ -22,8 +22,11 @@
   <div class="sample-board">
     <div class="sample-list">
       <h1>Samples &amp; credits</h1>
-      <p>On another device, open <a href="./">TensorQR</a> and tap <strong>Start camera</strong>. Scan a code<span class="stream-hint">, then point the camera at the photo stream</span>.</p>
-      <p class="hint">Tap a code<span class="stream-hint"> or photo</span> to enlarge it. Use <strong>Try in Demo</strong> on this device.</p>
+      <div class="open-app">
+        <a href="./"><img src="examples/tensorqr.png" width="111" height="111" alt="Open TensorQR"></a>
+        <p>Scan this code to open <a href="./">TensorQR</a> on your phone. Tap <strong>Start camera</strong>, then scan a model below.</p>
+      </div>
+      <p class="hint"><span class="stream-hint">Aim at a photo to test the model. Scroll the photos to pause. </span>On this device, select <strong>Try in Demo</strong>.</p>
       <section class="sample" id="curry">
         <h2><svg class="model-art" aria-hidden="true"><use href="assets/food.svg#curry"/></svg>Curry</h2>
         <button class="sample-code" aria-haspopup="dialog"><img src="examples/curry.png" alt="Curry model QR code"></button>
@@ -115,14 +118,13 @@
         </details>
       </section>
     </div>
-    <aside id="photo-stream" aria-labelledby="stream-title" hidden>
+    <aside id="photo-stream" aria-label="Sample photos" hidden>
       <div class="stream-head">
-        <h2 id="stream-title">Photo stream</h2>
         <button class="icon-btn" id="stream-prev" aria-label="Previous row"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ChevronUp"/></svg></button>
         <button class="btn secondary" id="stream-toggle">Pause</button>
         <button class="icon-btn" id="stream-next" aria-label="Next row"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ChevronDown"/></svg></button>
       </div>
-      <div class="stream-window"><div id="stream-frame"></div></div>
+      <div class="stream-window" tabindex="0" role="group" aria-label="Scrollable photos"><div id="stream-frame"></div></div>
     </aside>
   </div>
   <section id="format">

@@ -9,8 +9,10 @@ try {
   const page = await browser.newPage({serviceWorkers: "block"});
   await page.goto(new URL("demo.html", process.env.LOCAL_URL || "http://127.0.0.1:8080/").href);
   mkdirSync("docs/examples", { recursive: true });
-  for (const [id, model] of Object.entries({curry, hotdog, sushi, cat, mug, food, "hotdog-maybe": { ...hotdog, maybeThreshold: -0.11 }})) {
-    const url = modelURL(model, "https://kantoyamamoto.github.io/TensorQR/");
+  const home = "https://kantoyamamoto.github.io/TensorQR/";
+  const models = {curry, hotdog, sushi, cat, mug, food, "hotdog-maybe": { ...hotdog, maybeThreshold: -0.11 }};
+  const links = Object.entries(models).map(([id, model]) => [id, modelURL(model, home)]);
+  for (const [id, url] of [["tensorqr", home], ...links]) {
     const png = await page.evaluate(async value => {
       const { renderQR } = await import("./qr.js");
       const canvas = document.createElement("canvas");
