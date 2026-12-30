@@ -353,13 +353,50 @@ try {
   assert.equal(await page.getAttribute("html", "lang"), "en");
   assert.equal(await page.locator(".credits a[download]").count(), 5);
   assert.equal(await page.locator("#dishes").count(), 0);
-  assert.equal(await page.getAttribute("#sushi a[download]", "href"), "examples/sushi.png");
-  assert.equal(await page.getAttribute("#food a[download]", "href"), "examples/food.png");
+  const viewer = page.locator("dialog#viewer");
+  const checkImage = async src => {
+    const image = viewer.locator("img");
+    await image.waitFor();
+    assert.equal(await image.evaluate(async img => { await img.decode(); return img.src; }), src);
+  };
+  for (const [id, model] of Object.entries({curry, hotdog, sushi, food})) {
+    const section = page.locator("section#" + id);
+    assert.equal(await section.locator(".try-demo").evaluate(a => a.href), demoURL(model));
+    const images = section.locator(".sample-grid img");
+    await images.first().scrollIntoViewIfNeeded();
+    const sources = await images.evaluateAll(list => Promise.all(list.map(async img => {
+      await img.decode();
+      return img.src;
+    })));
+    assert.equal(sources.length, id === "food" ? 5 : 4);
+    assert.equal(sources[0], new URL("examples/" + id + ".png", base).href);
+    const [negative, positive] = model.labels;
+    const labels = model.kind === "conv9" ? [positive, positive, negative] : model.labels;
+    assert.deepEqual(await section.locator(".sample-photo span").allTextContents(), labels);
+    const downloads = await section.locator("a[download]").evaluateAll(links => links.map(a => a.href));
+    assert.ok(downloads.includes(sources[0]));
+    await images.first().click();
+    await checkImage(sources[0]);
+    await click("#viewer-next");
+    await checkImage(sources[1]);
+    await page.keyboard.press("ArrowLeft");
+    await checkImage(sources[0]);
+    await click("#viewer-prev");
+    await checkImage(sources.at(-1));
+    await page.keyboard.press("ArrowRight");
+    await checkImage(sources[0]);
+    await page.keyboard.press("Escape");
+    await viewer.waitFor({state:"hidden"});
+    await images.last().click();
+    await checkImage(sources.at(-1));
+    await click("#viewer-close");
+    await viewer.waitFor({state:"hidden"});
+  }
   assert.deepEqual(await readQRExample("#format"), example);
   await click("#format [data-format=four]");
   assert.deepEqual(JSON.parse(await page.textContent("#format .qr-format pre code")), fourExample);
   assert.deepEqual(errors,[]);
-  console.log("PASS · camera-free demo, live thumbnail, photos and QR files, creation, sharing, gallery, offline reload");
+  console.log("PASS · camera-free demo, live thumbnail, photos and QR files, creation, sharing, gallery, offline sample viewer");
 } finally {
   await browser.close();
 }

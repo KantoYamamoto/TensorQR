@@ -8,6 +8,7 @@ Point your camera at an object for a live prediction. Point it at a TensorQR cod
 
 - **Camera** starts live predictions as soon as you allow access. Use **Stop camera** and **Start camera** to control it. The app prefers the rear camera and requires HTTPS or localhost for camera access.
 - **Demo** lets you try eight sample photos without camera access. Select the model name to switch models. Try **Sushi** with the sushi platter and curry rice photos. Select **Camera** to return to live predictions.
+- **[Samples & credits](https://kantoyamamoto.github.io/TensorQR/credits.html)** shows each model’s QR code alongside sample photos. Scan the code with TensorQR Camera on another device, then point it at a photo. Select any image to enlarge it and use the arrows to move between the code and the photos. The labels below the photos show predictions for the original files. Framing and lighting can change live results.
 - **Open photo** classifies a photo from your device or loads a model from a saved QR image. If you have a model link or code as text, choose **More (…) → Paste code**.
 
 The **32 × 32** preview beside the prediction shows the exact pixels the model receives. Tap the score for details. Scores don’t measure probability. After the app finishes downloading, you can classify images offline in the same browser. Browsing or publishing to the gallery requires a connection.
@@ -87,3 +88,4 @@ In another terminal, run `npm run test:browser` with Chrome installed. Tests use
 - If you change the deployment URL or repository, update `docs/gallery.js` and `tools/samples.mjs`.
 - To regenerate the sample QR images, run `npm run samples` while the local server is running. Bump the cache version in `docs/sw.js` when updating published files.
 - [Model, photo and library credits](docs/credits.html) include links to the licenses.
+- All ten sample photos are available under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). See [Photo credits](https://kantoyamamoto.github.io/TensorQR/credits.html#photo-credits) for the photographers and original files.

@@ -6,8 +6,9 @@
   <meta name="referrer" content="no-referrer">
   <title>Samples &amp; credits | TensorQR</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="credits.css">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
-  <script type="module" src="qr-format.js"></script>
+  <script type="module" src="credits.js"></script>
 </head>
 <body>
 <header class="masthead"><div class="wrap topbar">
@@ -19,39 +20,96 @@
 </div></header>
 <main class="wrap credits">
   <h1>Samples &amp; credits</h1>
-  <p>Try the eight sample photos in <a href="demo.html">Demo</a> without camera access. Tap the model name to switch classifiers.</p>
-  <p>For live predictions, open <a href="./">Camera</a> and allow access. Point it at a TensorQR code to switch models, then at an object to classify it. On the same device, download a QR image and choose <strong>Open photo</strong> to load it.</p>
-  <section id="curry">
-    <div><h2>Curry</h2>
+  <p>Scan a QR code with <a href="./">TensorQR Camera</a> on another device, then point the camera at a photo.</p>
+  <p class="hint">Tap any image to enlarge it. Labels show predictions for the original photos. Camera results may vary.</p>
+  <section class="sample" id="curry">
+    <div class="sample-head">
+      <h2><svg class="model-art" aria-hidden="true"><use href="assets/food.svg#curry"/></svg>Curry</h2>
+      <a class="inline-link try-demo" href="demo.html">Try in Demo <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
+    </div>
+    <div class="sample-grid">
+      <div class="sample-code">
+        <button><img src="examples/curry.png" alt="Curry model QR code"></button>
+        <a class="inline-link" download href="examples/curry.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Download QR</a>
+      </div>
+      <button class="sample-photo"><img src="assets/sample-03.jpg" alt="Curry rice"></button>
+      <button class="sample-photo"><img src="assets/sample-05c.jpg" alt="Curry with cabbage"></button>
+      <button class="sample-photo"><img src="assets/sample-07.jpg" alt="Beef bowl"></button>
+    </div>
+    <details>
+      <summary>Model details &amp; credits</summary>
       <p><a href="https://x.com/mattn_jp/status/2138089947425091821">mattn</a> adapted <a href="https://x.com/divamgupta/status/2137780964273316250">Divam Gupta’s hot dog model</a> to recognize curry. This version uses the 225 bytes of weights from <a href="https://github.com/mattn/tiny-curry">tiny-curry</a> and predicts “Curry” for scores above 0.1.</p>
       <p>The original 396 bytes include both the Python code and the weights.</p>
-      <p><a href="assets/tiny-curry.txt">Yasuhiro Matsumoto · MIT license</a></p></div>
-    <a download href="examples/curry.png"><img src="examples/curry.png" alt="Curry model QR code">Download QR</a>
+      <p><a href="assets/tiny-curry.txt">Yasuhiro Matsumoto · MIT license</a></p>
+    </details>
   </section>
-  <section id="hotdog">
-    <div><h2>Hot dog</h2>
+  <section class="sample" id="hotdog">
+    <div class="sample-head">
+      <h2><svg class="model-art" aria-hidden="true"><use href="assets/food.svg#hotdog"/></svg>Hot dog</h2>
+      <a class="inline-link try-demo" href="demo.html">Try in Demo <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
+    </div>
+    <div class="sample-grid">
+      <div class="sample-code">
+        <button><img src="examples/hotdog.png" alt="Hot dog model QR code"></button>
+        <a class="inline-link" download href="examples/hotdog.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Download QR</a>
+      </div>
+      <button class="sample-photo"><img src="assets/hotdog.jpg" alt="Hot dog on a plate"></button>
+      <button class="sample-photo"><img src="assets/hotdogs.jpg" alt="Three hot dogs with toppings"></button>
+      <button class="sample-photo"><img src="assets/sample-03.jpg" alt="Curry rice"></button>
+    </div>
+    <details>
+      <summary>Model details &amp; credits</summary>
       <p>This model uses the architecture of <a href="https://x.com/divamgupta/status/2137780964273316250">Divam Gupta’s 398-byte original</a>. We trained the weights from scratch for TensorQR.</p>
       <p>We used the <a href="https://github.com/mattn/tiny-curry/tree/main/train">tiny-curry trainer</a> with 2,000 training images from <a href="https://d2l.ai/chapter_computer-vision/fine-tuning.html#hot-dog-recognition">Dive into Deep Learning</a> and 249 photos of other foods from <a href="https://www.kaggle.com/datasets/dansbecker/hot-dog-not-hot-dog">Dan Becker’s dataset</a>.</p>
       <p>At a threshold of −0.01, the model classified 680 of 800 test images correctly in Python. The test used a 480 × 480 center crop before resizing. Camera conditions and browser resizing can affect results. For example, the model can mistake curry and rice for a hot dog.</p>
       <p><a href="examples/hotdog-maybe.png" download>Download QR with Maybe</a> to try a lower threshold of −0.11. Load the code, then select the cappuccino photo in Demo to see “maybe Hot dog”.</p>
-      <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training">Training and evaluation steps</a></p></div>
-    <a download href="examples/hotdog.png"><img src="examples/hotdog.png" alt="Hot dog model QR code">Download QR</a>
+      <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training">Training and evaluation steps</a></p>
+    </details>
   </section>
-  <section id="sushi">
-    <div><h2>Sushi</h2>
+  <section class="sample" id="sushi">
+    <div class="sample-head">
+      <h2><svg class="model-art" aria-hidden="true"><use href="assets/food.svg#sushi"/></svg>Sushi</h2>
+      <a class="inline-link try-demo" href="demo.html">Try in Demo <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
+    </div>
+    <div class="sample-grid">
+      <div class="sample-code">
+        <button><img src="examples/sushi.png" alt="Sushi model QR code"></button>
+        <a class="inline-link" download href="examples/sushi.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Download QR</a>
+      </div>
+      <button class="sample-photo"><img src="assets/sushi.jpg" alt="Sushi platter"></button>
+      <button class="sample-photo"><img src="assets/nigiri.jpg" alt="Fatty tuna nigiri"></button>
+      <button class="sample-photo"><img src="assets/sample-04.jpg" alt="Curry and rice"></button>
+    </div>
+    <details>
+      <summary>Model details &amp; credits</summary>
       <p>Try the sushi platter, then switch to the curry rice photo. Scores above 0.57 show “Sushi”. All other scores show “not Sushi” unless you turn on Maybe.</p>
       <p>We trained this CNN with the <a href="https://github.com/mattn/tiny-curry/tree/main/train">tiny-curry trainer</a> and <a href="https://data.vision.ee.ethz.ch/cvl/datasets_extra/food-101/">Food-101</a> images of 650 sushi dishes and 1,900 other dishes.</p>
       <p>The model correctly identified 193 of 250 sushi photos and rejected 195 of 250 other food photos in a separate test. It can miss close-ups of a single piece of sushi.</p>
-      <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training#sushi">Training and evaluation steps</a></p></div>
-    <a download href="examples/sushi.png"><img src="examples/sushi.png" alt="Sushi model QR code">Download QR</a>
+      <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training#sushi">Training and evaluation steps</a></p>
+    </details>
   </section>
-  <section id="food">
-    <div><h2>Food &amp; drink</h2>
+  <section class="sample" id="food">
+    <div class="sample-head">
+      <h2><svg class="model-art" aria-hidden="true"><use href="assets/food.svg#food"/></svg>Food &amp; drink</h2>
+      <a class="inline-link try-demo" href="demo.html">Try in Demo <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
+    </div>
+    <div class="sample-grid">
+      <div class="sample-code">
+        <button><img src="examples/food.png" alt="Food &amp; drink model QR code"></button>
+        <a class="inline-link" download href="examples/food.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Download QR</a>
+      </div>
+      <button class="sample-photo"><img src="assets/sample-05c.jpg" alt="Curry with cabbage"></button>
+      <button class="sample-photo"><img src="assets/sample-07.jpg" alt="Beef bowl"></button>
+      <button class="sample-photo"><img src="assets/sample-13.jpg" alt="Cup of coffee"></button>
+      <button class="sample-photo"><img src="assets/sample-10.jpg" alt="Ramen"></button>
+    </div>
+    <details>
+      <summary>Model details &amp; credits</summary>
       <p>Choose a photo of curry, a beef bowl, a cappuccino or ramen. Tap the score to compare the four predictions. The highest score wins, even if the photo shows something else.</p>
       <p>We trained a five-layer CNN on food photos from <a href="https://www.kaggle.com/datasets/coderlaviru/uecfood256">UEC FOOD 256</a> and cappuccino photos from <a href="https://commons.wikimedia.org/wiki/Category:Cups_of_cappuccino">Wikimedia Commons</a>.</p>
       <p>We selected a model that recognized all six relevant samples. It classified 92 of 140 separate test photos correctly (65.7%). Beef bowls were the hardest to recognize, with 15 correct out of 29.</p>
-      <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training#food--drink">Training, evaluation and photo credits</a></p></div>
-    <a download href="examples/food.png"><img src="examples/food.png" alt="Food and drink four-class CNN QR code">Download QR</a>
+      <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training#food--drink">Training, evaluation and photo credits</a></p>
+    </details>
   </section>
   <section id="format">
     <div><h2>How it works</h2>
@@ -62,9 +120,26 @@
       <details class="qr-format" hidden></details>
       <p>The Gallery loads public posts from GitHub. When you publish, your GitHub username, model name, labels and weights become public. Shared links and QR codes keep working after you close the issue.</p></div>
   </section>
+  <section id="photo-credits">
+    <div><h2>Photo credits</h2>
+      <p>All ten sample photos are available under <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>. You can copy, edit and share them, including for commercial use.</p>
+      <ul class="sources">
+        <li><a href="https://commons.wikimedia.org/wiki/File:Beef_curry_rice_003.jpg">Curry on a striped plate</a> · Ocdp</li>
+        <li><a href="https://commons.wikimedia.org/wiki/File:Pompoko_-_Beef_Curry_with_Rice_and_Tofu_Shouga_Yaki_Don.jpg">Curry with cabbage (crop)</a> · Andy Li</li>
+        <li><a href="https://commons.wikimedia.org/wiki/File:Curry_Beef_Brisket_with_Rice_-_CK_Bistro.jpg">Beef brisket curry</a> · Andy Li</li>
+        <li><a href="https://commons.wikimedia.org/wiki/File:Gyuu-don_001.jpg">Beef bowl</a> · Ocdp</li>
+        <li><a href="https://commons.wikimedia.org/wiki/File:Hot_dog_%28France%29.jpg">Hot dog</a> · Arnaud 25</li>
+        <li><a href="https://commons.wikimedia.org/wiki/File:Hotdog_three.jpg">Three hot dogs</a> · Sunbeam60</li>
+        <li><a href="https://commons.wikimedia.org/wiki/File:Sushi_set,_Tokyo_Japan_(2010-09-14_by_Songshu888_@Pixabay_2091357).jpg">Sushi platter</a> · Jack (Songshu888)</li>
+        <li><a href="https://commons.wikimedia.org/wiki/File:Content-Authenticity-Initiative-Photos-RuinDig_001.jpg">Fatty tuna nigiri</a> · RuinDig/Yuki Uchida</li>
+        <li><a href="https://commons.wikimedia.org/wiki/File:Cup_of_coffee_in_Caf%C3%A9_Butter_-_Prenzlauer_Berg,_Berlin.jpg">Cup of coffee</a> · Edward</li>
+        <li><a href="https://commons.wikimedia.org/wiki/File:Bowl_of_shio_ramen_with_pork.jpg">Shio ramen</a> · GiveMeMollusks</li>
+      </ul>
+      <p>The curry, beef bowl, coffee and ramen photos come from <a href="https://github.com/mattn/tiny-curry/tree/7cbb037abae69e248e684db034191193d70b2ab2/video/photos">tiny-curry’s video assets</a>.</p>
+    </div>
+  </section>
   <section>
-    <div><h2>Photos &amp; libraries</h2>
-      <p>All eight sample photos are CC0 images from Wikimedia Commons. Jack (Songshu888) took <a href="https://commons.wikimedia.org/wiki/File:Sushi_set,_Tokyo_Japan_(2010-09-14_by_Songshu888_@Pixabay_2091357).jpg">Sushi set, Tokyo Japan</a> and Arnaud 25 took <a href="https://commons.wikimedia.org/wiki/File:Hot_dog_%28France%29.jpg">Hot dog (France)</a>. The other six photos by Ocdp, Andy Li, Edward and GiveMeMollusks come from <a href="https://github.com/mattn/tiny-curry/tree/main/video/photos">tiny-curry’s video assets</a>.</p>
+    <div><h2>Libraries &amp; source code</h2>
       <ul>
         <li><a href="vendor/jsQR-LICENSE.txt">jsQR 1.4.0 / Apache 2.0</a></li>
         <li><a href="vendor/qrcode-LICENSE.txt">QR Code Generator 2.0.4 / MIT</a></li>
@@ -73,5 +148,17 @@
       <p><a href="https://github.com/KantoYamamoto/TensorQR">TensorQR source code</a></p></div>
   </section>
 </main>
+<dialog id="viewer" aria-labelledby="viewer-title">
+  <div class="dialog-head">
+    <h2 id="viewer-title"></h2>
+    <button class="icon-btn" id="viewer-close" aria-label="Close" autofocus><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#X"/></svg></button>
+  </div>
+  <div class="viewer-frame"><img alt=""></div>
+  <div class="viewer-controls">
+    <button class="icon-btn" id="viewer-prev" aria-label="Previous image"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowLeft"/></svg></button>
+    <span aria-live="polite" aria-atomic="true"></span>
+    <button class="icon-btn" id="viewer-next" aria-label="Next image"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></button>
+  </div>
+</dialog>
 </body>
 </html>
