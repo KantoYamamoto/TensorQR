@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="creator.css">
   <script defer src="vendor/jsQR.js"></script>
   <script type="module" src="app.js"></script>
+  <script type="module" src="qr-format.js"></script>
 </head>
 <body>
 <header class="masthead">
@@ -158,6 +159,7 @@
     <p><strong>Maybe.</strong> Turn on Maybe to flag scores between two thresholds. You can set the lower threshold when creating a QR code.</p>
     <p><strong>Scan QR.</strong> A web QR code opens from your phone’s camera. The built-in scanner also reads codes from the TensorQR iPhone app.</p>
     <p><strong>Create QR.</strong> Enter a target, a threshold and trained weights, or load the curry example. Once your code appears, save it, copy its link or publish it to the gallery.</p>
+    <details class="qr-format" hidden></details>
     <p class="hint">This browser can store up to 30 models. TensorQR never saves your photos.</p>
     <a class="inline-link" href="credits.html">Samples &amp; credits<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ExternalLink"/></svg></a>
   </div>

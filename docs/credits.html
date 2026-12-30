@@ -7,6 +7,7 @@
   <title>Samples &amp; credits | TensorQR</title>
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <script type="module" src="qr-format.js"></script>
 </head>
 <body>
 <header class="masthead"><div class="wrap topbar">
@@ -44,6 +45,7 @@
       <p>Curry and Hot dog use five convolution layers and 450 weights, each with nine possible values. Color matching uses a 64-bin histogram and stores 64 bytes per label. Scores don’t measure accuracy or probability.</p>
       <p>Scores above the main threshold show the target in green. With Include Maybe on, scores above the lower threshold and at or below the main threshold show “maybe” and the target in amber. All lower scores show “not” and the target in red. The iPhone app uses two labels.</p>
       <p>Web links store the model after the <code>#</code>. Your browser leaves this part out when it requests the page. QR codes for the iPhone app contain only the model data. Neither format includes photos.</p>
+      <details class="qr-format" hidden></details>
       <p>The Gallery loads public posts from GitHub. When you publish, your GitHub username, model name, labels and weights become public. Shared links and QR codes keep working after you close the issue.</p></div>
   </section>
   <section>

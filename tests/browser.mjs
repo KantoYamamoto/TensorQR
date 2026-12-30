@@ -49,6 +49,17 @@ try {
   assert.equal(await page.locator("#creator [name=weights]").count(), 1);
   assert.equal(await page.locator("#share-open, #publish-current").count(), 0);
   assert.equal(await page.locator("dialog[open]").count(), 0);
+  const readQRExample = async section => {
+    await click(section + " .qr-format summary");
+    const code = page.locator(section + " .qr-format pre code");
+    assert.ok(await code.isVisible());
+    return JSON.parse(await code.textContent());
+  };
+  await click("#help-open");
+  const example = await readQRExample("#help");
+  assert.equal("TQR2:" + Buffer.from(JSON.stringify(example)).toString("base64"),
+    encodeModel({ ...hotdog, maybeThreshold: -0.11 }));
+  await close();
   await click("#score-open");
   assert.match(await page.innerText("#how"), /Scores above 0.1/);
   await close();
@@ -280,6 +291,7 @@ try {
   await page.goto(new URL("credits.html", base).href);
   assert.equal(await page.getAttribute("html", "lang"), "en");
   assert.equal(await page.locator(".credits a[download]").count(),4);
+  assert.deepEqual(await readQRExample("#format"), example);
   assert.deepEqual(errors,[]);
   console.log("PASS · samples, PNG and camera imports, live inference, creation, sharing, gallery, offline reload");
 } finally {
