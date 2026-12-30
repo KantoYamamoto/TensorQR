@@ -36,7 +36,6 @@
         <span class="model-name"><span class="eyebrow">Model</span><strong class="current-name"></strong></span>
         <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ChevronDown"/></svg>
       </button>
-      <button id="share-open" class="inline-link" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#QrCode"/></svg>Share QR</button>
     </div>
     <div class="picture">
       <div id="source"></div>
@@ -104,7 +103,7 @@
   </div>
 </dialog>
 <dialog id="sharing" aria-labelledby="share-title">
-  <div class="dialog-head"><h2 id="share-title">Share QR</h2><button class="icon-btn close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#X"/></svg></button></div>
+  <div class="dialog-head"><h2 id="share-title">Your QR code</h2><button class="icon-btn close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#X"/></svg></button></div>
   <div class="dialog-body stack center">
     <div><h3 class="current-name"></h3><p class="hint" id="share-labels"></p></div>
     <div id="qr-preview"><canvas id="large-qr" aria-label="Model QR code"></canvas><p id="share-error" class="error" role="alert" hidden></p></div>
@@ -140,7 +139,6 @@
     <p class="hint">These models come from the community. Their predictions may be inaccurate.</p>
     <div id="gallery-list" class="stack" role="status"></div>
     <a class="inline-link" id="issues-link" target="_blank" rel="noopener noreferrer">View on GitHub<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ExternalLink"/></svg></a>
-    <button id="publish-current" class="btn secondary"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Globe"/></svg>Publish current model</button>
   </div>
 </dialog>
 <dialog id="score-info" aria-labelledby="info-title">
@@ -157,9 +155,9 @@
   <div class="dialog-body stack">
     <p>Each TensorQR code holds a complete image classifier. Your browser runs it on your device.</p>
     <p><strong>Try a model.</strong> Select its name to switch models or browse the gallery. Choose a sample, open a photo or use your camera for live predictions. Tap the score for details.</p>
-    <p><strong>Maybe.</strong> Turn on Maybe for scores above a second, lower threshold. In Share QR, you can set this threshold for the people who open your code or link.</p>
+    <p><strong>Maybe.</strong> Turn on Maybe to flag scores between two thresholds. You can set the lower threshold when creating a QR code.</p>
     <p><strong>Scan QR.</strong> A web QR code opens from your phone’s camera. The built-in scanner also reads codes from the TensorQR iPhone app.</p>
-    <p><strong>Create QR.</strong> Enter a target, a threshold and trained weights, or load the curry example. Choose Share QR to save a code, copy a link or publish to the gallery.</p>
+    <p><strong>Create QR.</strong> Enter a target, a threshold and trained weights, or load the curry example. Once your code appears, save it, copy its link or publish it to the gallery.</p>
     <p class="hint">This browser can store up to 30 models. TensorQR never saves your photos.</p>
     <a class="inline-link" href="credits.html">Samples &amp; credits<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ExternalLink"/></svg></a>
   </div>

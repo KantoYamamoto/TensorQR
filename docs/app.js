@@ -75,7 +75,12 @@ $("#help-open").onclick = () => openDialog($("#help"));
 $("#create-open").onclick = () => openDialog($("#creator"));
 setupCreator($("#creator"), model => {
   activate(model, { save: true });
-  showShare();
+  text("#share-labels", "Threshold " + model.threshold);
+  shareMaybe.checked = maybe.checked;
+  shareThreshold.value = previewThreshold;
+  $("#publish").open = false;
+  updateQR("web");
+  openDialog($("#sharing"));
 });
 
 function storeSaved() {
@@ -451,23 +456,11 @@ function updateQR(mode) {
   }
   share = { web, model, payload };
   renderQR($("#large-qr"), payload);
-  const note = web ? "Scan with your phone’s camera"
-    : current.kind === "conv9" ? "iPhone app · Two labels only" : "Scan in the TensorQR app";
+  const note = web ? "Scan with your phone’s camera" : "iPhone app · Two labels only";
   text("#qr-note", note + " · " + payload.length + " bytes");
 }
 
-function showShare(expand = false) {
-  text("#share-labels", current.kind === "conv9" ? "Threshold " + current.threshold : current.labels.join(" / "));
-  shareMaybe.checked = maybe.checked;
-  shareThreshold.value = current.kind === "conv9" ? previewThreshold : "";
-  $("#publish").open = expand;
-  updateQR("web");
-  openDialog($("#sharing"));
-  if (expand) $("#publish").scrollIntoView({ block: "nearest" });
-}
-
 all("[data-mode]").forEach(button => button.onclick = () => updateQR(button.dataset.mode));
-$("#share-open").onclick = () => showShare();
 shareMaybe.onchange = shareThreshold.oninput = () => updateQR("web");
 $("#download").onclick = () => {
   const save = document.createElement("a");
@@ -529,7 +522,6 @@ $("#remember").onclick = () => {
 $("#manage").onclick = () => { $("#models").close(); drawSaved(); openDialog($("#saved")); };
 
 $("#issues-link").href = issuesURL;
-$("#publish-current").onclick = () => { $("#gallery").close(); showShare(true); };
 $("#gallery-open").onclick = async () => {
   $("#models").close();
   const list = $("#gallery-list");
@@ -537,7 +529,7 @@ $("#gallery-open").onclick = async () => {
   openDialog($("#gallery"));
   try {
     const items = await fetchGallery();
-    list.textContent = items.length ? "" : "No models yet. You can publish yours here.";
+    list.textContent = items.length ? "" : "No models yet. To add yours, choose Create QR and then Publish to gallery.";
     for (const {model, author, issueURL} of items) {
       const item = el("div", "gallery-item");
       const row = rowFor(model, "@" + author + " · " + predictionLabels(model).join(" / "));

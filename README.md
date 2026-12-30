@@ -21,7 +21,7 @@ Scan a code with your phone’s camera. On the same device, save the image and c
 ## Create and share a QR code
 
 1. Choose **Create QR**. Enter the target, a threshold and trained weights for the five-layer `conv9` network. **Load Curry example** fills in a working example. Enable **Include Maybe** to add a second, lower threshold.
-2. Choose **Create QR** to open the sharing dialog. Use **Share QR** to reopen it. For web codes, you can change **Include Maybe** and its threshold for recipients without changing your current view. The QR preview updates immediately. This choice applies to the PNG, copied link, native share sheet and gallery post. The **iPhone app** format keeps the original two labels for conv9 models.
+2. Choose **Create QR** to see your code. Save the PNG or copy its link before closing the preview. For web codes, you can change **Include Maybe** and its threshold for recipients without changing your current view. The QR preview updates immediately. This choice applies to the PNG, copied link, native share sheet and gallery post. The **iPhone app** format keeps the original two labels for conv9 models.
 3. To list the model publicly, select **Publish to gallery → Open GitHub draft**. Review the draft, keep the generated title and model URL, and submit the issue with your GitHub account.
 
 The model is encoded after the `#` in the web link. The browser omits this part when requesting the page. Anyone who receives the link or QR can read the model. Only share data you have permission to distribute.

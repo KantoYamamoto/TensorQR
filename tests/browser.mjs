@@ -47,6 +47,7 @@ try {
   assert.equal(await page.locator('footer a[href^="https://x.com/"]').count(), 2);
   assert.equal(await page.locator("#creator input[type=file], #creator [role=tab]").count(), 0);
   assert.equal(await page.locator("#creator [name=weights]").count(), 1);
+  assert.equal(await page.locator("#share-open, #publish-current").count(), 0);
   assert.equal(await page.locator("dialog[open]").count(), 0);
   await click("#score-open");
   assert.match(await page.innerText("#how"), /Scores above 0.1/);
@@ -97,7 +98,12 @@ try {
     Object.defineProperty(navigator, "share", { value: data => { window.shared = data.url; } });
     document.querySelector("#submit-link").addEventListener("click", e => e.preventDefault());
   });
-  await click("#share-open");
+  await click("#create-open");
+  await page.fill('[name="target"]', hotdog.name);
+  await page.fill('[name="threshold"]', String(hotdog.threshold));
+  await page.fill('[name="weights"]', hotdog.weights);
+  await click("#creator [type=submit]");
+  await page.waitForSelector("#sharing");
   assert.equal(await page.isChecked("#share-maybe"), false);
   await click("#share-maybe");
   await page.fill("#share-maybe-threshold", "-0.01");
@@ -131,14 +137,8 @@ try {
   await result("maybe Hot dog");
   assert.equal(page.url(), sharedLink);
   assert.equal(await page.locator("#options .model-row").count(), 3);
-  await click("#share-open");
-  assert.ok(await page.isChecked("#share-maybe"));
-  assert.equal(await page.inputValue("#share-maybe-threshold"), "-0.2");
-  await click("#share-maybe");
-  await click("#sharing .copy");
-  assert.equal(await page.evaluate(() => window.copied), modelURL(hotdog,base));
-  await close();
-  await result("maybe Hot dog");
+  assert.ok(await page.isHidden("#sharing"));
+  assert.ok(await page.isChecked("#maybe"));
   await click("#read-open");
   await page.setInputFiles("#qr-file", "docs/examples/hotdog.png");
   await result("not Hot dog");
@@ -206,6 +206,11 @@ try {
   const download = page.waitForEvent("download");
   await click("#download");
   const qrFile = await (await download).path();
+  await click("#share-maybe");
+  await click("#sharing .copy");
+  const withoutMaybe = createTarget(custom.name, custom.threshold, custom.weights);
+  assert.equal(await page.evaluate(() => window.copied), modelURL(withoutMaybe,base));
+  assert.equal(page.url(), modelURL(custom,base));
   await click('[data-mode="raw"]');
   assert.ok((await page.textContent("#qr-note")).includes(String(encodeForIPhone(custom).length)));
   await close();
@@ -240,12 +245,13 @@ try {
   await result("カプチーノ");
   await click("#photos [data-id='sample-03']");
   await result("カレー");
-  await click("#share-open");
-  assert.equal(await page.innerText("#sharing .current-name"), legacy.name);
-  assert.ok(await page.isHidden("#share-maybe"));
-  await close();
+  assert.equal(await page.innerText("#model-open .current-name"), legacy.name);
+  assert.ok(await page.isHidden("#sharing"));
 
-  // No external submissions. Intercept the list API and the new issue draft.
+  // Select a gallery entry while another model is active.
+  await click("#model-open");
+  await click("#options .model-row:last-child");
+  assert.equal(page.url(), modelURL(dishes,base));
   const mock = new URL(submissionURL(legacy)).searchParams;
   await page.evaluate(issue => {
     const realFetch = window.fetch.bind(window);
@@ -255,10 +261,11 @@ try {
   await click("#model-open");
   await click("#gallery-open");
   await page.waitForSelector(".gallery-item");
-  await click("#publish-current");
-  await click("#submit-link");
-  assert.equal(await page.getAttribute("#submit-link", "href"), submissionURL(legacy));
-  await close();
+  assert.equal(await page.locator("#publish-current").count(), 0);
+  await click(".gallery-item .model-row");
+  await result("カレー");
+  assert.equal(page.url(), modelURL(legacy,base));
+  assert.equal(await page.locator("dialog[open]").count(), 0);
 
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await page.context().setOffline(true);
