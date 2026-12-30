@@ -6,7 +6,7 @@ Point your camera at an object for a live prediction. Point it at a TensorQR cod
 
 ## Try a model
 
-- **Camera** starts live predictions as soon as you allow access. Use **Stop camera** and **Start camera** to control it. The app prefers the rear camera and requires HTTPS or localhost for camera access.
+- **Camera** stays off until you select **Start camera**, even when you open a model link. Allow access if prompted. Select **Stop camera** to end the session. The app prefers the rear camera and requires HTTPS or localhost for camera access.
 - **Demo** lets you try eight sample photos without camera access. Select the model name to switch models. Try **Sushi** with the sushi platter and curry rice photos. Select **Camera** to return to live predictions.
 - **[Samples & credits](https://kantoyamamoto.github.io/TensorQR/credits.html)** shows each model’s QR code alongside sample photos. Scan the code with TensorQR Camera on another device, then point it at a photo. Select any image to enlarge it and use the arrows to move between the code and the photos. On desktop, point the camera at the **Photo stream** to compare different models on the same sequence of 14 photos. The photos scroll slowly upward in two columns. Pause at any point, move by one row with the arrows or select a photo to enlarge it. The labels below the sample photos show predictions for the original files. Framing and lighting can change live results.
 - **Open photo** classifies a photo from your device or loads a model from a saved QR image. If you have a model link or code as text, choose **More (…) → Paste code**.

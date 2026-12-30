@@ -12,10 +12,12 @@ try {
   page.on("pageerror", e => errors.push(e.message));
   page.setDefaultTimeout(9000);
   await page.addInitScript(() => {
+    window.cameraRequests = 0;
     window.streams = [];
     window.mode = "live";
     window.stopped = () => window.streams.every(stream => stream.getTracks().every(track => track.readyState === "ended"));
     async function getUserMedia(options) {
+      window.cameraRequests++;
       if (!options.video || options.audio) throw new Error("Expected video only");
       if (window.mode === "denied") throw new DOMException("Permission denied", "NotAllowedError");
       if (window.mode === "pending") await new Promise(resolve => { window.allowCamera = resolve; });
@@ -56,9 +58,20 @@ try {
     assert.ok(await page.locator("#pixels").evaluate(canvas =>
       canvas.getContext("2d").getImageData(0, 0, 32, 32).data.every(byte => byte === 0)));
   }
+  async function assertCameraNotRequested() {
+    await assertCameraCleared();
+    assert.equal(await page.innerText("#live"), "Start camera");
+    assert.equal(await page.evaluate(() => window.cameraRequests), 0);
+  }
 
   await page.goto(base);
+  await assertCameraNotRequested();
+  await page.setInputFiles("#photo-file", "docs/assets/sample-07.jpg");
+  await result("not Curry");
+  assert.equal(await page.evaluate(() => window.cameraRequests), 0);
+  await click("#live");
   await result("Curry");
+  assert.equal(await page.evaluate(() => window.cameraRequests), 1);
   assert.equal(await page.locator("#photos, #scan-start, #toggle-pixels").count(), 0);
   assert.ok(await page.isVisible(".prediction #pixels"));
   assert.ok(await page.isVisible("#source video"));
@@ -113,19 +126,26 @@ try {
   await click("#demo-link");
   assert.equal(page.url(), new URL("demo.html" + new URL(modelURL(sushi, base)).hash, base).href);
   await result("Sushi");
-  assert.equal(await page.evaluate(() => window.streams.length), 0);
+  assert.equal(await page.evaluate(() => window.cameraRequests), 0);
   await click("#demo-link");
   await page.waitForURL(modelURL(sushi, base));
+  await assertCameraNotRequested();
+  assert.equal(await page.innerText("#model-open .current-name"), "Sushi");
+  await click("#live");
   await result("not Sushi");
+  assert.equal(await page.evaluate(() => window.cameraRequests), 1);
   await pointAt("examples/curry.png");
   await page.waitForURL(modelURL(curry, base));
   await click("#live");
 
   // Denial and a permission grant arriving after cancellation must both leave
   // the page usable and release any tracks that arrived late.
-  await page.addInitScript(() => { window.mode = "denied"; });
   await page.reload();
+  await assertCameraNotRequested();
+  await page.evaluate(() => { window.mode = "denied"; });
+  await click("#live");
   await page.waitForFunction(() => document.querySelector("#camera-status")?.textContent === "Camera unavailable");
+  assert.equal(await page.evaluate(() => window.cameraRequests), 1);
   assert.ok(await page.isVisible("#pick"));
   assert.equal(await page.innerText("#live"), "Start camera");
   await page.evaluate(() => { window.mode = "pending"; });

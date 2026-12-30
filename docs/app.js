@@ -291,13 +291,9 @@ let photoRequest = 0;
 function badge(label = "") {
   message("#image-type", label);
   $("#image-type").dataset.live = String(label === "Live");
-  if (!demo) {
-    text("#scan-hint", label === "Live" ? "Point at a TensorQR code to switch models"
-      : "Use the camera or open a TensorQR image");
-  }
 }
 
-function emptyView(status, help) {
+function emptyView(status = "Camera off", help = "Start the camera or open a photo.") {
   $("#empty").hidden = false;
   text("#camera-status", status);
   text("#camera-help", help);
@@ -325,7 +321,7 @@ function endLive() {
   // A cancelled camera request can leave a user-selected photo in place.
   if (!source.childElementCount) {
     badge();
-    emptyView("Camera off", "Start the camera or open a photo.");
+    emptyView();
     latestRGB = latestResult = null;
     $("#pixels").getContext("2d").clearRect(0, 0, 32, 32);
     $("#score-info").close();
@@ -473,10 +469,8 @@ if (demo) {
   const initialPhoto = builtin(current)?.photo ?? "sample-03";
   $('#photos [data-id="' + initialPhoto + '"]').click();
 } else {
+  emptyView();
   $("#live").onclick = () => live ? endLive() : beginLive();
-  // A background tab must not request camera access until it is first seen.
-  if (document.hidden) document.addEventListener("visibilitychange", beginLive, { once: true });
-  else beginLive();
   document.addEventListener("visibilitychange", () => { if (document.hidden) endLive(); });
   window.addEventListener("pagehide", () => endLive());
 }
