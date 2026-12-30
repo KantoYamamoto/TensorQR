@@ -1,6 +1,6 @@
 # TensorQR
 
-[Open camera](https://kantoyamamoto.github.io/TensorQR/) · [Demo](https://kantoyamamoto.github.io/TensorQR/demo.html) · [Samples & credits](https://kantoyamamoto.github.io/TensorQR/credits.html) · [Training the models](training/README.md)
+[Open camera](https://kantoyamamoto.github.io/TensorQR/) · [Demo](https://kantoyamamoto.github.io/TensorQR/demo.html) · [Model Playground](https://kantoyamamoto.github.io/TensorQR/credits.html) · [Training the models](training/README.md)
 
 Point your camera at an object for a live prediction. Point it at a TensorQR code to switch models, then keep classifying with the same camera. The code holds the model’s name, labels, weights and settings. Predictions run on your device. Your photos stay there.
 
@@ -8,7 +8,7 @@ Point your camera at an object for a live prediction. Point it at a TensorQR cod
 
 - **Camera** stays off until you select **Start camera**, even when you open a model link. Allow access if prompted. Select **Stop camera** to end the session. The app prefers the rear camera and requires HTTPS or localhost for camera access.
 - **Demo** lets you try 12 sample photos without camera access. Select the model name to switch models. Try **Sushi** with the sushi platter and curry rice photos. Select **Camera** to return to live predictions.
-- **[Samples & credits](https://kantoyamamoto.github.io/TensorQR/credits.html)** includes a small QR code at the top. Scan it with your phone to open TensorQR, tap **Start camera**, then scan a model below. To use the same device, select **Try in Demo**. On desktop, model codes appear in one column beside two columns of equally sized photos. Scrolling the photos pauses autoplay. Use the arrows to move one row at a time or select **Play** to resume. Select a code or photo to enlarge it and use the arrows to browse the other codes or photos.
+- **[Model Playground](https://kantoyamamoto.github.io/TensorQR/credits.html)** includes a small QR code at the top. Scan it with your phone to open TensorQR, tap **Start camera**, then scan a model below. To use the same device, select **Try in Demo**. On desktop, model codes appear in one column beside two columns of equally sized photos. Scrolling the photos pauses autoplay. Use the arrows to move one row at a time or select **Play** to resume. Select a code or photo to enlarge it and use the arrows to browse the other codes or photos.
 - **Open photo** classifies a photo from your device or loads a model from a saved QR image. If you have a model link or code as text, choose **More (…) → Paste code**.
 
 The **32 × 32** preview beside the prediction shows the exact pixels the model receives. Tap the score for details. Scores don’t measure probability. After the app finishes downloading, you can classify images offline in the same browser. Browsing or publishing to the gallery requires a connection.
