@@ -361,6 +361,7 @@ try {
   // Each sample includes a QR, and Hot dog also offers a version with Maybe.
   assert.equal(await page.locator(".credits a[download]").count(), Object.keys(samples).length + 1);
   assert.equal(await page.locator("#dishes").count(), 0);
+  assert.equal(await page.locator(".sample img").count(), Object.keys(samples).length);
   const stream = page.locator("#photo-stream");
   assert.ok(await stream.isHidden());
   await page.setViewportSize({width:1280, height:840});
@@ -373,6 +374,13 @@ try {
     await img.decode();
     return img.src;
   })));
+  for (const width of [1000, 1180, 1280]) {
+    await page.setViewportSize({width, height:840});
+    const sizes = await page.locator(".sample-code img, #stream-frame img").evaluateAll(images =>
+      images.map(img => [img.clientWidth, img.clientHeight]));
+    const size = sizes[0][0];
+    assert.ok(size > 0 && sizes.flat().every(side => side === size), "Each photo must match the QR size at " + width);
+  }
   const firstLoop = photos.slice(0, photoCounts.stream);
   assert.equal(new Set(firstLoop).size, photoCounts.stream);
   assert.deepEqual(photos.slice(photoCounts.stream), firstLoop);
@@ -386,45 +394,39 @@ try {
   await click("#stream-prev");
   await page.waitForFunction(y => Math.abs(document.querySelector("#stream-frame img").getBoundingClientRect().top - y) < 1, top);
   assert.equal((await toggle.innerText()).trim(), "Play");
-  await page.setViewportSize({width:390, height:844});
-  await stream.waitFor({state:"hidden"});
   const viewer = page.locator("dialog#viewer");
   const checkImage = async src => {
     const image = viewer.locator("img");
     await image.waitFor();
     assert.equal(await image.evaluate(async img => { await img.decode(); return img.src; }), src);
   };
+  await page.locator("#stream-frame button").first().click();
+  await checkImage(firstLoop[0]);
+  await click("#viewer-next");
+  await checkImage(firstLoop[1]);
+  await click("#viewer-prev");
+  await checkImage(firstLoop[0]);
+  await click("#viewer-close");
+  await viewer.waitFor({state:"hidden"});
+
+  await page.setViewportSize({width:390, height:844});
+  await stream.waitFor({state:"hidden"});
+  const codes = await page.locator(".sample-code img").evaluateAll(images => images.map(img => img.src));
   for (const [id, model] of Object.entries(samples)) {
     const section = page.locator("section#" + id);
+    const src = new URL("examples/" + id + ".png", base).href;
     assert.equal(await section.locator(".try-demo").evaluate(a => a.href), demoURL(model));
-    const images = section.locator(".sample-grid img");
-    await images.first().scrollIntoViewIfNeeded();
-    const sources = await images.evaluateAll(list => Promise.all(list.map(async img => {
-      await img.decode();
-      return img.src;
-    })));
-    assert.equal(sources.length, id === "food" ? 5 : 4);
-    assert.equal(sources[0], new URL("examples/" + id + ".png", base).href);
-    const [negative, positive] = model.labels;
-    const labels = model.kind === "conv9" ? [positive, positive, negative] : model.labels;
-    assert.deepEqual(await section.locator(".sample-photo span").allTextContents(), labels);
     const downloads = await section.locator("a[download]").evaluateAll(links => links.map(a => a.href));
-    assert.ok(downloads.includes(sources[0]));
-    await images.first().click();
-    await checkImage(sources[0]);
-    await click("#viewer-next");
-    await checkImage(sources[1]);
+    assert.ok(downloads.includes(src));
+    await section.locator(".sample-code").click();
+    await checkImage(src);
+    assert.equal(await viewer.locator("h2").innerText(), model.name);
+    const index = codes.indexOf(src);
     await page.keyboard.press("ArrowLeft");
-    await checkImage(sources[0]);
-    await click("#viewer-prev");
-    await checkImage(sources.at(-1));
+    await checkImage(codes.at(index - 1));
     await page.keyboard.press("ArrowRight");
-    await checkImage(sources[0]);
+    await checkImage(src);
     await page.keyboard.press("Escape");
-    await viewer.waitFor({state:"hidden"});
-    await images.last().click();
-    await checkImage(sources.at(-1));
-    await click("#viewer-close");
     await viewer.waitFor({state:"hidden"});
   }
   assert.deepEqual(await readQRExample("#format"), example);

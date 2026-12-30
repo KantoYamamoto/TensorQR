@@ -1,7 +1,6 @@
 import "./qr-format.js";
 import * as models from "./samples.js";
-import { encodeModel, predict } from "./model.js";
-import { pixels } from "./media.js";
+import { encodeModel } from "./model.js";
 
 const viewer = document.querySelector("#viewer");
 const image = viewer.querySelector("img");
@@ -14,13 +13,13 @@ function showSlide(position) {
   image.src = source.src;
   image.alt = source.alt;
   const code = source.closest(".sample-code") !== null;
+  viewer.querySelector("h2").textContent = code ? models[source.closest(".sample").id].name : "Photo stream";
   image.classList.toggle("code", code);
   caption.textContent = code ? "Scan to load the model" : source.alt;
 }
 
-function openViewer(images, position, title) {
+function openViewer(images, position) {
   slides = images;
-  viewer.querySelector("h2").textContent = title;
   showSlide(position);
   viewer.showModal();
 }
@@ -33,26 +32,12 @@ viewer.addEventListener("keydown", event => {
   if (event.key === "ArrowRight") showSlide(index + 1);
 });
 
-for (const section of document.querySelectorAll(".sample")) {
-  const model = models[section.id];
-  section.querySelector(".try-demo").hash = encodeModel(model);
-  const images = section.querySelectorAll(".sample-grid img");
-  images.forEach((photo, position) => {
-    const button = photo.parentElement;
-    button.setAttribute("aria-haspopup", "dialog");
-    button.onclick = () => openViewer(images, position, model.name);
-    if (position === 0) return;
-
-    // Keep the reference labels in sync with the model and the browser's image resizing.
-    const label = document.createElement("span");
-    button.append(label);
-    photo.decode().then(() => {
-      const result = predict(model, pixels(photo));
-      label.textContent = result.label;
-      if (model.kind === "conv9") label.dataset.outcome = result.index ? "positive" : "negative";
-    }).catch(() => { label.textContent = photo.alt; });
-  });
-}
+const codes = document.querySelectorAll(".sample-code img");
+codes.forEach((code, position) => {
+  const section = code.closest(".sample");
+  section.querySelector(".try-demo").hash = encodeModel(models[section.id]);
+  section.querySelector(".sample-code").onclick = () => openViewer(codes, position);
+});
 
 function setupPhotoStream() {
   const stream = document.querySelector("#photo-stream");
@@ -86,7 +71,7 @@ function setupPhotoStream() {
       const button = document.createElement("button");
       button.setAttribute("aria-haspopup", "dialog");
       const position = i % photos.length;
-      button.onclick = () => openViewer(images, position, "Photo stream");
+      button.onclick = () => openViewer(images, position);
       button.append(photo);
       frame.append(button);
       visible.observe(button);
