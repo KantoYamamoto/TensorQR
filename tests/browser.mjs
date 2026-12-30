@@ -1,7 +1,7 @@
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { curry, hotdog, sushi, cat, mug, food } from "../docs/samples.js";
+import { curry, hotdog, sushi, cat, mug, food, mobileFood } from "../docs/samples.js";
 import { dishes } from "./legacy-dishes.mjs";
 import { modelURL } from "../docs/qr.js";
 import { createTarget, encodeModel, encodeForIPhone, decodeModel } from "../docs/model.js";
@@ -11,8 +11,8 @@ const base = process.env.LOCAL_URL || "http://127.0.0.1:8080/";
 // Keep existing links to sample photos working, including shared model hashes.
 const samplesPage = new URL("demo.html", base).href;
 const samplesURL = model => samplesPage + "#" + encodeModel(model);
-const samples = { curry, hotdog, sushi, cat, mug, food };
-const emoji = { curry: "🍛", hotdog: "🌭", sushi: "🍣", cat: "🐱", mug: "☕", food: "🍽️" };
+const samples = { curry, hotdog, sushi, cat, mug, food, mobileFood };
+const emoji = { curry: "🍛", hotdog: "🌭", sushi: "🍣", cat: "🐱", mug: "☕", food: "🍽️", mobileFood: "🍽️" };
 const photoCounts = { samples: 12, stream: 18 };
 const browser = process.env.BROWSER === "webkit" ? await webkit.launch() : await chromium.launch({channel: "chrome"});
 try {
@@ -29,12 +29,12 @@ try {
     };
     Object.defineProperty(navigator, "mediaDevices", {value:{getUserMedia}});
   });
-  const result = label => page.waitForFunction(expected => document.querySelector("#label").textContent === expected, label);
+  const result = label => page.waitForFunction(expected => document.querySelector("#label")?.textContent === expected, label);
   const close = () => page.locator("dialog[open] .close").click();
   const click = selector => page.locator(selector).click();
   const selectModel = async model => {
     await click("#model-open");
-    await page.locator("#options").getByText(model.name, {exact:true}).click();
+    await page.locator(`#options [data-kind="${model.kind}"]`).getByText(model.name, {exact:true}).click();
     await page.waitForURL(samplesURL(model));
   };
   const chooseMore = async selector => {
@@ -47,6 +47,10 @@ try {
     await page.waitForURL(samplesURL(model));
     assert.equal(await page.getAttribute("#source img", "src"), photo);
   };
+  const mobileRequests = [];
+  page.context().on("request", r => {
+    if (r.url().includes("/vendor/mobile/")) mobileRequests.push(r.url());
+  });
   await page.goto(samplesPage);
   await result("Curry");
   const color = selector => page.locator(selector).evaluate(node => getComputedStyle(node).color);
@@ -302,6 +306,49 @@ try {
   assert.deepEqual(decodeModel(new URL(page.url()).hash.slice(1)), curry);
   await close();
 
+  // Tiny CNN works without loading any MobileNetV3 files. An offline first
+  // attempt should allow retrying the same model without losing the photo.
+  assert.deepEqual(mobileRequests, []);
+  await click("#photos [data-id='sample-03']");
+  await result("Curry");
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await page.context().setOffline(true);
+  await selectModel(mobileFood);
+  await page.waitForSelector("#retry-mobile");
+  assert.equal(await page.innerText("#label"), "—");
+  await page.context().setOffline(false);
+  await click("#retry-mobile");
+  await result("Curry");
+  await selectModel(curry);
+  await chooseMore("#create-open");
+  await click("#creator [data-engine=mobile]");
+  await click("#creator [data-example]");
+  await click("#creator [type=submit]");
+  await page.waitForSelector("#sharing");
+  assert.ok(await page.isHidden("#qr-choice"));
+  assert.ok(await page.isHidden("#share-maybe-option"));
+  assert.equal(page.url(), samplesURL(mobileFood));
+  const mobileDownload = page.waitForEvent("download");
+  await click("#download");
+  const mobilePath = await (await mobileDownload).path();
+  await close();
+  await result("Curry");
+  assert.equal(await page.innerText("#engine"), "MobileNetV3 · 2-bit");
+  assert.deepEqual(await thumbnail.evaluate(c => [c.width, c.height]), [224, 224]);
+  await click("#score-open");
+  assert.match(await page.innerText("#how"), /relative to the last label/);
+  assert.equal(Number(await page.innerText("#class-scores div:last-child dd")), 0);
+  await close();
+  await selectModel(food);
+  await result("Curry");
+  assert.deepEqual(await thumbnail.evaluate(c => [c.width, c.height]), [32, 32]);
+  await openQR({name:"mobile.png", mimeType:"image/png", buffer:readFileSync(mobilePath)}, mobileFood);
+  for (const [id,name] of [["07","Beef bowl"],["13","Cappuccino"],["10","Ramen"]]) {
+    await click("#photos [data-id='sample-" + id + "']");
+    await result(name);
+  }
+  await selectModel(curry);
+
   // A previously shared color model can still be opened without recreating it.
   const legacy = { ...dishes, name:"料理と飲み物", labels:["カレー","牛丼","カプチーノ","ラーメン"] };
   await chooseMore("#read-open");
@@ -488,6 +535,40 @@ try {
   await result("Cat");
   assert.equal(await page.getAttribute("#photos [aria-pressed=true]", "data-id"), "cat");
 
+  // Loading the optional engine a second time works with the network off.
+  await click("#playground-link");
+  await click("#mobileFood .try-model");
+  await page.waitForURL(samplesURL(mobileFood));
+  await result("Curry");
+  await click("#photos [data-id='sample-13']");
+  await result("Cappuccino");
+  await selectModel(food);
+  await result("Cappuccino");
+  await openQR("docs/examples/mobileFood.png", mobileFood);
+  await result("Cappuccino");
+
+  // A score close to zero exercises the target, Maybe and sharing settings.
+  const target = {kind:"mobile",name:"Tea",labels:["not Tea","Tea"],threshold:1,
+    maybeThreshold:-2,weights:Buffer.alloc(256).toString("base64"),scales:[1e-6],biases:[0]};
+  await chooseMore("#create-open");
+  await click("#creator [data-replace]");
+  const chooseFile = page.waitForEvent("filechooser");
+  await click("#creator [data-load]");
+  await (await chooseFile).setFiles({name:"tea.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(target))});
+  await page.waitForSelector("#creator-single");
+  assert.equal(await page.inputValue("[name=target]"),"Tea");
+  await click("#creator [type=submit]");
+  await page.waitForSelector("#sharing");
+  assert.ok(await page.isHidden("#qr-choice"));
+  assert.ok(await page.isChecked("#share-maybe"));
+  await click("#share-maybe");
+  assert.ok(await page.isHidden("#share-threshold-field"));
+  await close();
+  await result("maybe Tea");
+  assert.equal(await color("#label"), uncertain);
+  await click("#maybe");
+  await result("not Tea");
+  assert.equal(await color("#label"), negative);
   await page.context().setOffline(false);
   await page.goto(new URL("credits.html?from=demo#food", base).href, {waitUntil:"commit"});
   await page.waitForURL(new URL("playground.html?from=demo#food", base).href);

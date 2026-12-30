@@ -43,14 +43,25 @@ function draw(canvas, source, x, y, width, height, outWidth, outHeight) {
   }
 }
 
-export function pixels(source) {
+export function pixels(source, size = 32) {
   const width = source.videoWidth ?? source.naturalWidth ?? source.width;
   const height = source.videoHeight ?? source.naturalHeight ?? source.height;
   const side = Math.min(width, height);
   if (!side || source.readyState < 2) throw new Error("The image isn’t ready yet. Try again in a moment.");
 
-  // Match the iOS crop, white background and 15×15 box filter.
   photoCanvas ??= document.createElement("canvas");
+  if (size === 224) {
+    const rgba = draw(photoCanvas, source, (width - side) / 2, (height - side) / 2, side, side, size, size);
+    const rgb = new Uint8Array(size * size * 3);
+    for (let i = 0, j = 0; i < rgba.length; i += 4) {
+      rgb[j++] = rgba[i];
+      rgb[j++] = rgba[i + 1];
+      rgb[j++] = rgba[i + 2];
+    }
+    return rgb;
+  }
+
+  // Match the iOS crop, white background and 15×15 box filter.
   const rgba = draw(photoCanvas, source, (width - side) / 2, (height - side) / 2, side, side, 480, 480);
   const rgb = new Uint8Array(32 * 32 * 3);
   let out = 0;

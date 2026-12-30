@@ -16,6 +16,7 @@
 .sample:first-of-type { margin-top: 18px; padding-top: 18px; }
 .sample h2 { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .sample .model-art { width: 36px; height: 36px; font-size: 28px; }
+.sample-engine { color: var(--accent); font-size: 14px; font-weight: 600; margin: -8px 0 14px 44px; }
 .sample-code, #stream-frame button { display: block; width: 100%; cursor: zoom-in; border-radius: 14px; }
 .sample-code img, #stream-frame img, #viewer img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: inherit; }
 .sample-code img { box-shadow: 0 0 0 1px var(--line); }
@@ -31,6 +32,7 @@
 img[src$="/curry.png"] { --qr-unit: 85px; }
 img[src$="/hotdog.png"], img[src$="/sushi.png"], img[src$="/cat.png"], img[src$="/mug.png"] { --qr-unit: 89px; }
 img[src$="/food.png"] { --qr-unit: 93px; }
+img[src$="/mobileFood.png"] { --qr-unit: 141px; }
 .sample-code img, #viewer .code { image-rendering: pixelated; }
 #viewer .code { width: round(down, 100%, var(--qr-unit)); margin-inline: auto; }
 

@@ -45,12 +45,15 @@ document.body.insertAdjacentHTML("beforeend", `
 </header>
 <main class="wrap">
   <h1 class="sr-only">${isSamplesPage ? 'Sample photos' : 'Camera'} · Image classifier</h1>
+  <div id="mobile-error" class="error" role="alert" hidden>
+    <span></span> <button type="button" class="inline-link" id="retry-mobile">Retry</button>
+  </div>
   <p id="error" class="error" role="alert" hidden></p>
   <div class="workspace">
     <div class="model-bar">
       <button id="model-open" aria-haspopup="dialog" aria-controls="models">
         <span class="model-art" aria-hidden="true"></span>
-        <span class="model-name"><span class="eyebrow">Model</span><strong class="current-name"></strong></span>
+        <span class="model-name"><span class="eyebrow" id="engine">Model</span><strong class="current-name"></strong></span>
         <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ChevronDown"/></svg>
       </button>
     </div>
@@ -162,21 +165,21 @@ document.body.insertAdjacentHTML("beforeend", `
     <dl id="class-scores" hidden></dl>
     <p id="how"></p>
     <p id="sample-note" class="hint"></p>
-    <p>TensorQR crops the center of your photo to a square and reduces it to 32 × 32 pixels. Even an unrelated photo can match a label.</p>
+    <p>TensorQR crops the center of your photo to a square and reduces it to <span id="score-size">32 × 32</span> pixels. Even an unrelated photo can match a label.</p>
     <a id="attribution" class="inline-link" href="playground.html"></a>
   </div>
 </dialog>
 <dialog id="help" aria-labelledby="help-title">
   <div class="dialog-head"><h2 id="help-title">How it works</h2><button class="icon-btn close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#X"/></svg></button></div>
   <div class="dialog-body stack">
-    <p>Each TensorQR code holds a complete image classifier. Your browser runs it on your device.</p>
-    <p><strong>Try a model.</strong> Select Start camera and allow access if prompted, then point at an object. The 32 × 32 preview shows what the model sees. Tap the score for details or the model name to switch models.</p>
+    <p>Tiny CNN codes contain all the weights. MobileNetV3 codes contain a 2-bit classifier that uses a shared model. The first prediction downloads the model and runtime. Both run on your device.</p>
+    <p><strong>Try a model.</strong> Select Start camera and allow access if prompted, then point at an object. The small preview shows what the model sees. Tap the score for details or the model name to switch models.</p>
     <p><strong>Single target.</strong> Scores above the threshold count as a match. Turn on Maybe to flag scores between two thresholds.</p>
-    <p><strong>Four classes.</strong> The label with the highest score wins. Try Food &amp; drink, then tap the score to compare all four labels.</p>
+    <p><strong>Multiple classes.</strong> The label with the highest score wins. Try Food &amp; drink, then tap the score to compare all four labels.</p>
     <p><strong>Switch by QR.</strong> Hold a TensorQR code in the camera view. The model changes automatically. You can also use Open photo for pictures and QR images, or choose More (…) → Paste code.</p>
     <p><strong>Sample photos.</strong> Try the selected model on 12 photos without camera access. Switching between Camera and Sample photos keeps your model and Maybe setting.</p>
     <p><strong><a href="playground.html">Playground</a>.</strong> Scan a model QR code with your phone or select Try model to test it on this device.</p>
-    <p><strong>Create QR.</strong> Open More (…) → Create QR and choose Single target or Four classes. Enter your labels and trained weights or load an example. Save the QR code, copy its link or publish it to the gallery.</p>
+    <p><strong>Create QR.</strong> Open More (…) → Create QR and choose Tiny CNN or MobileNetV3. Enter Tiny CNN weights, import a trained MobileNetV3 JSON file or load an example. Save the QR code, copy its link or publish it to the gallery.</p>
     <details class="qr-format" hidden></details>
     <p class="hint">This browser can store up to 30 models. TensorQR never saves your photos.</p>
   </div>

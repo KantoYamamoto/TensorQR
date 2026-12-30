@@ -2,7 +2,7 @@
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { modelURL } from "../docs/qr.js";
-import { curry, hotdog, sushi, food } from "../docs/samples.js";
+import { curry, hotdog, sushi, food, mobileFood } from "../docs/samples.js";
 
 const base = process.env.LOCAL_URL || "http://127.0.0.1:8080/";
 const browser = process.env.BROWSER === "webkit" ? await webkit.launch() : await chromium.launch({channel:"chrome"});
@@ -99,6 +99,11 @@ try {
   assert.equal(page.url(), modelURL(hotdog, base));
   await pointAt("assets/hotdog.jpg");
   await result("Hot dog");
+  await pointAt("examples/mobileFood.png");
+  await page.waitForURL(modelURL(mobileFood, base));
+  await pointAt("assets/sample-13.jpg");
+  await result("Cappuccino");
+  assert.equal(await page.locator("#pixels").evaluate(c => c.width), 224);
   await pointAt("examples/food.png");
   await page.waitForURL(modelURL(food, base));
   await pointAt("assets/sample-10.jpg");

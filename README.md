@@ -2,7 +2,7 @@
 
 [Open camera](https://kantoyamamoto.github.io/TensorQR/) · [Playground](https://kantoyamamoto.github.io/TensorQR/playground.html) · [Sample photos](https://kantoyamamoto.github.io/TensorQR/demo.html) · [Training the models](training/README.md)
 
-Point your camera at an object for a live prediction. Point it at a TensorQR code to switch models, then keep classifying with the same camera. The code holds the model’s name, labels, weights and settings. Predictions run on your device. Your photos stay there.
+Point your camera at an object for a live prediction. Point it at a TensorQR code to switch models, then keep classifying with the same camera. Tiny CNN codes include all the trained weights. MobileNetV3 codes carry a 2-bit classifier that works with a shared feature extractor. Predictions run on your device. Your photos stay there.
 
 ## Try a model
 
@@ -16,11 +16,20 @@ To try live scanning, open Playground on a computer. Scan the small QR code at t
 - **Sample photos** lets you try 12 photos without camera access. Try **Sushi** with the sushi platter and curry rice photos. Switching between **Sample photos** and **Camera** keeps the selected model and its Maybe setting.
 - **Open photo** classifies a photo from your device or loads a model from a saved QR image. If you have a model link or code as text, choose **More (…) → Paste code**.
 
-The **32 × 32** preview beside the prediction shows the exact pixels the model receives. Tap the score for details. Scores don’t measure probability. After the app finishes downloading, you can classify images offline in the same browser. Browsing or publishing to the gallery requires a connection.
+The preview beside your prediction shows the center crop that goes into the selected model. Tap the score to see how it chose a label. Scores do not measure probability.
 
-**[Food & drink](docs/examples/food.png)** compares four dishes in a single five-layer CNN. Try the curry rice, beef bowl, cappuccino and ramen samples. Tap the score to see all four outputs. The model always picks one of these labels, even on unrelated images. [Training and evaluation](training/README.md#food--drink)
+### Compare two classifiers on the same photos
 
-<a href="docs/examples/food.png"><img src="docs/examples/food.png" width="270" alt="Food and drink four-class CNN QR code"></a>
+Try [Food & drink in Playground](https://kantoyamamoto.github.io/TensorQR/playground.html#food). Both versions pick one of curry, beef bowl, cappuccino and ramen, even for unrelated photos. Select the model name to switch between them without changing the photo.
+
+| | Tiny CNN | MobileNetV3 Small · 2-bit |
+| --- | --- | --- |
+| Try a model | [<img src="docs/examples/food.png" width="240" alt="Food and drink Tiny CNN QR">](https://kantoyamamoto.github.io/TensorQR/playground.html#food) | [<img src="docs/examples/mobileFood.png" width="240" alt="Food and drink MobileNetV3 QR">](https://kantoyamamoto.github.io/TensorQR/playground.html#mobileFood) |
+| Image input | 32 × 32 | 224 × 224 |
+| QR size including web link | 503 bytes | 1,239 bytes |
+| Correct on 140 test photos | [92 (65.7%)](training/README.md#food--drink) | [132 (94.3%) in Chrome, 130 (92.9%) in WebKit](training/README.md#mobilenetv3-small) |
+
+The app caches Tiny CNN for offline use. The first MobileNetV3 prediction also loads a 4.1 MB model and the LiteRT.js runtime from this site (about 15.5 MB combined before compression). When browser storage is available, you can use it offline after the first successful load. Browsing and publishing to the gallery require a connection.
 
 The five single-target models answer a yes/no question. Each one can optionally show Maybe.
 
@@ -40,8 +49,8 @@ Load the [Hot dog QR with Maybe](docs/examples/hotdog-maybe.png), open **Sample 
 
 ## Create and share a QR code
 
-1. Open **More (…) → Create QR** and choose **Single target** or **Four classes**. Enter your trained weights or load the matching example. For a single target, enter a name and threshold, with an optional lower threshold for Maybe. For four classes, enter a model name and four distinct labels in output order. Opening Create QR with a four-class model active fills in its labels and weights.
-2. Choose **Create QR** to see your code. Save the PNG or copy its link before closing the preview. For single-target web codes, you can change **Include Maybe** and its threshold for recipients without changing your current view. The QR preview updates immediately. This choice applies to the PNG, copied link, native share sheet and gallery post. The **iPhone app** format keeps the original two labels for conv9 models. Four-class CNNs use web links and work in the browser on iPhone.
+1. Open **More (…) → Create QR**. Choose **Tiny CNN** to enter weights for a single target or four classes. Choose **MobileNetV3 · 2-bit** to import or paste a [trained JSON file](training/README.md#mobilenetv3-small) for a single target or two to four labels. Each option also offers a working example. Keep labels in training order. Renaming a label leaves the learned weights unchanged.
+2. Choose **Create QR** to see your code. Save the PNG or copy its link before closing the preview. For single-target web codes, you can change **Include Maybe** and its threshold for recipients without changing your current view. The QR preview updates immediately. This choice applies to the PNG, copied link, native share sheet and gallery post. The **iPhone app** format keeps the original two labels for conv9 models. MobileNetV3 and four-class Tiny CNN models use web links and work in the browser on iPhone.
 3. To list the model publicly, select **Publish to gallery → Open GitHub draft**. Review the draft, keep the generated title and model URL, and submit the issue with your GitHub account.
 
 The model is encoded after the `#` in the web link. The browser omits this part when requesting the page. Anyone who receives the link or QR can read the model. Only share data you have permission to distribute.
@@ -50,7 +59,19 @@ To browse submissions, select the model name and open **Gallery**. The gallery c
 
 ## Model format
 
-Web models use a version prefix followed by standard Base64 of UTF-8 JSON, up to 1,500 bytes including the prefix. Older `TQR1:` codes, including custom label pairs and color models, remain readable. The iPhone app export uses `TQR1:` and omits the Maybe threshold. Open **How it works → QR format before Base64** in the app for both JSON examples.
+Web links store up to 1,500 bytes after the hash, including a version prefix. The payload uses standard Base64. Versions 1–3 encode UTF-8 JSON. Version 4 packs a JSON header and binary data together. Older `TQR1:` codes, including custom label pairs and color models, remain readable. The iPhone app export uses `TQR1:` and omits the Maybe threshold. Open **How it works → QR format before Base64** to see examples.
+
+### MobileNetV3 Small (`TQR4:`)
+
+The app uses the [MediaPipe MobileNetV3 Small feature extractor](https://huggingface.co/litert-community/MediaPipe-ImageEmbedder-MobileNet-V3-Small) and [LiteRT.js](https://github.com/google-ai-edge/LiteRT/tree/main/litert/js) on a worker. The `mp3s1` identifier fixes the model and preprocessing. The app takes a square center crop, resizes it to 224 × 224, divides RGB values by 255 and normalizes the 1,024 output features to unit length. The model and runtime are [distributed with the site](docs/vendor/mobile/README.md). A QR cannot specify a download location.
+
+After decoding the Base64, read the following fields in order. All multi-byte numbers are big-endian.
+
+1. An unsigned 16-bit byte count and that many bytes of UTF-8 JSON. The header holds `arch` (`mp3s1`), `bits` (2), `name`, `labels` and optional `threshold` and `maybeThreshold`.
+2. One float32 scale per row, followed by one float32 bias per row. There is one fewer row than labels.
+3. Each row contains 256 bytes of weights in feature order. Read four 2-bit values per byte from high to low bits. Multiply each value minus 1.5 by the row scale, take the dot product with the features, then add the bias.
+
+For two to four classes, the last label is the reference with a score of zero. The largest score wins and ties favor the first label. For a single target X, set `name` to X and labels to `["not X", "X"]`. The one row scores X against the threshold and an optional lower Maybe threshold. These scores can fall outside the Tiny CNN range.
 
 ### Four classes (`TQR3:`)
 

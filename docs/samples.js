@@ -65,3 +65,25 @@ export const food = {
   "name": "Food & drink",
   "weights": "-;bchYM6RYHKUlEb-e>Zc(`KgTSQ4WN;U?P2:YH3[$>VCH'Qn>5-`hji7%KE'OPdVl=U&ogZoi7HXO#1$e2CJKHko'?AP<T_FlV(ml >';cei3N5SU,m+QRlj^ARe-1nXEbJlbFd+fVIGp<*mj=URK__KEL0-E>QRU&-SQdZ[$YRX'X?KYMg9?+cjckNdQ1OK<h91,\\lZ-ed;XfhM6i2(L6'o!47:Lo#YEkEdemGHclQQ5ZdldQOKmoh RQn"
 };
+
+export const mobileFood = {
+  "kind": "mobile",
+  "name": "Food & drink",
+  "labels": [
+    "Curry",
+    "Beef bowl",
+    "Cappuccino",
+    "Ramen"
+  ],
+  "scales": [
+    0.13389484584331512,
+    0.1430298537015915,
+    0.11418190598487854
+  ],
+  "biases": [
+    0.036756716668605804,
+    -0.0045351264998316765,
+    0.24689950048923492
+  ],
+  "weights": "XRoRn6laqlWikmKVVZul1aXuqVWaYaqrpVpSlVi1ZURYmZrraOJVaEpnqm0hLVWjqllpC15IleGqTibpgSwmGbYxVqWXpRF1gapl12q6ZtVuVmWpWQVq1ZnlbpgmVJlVluWVlWZaiFlbVqm2kWUuiuKmGZpqWWl6rrKXqZpX5vqlhwmqklV+moUlmW1KVq5lFqORqm2UtdXC3Zh6emmE66Del5akiGBYqVmnF2hqljVamrHYtSlzlpVohpxhU5nVWpUapppmWVm1pmEqihbCVGWaaVaZ7VSd/ZVt1vlnXuZWb6Tpenp44abVpVa5RVmqZnWWlapaX6WdXWZpeSVjeZkaUZeZbemFh9Jrolqa5aF9bqaJmWaq1m6ZYq1YqVVFWdmeZhThkaBKfqaVYS1qoWpXaUtaiJawqkoVmVdtJhpnNVapRmlSsKWmVddZqmalvlaSGpZVauHq6V9kJlBZUabZ1NZqVZhbqxaptpFFCoXzcRloXppZZm2qW1WqWlrelhcF6tZV6qdGJaUVhlbWptWBkupWoKGb6tilvll9hJ29rtYWWcSkWb1ap1tobpa+rpKV5Ko5p1ZWZJqopZeW5RZWG6bqqVWutWZxbY7apqW5WlkiWWqWnX3ZVZaqap/pqlrgmLqpGOWmqpZl5aWZaaV1lZ6qlltqmZlmmekUomnVGiBb1Wn4hafiYtKplvmhvb6qlVllrqrlWrKVWKlpSWjKqlYo0lW0SmqqpZUdaqErVlhaqoiVsLuFGa1XLBYbunVWoppmUnGCqqWWbXpWqapWlimaRKrlqenefCoRlZFelZSFqpaYh69WZbnRWhqZ03k9qJlqbpZqZptlmYqS24ZGCJ/maZWlRjSaZYJmqaWawpKqKrCy2uLYpf5aaomqoZrWdjyE5JqZmnYXOK6Web2RkVWaKWdX5WiKraKnlbclZRmmmbpUq6VWpnqJF4I1dZZdMptqlZmpaZaV5qlf6XpqpNhuWji6Vuq1ZWZVqqlmNKbhqppedtZaZqW6GeKZ"
+};

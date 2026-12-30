@@ -104,6 +104,7 @@
       </section>
       <section class="sample" id="food">
         <h2><span class="model-art" aria-hidden="true">🍽️</span>Food &amp; drink</h2>
+        <div class="sample-engine">Tiny CNN</div>
         <button class="sample-code" aria-haspopup="dialog"><img src="examples/food.png" alt="Food &amp; drink model QR code"></button>
         <div class="sample-actions">
           <a class="btn primary try-model" href="demo.html">Try model <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
@@ -115,6 +116,22 @@
           <p>We trained a five-layer CNN on food photos from <a href="https://www.kaggle.com/datasets/coderlaviru/uecfood256">UEC FOOD 256</a> and cappuccino photos from <a href="https://commons.wikimedia.org/wiki/Category:Cups_of_cappuccino">Wikimedia Commons</a>.</p>
           <p>We selected a model that recognized all six relevant samples. It classified 92 of 140 separate test photos correctly (65.7%). Beef bowls were the hardest to recognize, with 15 correct out of 29.</p>
           <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training#food--drink">Training, evaluation and photo credits</a></p>
+        </details>
+      </section>
+      <section class="sample" id="mobileFood">
+        <h2><span class="model-art" aria-hidden="true">🍽️</span>Food &amp; drink</h2>
+        <div class="sample-engine">MobileNetV3 · 2-bit</div>
+        <button class="sample-code" aria-haspopup="dialog"><img src="examples/mobileFood.png" alt="Food &amp; drink MobileNetV3 2-bit QR code"></button>
+        <div class="sample-actions">
+          <a class="btn primary try-model" href="demo.html">Try model <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
+          <a class="inline-link" download href="examples/mobileFood.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Download QR</a>
+        </div>
+        <details>
+          <summary>Model details &amp; credits</summary>
+          <p>Compare the same four foods with <a href="#food">Tiny CNN</a>. The first prediction downloads MobileNetV3 Small and its runtime. Your photos stay on your device.</p>
+          <p>We trained a 2-bit classifier on features from a fixed <a href="https://huggingface.co/litert-community/MediaPipe-ImageEmbedder-MobileNet-V3-Small">MobileNetV3 Small</a>. The QR stores the classifier. TensorQR supplies the shared model.</p>
+          <p>On the same 140 test photos it recognized 132 in Chrome (94.3%) and 130 in WebKit (92.9%). Results can vary with lighting and image resizing.</p>
+          <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training#mobilenetv3-small">Train your own classifier</a> · <a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training#food--drink">Photo credits</a></p>
         </details>
       </section>
     </div>
@@ -129,9 +146,9 @@
   </div>
   <section id="format">
     <div><h2>How it works</h2>
-      <p>The 32 × 32 preview beside the prediction shows what the model sees. TensorQR crops the center of each camera frame or photo to a square, resizes it to 480 × 480 pixels and averages each 15 × 15 block into one RGB pixel.</p>
-      <p>Each sample uses a five-layer convolutional neural network (CNN). Single-target models use 450 weights. Food &amp; drink uses 504 weights to produce four scores. Each weight has nine possible values. Scores don’t measure accuracy or probability.</p>
-      <p>For a single target, scores above the main threshold show the target in green. With Include Maybe on, scores above the lower threshold and at or below the main threshold show “maybe” and the target in amber. All lower scores show “not” and the target in red. Four-class CNNs use web QR codes and have no thresholds.</p>
+      <p>The small preview shows the center crop used for each prediction. Tiny CNN uses 32 × 32 pixels. MobileNetV3 uses 224 × 224 pixels to extract 1,024 image features on your device.</p>
+      <p>Tiny CNN uses five layers. Its single-target models use 450 weights. Food &amp; drink uses 504 weights to produce four scores. Each weight has nine possible values. Scores don’t measure accuracy or probability.</p>
+      <p>For a single target, scores above the main threshold show the target in green. With Include Maybe on, scores above the lower threshold and at or below the main threshold show “maybe” and the target in amber. All lower scores show “not” and the target in red. For multiple classes, the highest score wins. MobileNetV3 supports two to four labels.</p>
       <p>Web links store the model after the <code>#</code>. Your browser leaves this part out when it requests the page. QR codes for the iPhone app contain only the model data. Neither format includes photos.</p>
       <details class="qr-format" hidden></details>
       <p>The Gallery loads public posts from GitHub. When you publish, your GitHub username, model name, labels and weights become public. Shared links and QR codes keep working after you close the issue.</p></div>
@@ -165,6 +182,7 @@
   <section>
     <div><h2>Libraries &amp; source code</h2>
       <ul>
+        <li><a href="vendor/mobile/LICENSE.txt">MobileNetV3 Small and LiteRT.js 2.6.0 / Apache 2.0</a></li>
         <li><a href="vendor/jsQR-LICENSE.txt">jsQR 1.4.0 / Apache 2.0</a></li>
         <li><a href="vendor/qrcode-LICENSE.txt">QR Code Generator 2.0.4 / MIT</a></li>
         <li><a href="vendor/lucide-LICENSE.txt">Lucide 1.96.0 / ISC and MIT</a></li>
