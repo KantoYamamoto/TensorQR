@@ -120,6 +120,36 @@
           <p><a href="https://github.com/KantoYamamoto/TensorQR/blob/main/training/compact.md#food-and-drink">Test details</a></p>
         </details>
       </section>
+      <section class="sample" id="crack">
+        <h2><span class="model-art" aria-hidden="true">🧱</span>Crack</h2>
+        <button class="sample-code" aria-haspopup="dialog"><img src="examples/crack.png" alt="Crack model QR code"></button>
+        <div class="sample-actions">
+          <a class="btn primary try-model" href="demo.html">Try model <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
+          <a class="inline-link" download href="examples/crack.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Download QR</a>
+        </div>
+        <details>
+          <summary>Model details &amp; credits</summary>
+          <p data-model-spec></p>
+          <p>This small CNN flags concrete photos for visual review. Fill the frame with the surface. It can miss cracks and cannot assess structural safety.</p>
+          <p>On 7,485 concrete patches, the CNN missed 39 of 3,931 cracks and flagged 57 uncracked patches by mistake (98.7% correct).</p>
+          <p><a href="embedded.html#crack">Try Crack in Embedded</a> · <a href="#concrete-credits">Concrete dataset</a></p>
+        </details>
+      </section>
+      <section class="sample" id="bolt">
+        <h2><span class="model-art" aria-hidden="true">🔩</span>Hex bolt</h2>
+        <button class="sample-code" aria-haspopup="dialog"><img src="examples/bolt.png" alt="Hex bolt model QR code"></button>
+        <div class="sample-actions">
+          <a class="btn primary try-model" href="demo.html">Try model <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
+          <a class="inline-link" download href="examples/bolt.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Download QR</a>
+        </div>
+        <details>
+          <summary>Model details &amp; credits</summary>
+          <p data-model-spec></p>
+          <p>This small CNN sorts hex bolts from other screws. Look straight down at one fastener and fill the center of the frame with its head. Check the part by hand before use.</p>
+          <p>On 95 cropped fastener heads, the CNN found 17 of 22 hex bolts and rejected 71 of 73 other fasteners (92.6% correct). Screws with a hex washer count as other fasteners.</p>
+          <p><a href="embedded.html#bolt">Try Hex bolt in Embedded</a> · <a href="#fastener-credits">Fastener dataset</a></p>
+        </details>
+      </section>
     </div>
     <aside id="photo-stream" aria-label="Sample photos" hidden>
       <div class="stream-head">
@@ -133,7 +163,7 @@
   <section id="format">
     <div><h2>How it works</h2>
       <p>The 32 × 32 preview beside the prediction shows what the model sees. TensorQR crops the center of each camera frame or photo to a square, resizes it to 480 × 480 pixels and averages each 15 × 15 block into one RGB pixel.</p>
-      <p>TensorQR measures color, texture and edges in that square. Each code carries the labels and trained weights that turn those measurements into scores. The scores are specific to each model and do not measure probability.</p>
+      <p>Most models measure color, texture and edges in that square. Crack and Hex bolt use small convolutional neural networks (CNNs) to recognize patterns in the pixels. Each code carries the labels and trained weights that turn those measurements into scores. The scores are specific to each model and do not measure probability.</p>
       <p>Above the threshold, the target appears in green. Otherwise you see “not” in red. With Maybe on, scores above the lower threshold and up to the main one show “maybe” in amber. Four-class models pick the highest score.</p>
       <p>In Create QR, choose <strong>Model data</strong> for a code that fits up to 80 bytes in QR Version 5 or smaller at error correction level M. <strong>Web link</strong> adds the site address and puts the same model after the <code>#</code>, making the code larger.</p>
       <p><span data-offline-status role="status">Preparing this browser for offline use…</span> You can also <a href="offline.html" download="TensorQR.html">download the offline reader</a> and transfer it to a device without internet.</p>
@@ -142,7 +172,7 @@
   </section>
   <section id="photo-credits">
     <div><h2>Photo credits</h2>
-      <p>All 18 sample photos are available under <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>. You can copy, edit and share them, including for commercial use.</p>
+      <p>The following 18 sample photos are available under <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>. You can copy, edit and share them, including for commercial use.</p>
       <ul class="sources">
         <li><a href="https://commons.wikimedia.org/wiki/File:Beef_curry_rice_003.jpg">Curry on a striped plate</a> · Ocdp</li>
         <li><a href="https://commons.wikimedia.org/wiki/File:Pompoko_-_Beef_Curry_with_Rice_and_Tofu_Shouga_Yaki_Don.jpg">Curry with cabbage (crop)</a> · Andy Li</li>
@@ -164,6 +194,20 @@
         <li><a href="https://commons.wikimedia.org/wiki/File:My_Red_magic_mug.JPG">Red mug</a> · Michibeckmichal</li>
       </ul>
       <p>The curry, beef bowl, coffee and ramen photos come from <a href="https://github.com/mattn/tiny-curry/tree/7cbb037abae69e248e684db034191193d70b2ab2/video/photos">tiny-curry’s video assets</a>.</p>
+      <p id="concrete-credits">Concrete samples from Çağlar Fırat Özgenel (2019), <a href="https://data.mendeley.com/datasets/5y9wdsg2zt/2">Concrete Crack Images for Classification, v2</a>. The four original image patches are shared unchanged under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+      <ul class="sources">
+        <li><a href="assets/crack-1.jpg">Cracked concrete 1</a></li>
+        <li><a href="assets/plain-1.jpg">Concrete without a visible crack 1</a></li>
+        <li><a href="assets/crack-2.jpg">Cracked concrete 2</a></li>
+        <li><a href="assets/plain-2.jpg">Concrete without a visible crack 2</a></li>
+      </ul>
+      <p id="fastener-credits">Fastener photos cropped from <a href="https://huggingface.co/datasets/gatilin/rf100-vl/tree/main/screwdetectclassification">Screw Detect Classification</a>. See the <a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training/inspection/bolts">source files and MIT license</a>.</p>
+      <ul class="sources">
+        <li><a href="assets/bolt-1.jpg">Hex bolt head 1</a></li>
+        <li><a href="assets/other-1.jpg">Other screw head 1</a></li>
+        <li><a href="assets/bolt-2.jpg">Hex bolt head 2</a></li>
+        <li><a href="assets/other-2.jpg">Other screw head 2</a></li>
+      </ul>
     </div>
   </section>
   <section>

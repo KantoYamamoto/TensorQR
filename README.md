@@ -23,7 +23,16 @@ Center the subject in the **32 × 32** preview. Tap the score to see how the mod
 | --- | --- | --- |
 | [<img src="docs/examples/cat.png" width="250" alt="Cat QR code">](docs/examples/cat.png) | [<img src="docs/examples/mug.png" width="250" alt="Mug QR code">](docs/examples/mug.png) | [<img src="docs/examples/food.png" width="250" alt="Food and drink QR code">](docs/examples/food.png) |
 
-**Food & drink** always chooses one of Curry, Beef bowl, Cappuccino or Ramen. The other five models answer a yes/no question. You can enable **Maybe** to mark scores near the threshold. Try the [Hot dog QR with Maybe](docs/examples/hotdog-maybe.png) with the cappuccino in **Sample photos**.
+**Food & drink** always chooses one of Curry, Beef bowl, Cappuccino or Ramen. The other seven models answer a yes/no question. You can enable **Maybe** to mark scores near the threshold. Try the [Hot dog QR with Maybe](docs/examples/hotdog-maybe.png) with the cappuccino in **Sample photos**.
+
+### Visual inspection examples
+
+| [Crack](https://kantoyamamoto.github.io/TensorQR/playground.html#crack) · 75 B | [Hex bolt](https://kantoyamamoto.github.io/TensorQR/playground.html#bolt) · 78 B |
+| --- | --- |
+| [<img src="docs/examples/crack.png" width="250" alt="Crack QR code">](docs/examples/crack.png) | [<img src="docs/examples/bolt.png" width="250" alt="Hex bolt QR code">](docs/examples/bolt.png) |
+| Fill the frame with concrete to flag photos for review. This demo can miss cracks and cannot determine structural safety. | Look straight down at one fastener. Center the head and fill about 80% of the square. The model sorts hex bolts from four other screw types. |
+
+Both codes work in TensorQR and Embedded. The [training notes](training/inspection) explain the data, test errors and limits of each demo.
 
 ## Use TensorQR offline
 
@@ -44,7 +53,7 @@ Select the model name and open **Gallery** to browse public submissions online. 
 
 ## Model format and results
 
-TensorQR measures color, edges and texture, then combines these measurements with trained linear weights. The `TQV:` format encodes the complete model in Base44. Create QR accepts the packed weights as Base64. The camera and offline reader require the new format. Earlier Tiny CNN weights and thresholds cannot be copied into it.
+Crack and Hex bolt use two convolutional layers with 64 learned parameters. The other models combine color, edge and texture measurements with trained linear weights. The `TQV:` format encodes the complete model in Base44. Create QR accepts the packed weights as Base64. The camera and offline reader require the new format. Earlier Tiny CNN weights and thresholds cannot be copied into it.
 
 The models were retrained, so individual predictions can change. On the same 140 test images, Food & drink went from 92 to 106 correct. Hot dog went from 681 to 653 on one test set and from 287 to 336 on a second set. [See the full comparison, data sources and format](training/compact.md). The [older training notes](training/README.md) document the earlier CNNs and image preparation.
 
@@ -52,7 +61,7 @@ The models were retrained, so individual predictions can change. On the same 140
 
 ## TensorQR Embedded
 
-Compare five [Food & drink](https://kantoyamamoto.github.io/TensorQR/embedded.html) classifiers and four [Banana](https://kantoyamamoto.github.io/TensorQR/embedded.html#banana) classifiers. Change the number of stored models to see how code and model data share Flash. Select a row to try the classifier on a photo, download the model or save its QR. Use the Embedded page to scan the experimental codes. F5 and R also load in the main app. O1 uses the original V1 Banana code from Research.
+Compare a CNN with a smaller integer edge classifier for [Crack](https://kantoyamamoto.github.io/TensorQR/embedded.html#crack) and [Hex bolt](https://kantoyamamoto.github.io/TensorQR/embedded.html#bolt). You can also try five [Food & drink](https://kantoyamamoto.github.io/TensorQR/embedded.html) classifiers and four [Banana](https://kantoyamamoto.github.io/TensorQR/embedded.html#banana) classifiers. Change the number of stored models to see how code and model data share Flash. Select a row to try the classifier on a photo, download the model or save its QR. Use the Embedded page to scan the experimental codes. F5 and R (including the C1 CNNs) also load in the main app. O1 uses the original V1 Banana code from Research.
 
 The page runs the [C implementations](embedded/README.md) as WebAssembly on your device. The Flash and stack figures come from separate Cortex-M4F builds. They exclude the camera and QR reader.
 
@@ -76,4 +85,4 @@ In a second terminal, run `npm run test:browser` with Chrome installed. The test
 
 [Divam Gupta’s hot dog classifier](https://x.com/divamgupta/status/2137780964273316250) inspired [mattn’s curry demo](https://x.com/mattn_jp/status/2138089947425091821) and [tiny-curry](https://github.com/mattn/tiny-curry). These demos inspired TensorQR.
 
-All 18 sample photos are available under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). See [Playground credits](https://kantoyamamoto.github.io/TensorQR/playground.html#photo-credits) for the photographers, original files and icon licenses.
+The original 18 sample photos use [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The four [concrete patches](training/inspection#concrete) use CC BY 4.0 and the four [fastener crops](training/inspection/bolts) use the MIT license. See [Playground credits](https://kantoyamamoto.github.io/TensorQR/playground.html#photo-credits) for the photographers, original files and icon licenses.

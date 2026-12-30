@@ -1,7 +1,8 @@
 import "./offline.js";
 import "./qr-format.js";
 import * as models from "./presets.js";
-import { modelHash } from "./compact.js";
+import { encodeModel, modelHash, modelSize } from "./compact.js";
+import { qrVersion } from "./qr.js";
 
 const viewer = document.querySelector("#viewer");
 const image = viewer.querySelector("img");
@@ -38,6 +39,12 @@ codes.forEach((code, position) => {
   const section = code.closest(".sample");
   const model = models[section.id];
   const link = section.querySelector(".try-model");
+  const spec = section.querySelector("[data-model-spec]");
+  if (spec) {
+    const version = qrVersion(encodeModel(model));
+    spec.textContent = modelSize(model) + " bytes · V" + version + "-M · Scores above " +
+      model.threshold + " give “" + model.name + "”.";
+  }
   link.hash = modelHash(model);
   link.setAttribute("aria-label", "Try model: " + model.name);
   section.querySelector(".sample-code").onclick = () => openViewer(codes, position);
@@ -56,7 +63,11 @@ function setupPhotoStream() {
     ["sample-07", "Beef bowl"], ["pizza", "Pizza"], ["sample-13", "Coffee"], ["cat-ginger", "Ginger cat"],
     ["cat", "Tabby cat"], ["sample-10", "Ramen"], ["nigiri", "Tuna nigiri"],
     ["strawberries", "Strawberries"], ["mug-red", "Red mug"], ["sample-05c", "Curry with cabbage"],
-    ["hotdogs", "Three hot dogs"], ["cat-black", "Black cat"], ["mountains", "Mountains"], ["sample-04", "Beef curry"]
+    ["hotdogs", "Three hot dogs"], ["cat-black", "Black cat"], ["mountains", "Mountains"], ["sample-04", "Beef curry"],
+    ["crack-1", "Cracked concrete 1"], ["plain-1", "Concrete without a visible crack 1"],
+    ["crack-2", "Cracked concrete 2"], ["plain-2", "Concrete without a visible crack 2"],
+    ["bolt-1", "Hex bolt head 1"], ["other-1", "Other screw head 1"],
+    ["bolt-2", "Hex bolt head 2"], ["other-2", "Other screw head 2"]
   ];
   const rowTime = 12000;
   const duration = rowTime * photos.length / 2;

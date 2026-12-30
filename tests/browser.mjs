@@ -1,7 +1,7 @@
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { curry, hotdog, sushi, cat, mug, food } from "../docs/presets.js";
+import { curry, hotdog, sushi, cat, mug, food, crack, bolt } from "../docs/presets.js";
 import { modelURL } from "../docs/qr.js";
 import {
   createTarget, createFour, defaultMaybeThreshold, encodeModel, modelFromText, modelHash, modelSize
@@ -12,10 +12,10 @@ const base = process.env.LOCAL_URL || "http://127.0.0.1:8080/";
 // Keep existing links to sample photos working, including shared model hashes.
 const samplesPage = new URL("demo.html", base).href;
 const samplesURL = model => samplesPage + modelHash(model);
-const samples = { curry, hotdog, sushi, cat, mug, food };
+const samples = { curry, hotdog, sushi, cat, mug, food, crack, bolt };
 const hotdogMaybe = { ...hotdog, maybeThreshold: 6.875 };
-const emoji = { curry: "🍛", hotdog: "🌭", sushi: "🍣", cat: "🐱", mug: "☕", food: "🍽️" };
-const photoCounts = { samples: 12, stream: 18 };
+const emoji = { curry: "🍛", hotdog: "🌭", sushi: "🍣", cat: "🐱", mug: "☕", food: "🍽️", crack: "🧱", bolt: "🔩" };
+const photoCounts = { samples: 16, stream: 26 };
 const browser = process.env.BROWSER === "webkit" ? await webkit.launch() : await chromium.launch({channel: "chrome"});
 try {
   const page = await browser.newPage({viewport:{width:390,height:844}, locale:"ja-JP"});
@@ -373,21 +373,35 @@ try {
   await click(".saved-item:first-child .model-row");
 
   // Reopening a sample QR offline selects its own positive example.
-  for (const id of ["sushi", "cat", "mug"]) {
+  for (const [id, example, other] of [
+    ["sushi", "sushi"], ["cat", "cat"], ["mug", "mug"],
+    ["crack", "crack-1", "plain-1"], ["bolt", "bolt-1", "other-1"]
+  ]) {
     const model = samples[id];
     await openQR("docs/examples/" + id + ".png", model);
     await page.reload();
     await result(model.name);
     assert.equal(await page.textContent("#model-open .model-art"), emoji[id]);
-    assert.equal(await page.getAttribute("#photos [aria-pressed=true]", "data-id"), id);
+    assert.equal(await page.getAttribute("#photos [aria-pressed=true]", "data-id"), example);
     assert.equal(await page.innerText("#prediction-title"), "Prediction");
     assert.ok(await page.isVisible("#maybe"));
     assert.equal(await page.isChecked("#maybe"), false);
     assert.equal(await page.getAttribute("#attribution", "href"), "playground.html#" + id);
+    if (other) {
+      assert.ok(await page.isVisible("#model-hint"));
+      assert.equal(await color("#label"), positive);
+      await click("#maybe");
+      assert.equal(modelFromText(page.url()).maybeThreshold, defaultMaybeThreshold(model.threshold));
+      await click("#maybe");
+      await click('#photos [data-id="' + other + '"]');
+      await result("not " + model.name);
+      assert.equal(await color("#label"), negative);
+    }
   }
   await click("#photos [data-id='sample-03']");
   await page.waitForSelector("#photos [data-id='sample-03'][aria-pressed=true]");
   await selectModel(sushi);
+  assert.ok(await page.isHidden("#model-hint"));
   await result("not Sushi");
   await openQR("docs/examples/food.png", food);
   assert.equal(await page.textContent("#model-open .model-art"), emoji.food);
@@ -486,6 +500,10 @@ try {
   for (const [id, model] of Object.entries(samples)) {
     const section = page.locator("section#" + id);
     assert.equal(await section.locator("h2 .model-art").textContent(), emoji[id]);
+    if (id === "crack" || id === "bolt") {
+      assert.ok(await section.locator('a[href="embedded.html#' + id + '"]').count());
+      assert.ok((await section.locator("[data-model-spec]").textContent()).includes(modelSize(model) + " bytes"));
+    }
     const src = new URL("examples/" + id + ".png", base).href;
     const tryModel = section.locator(".try-model");
     assert.equal((await tryModel.innerText()).trim(), "Try model");

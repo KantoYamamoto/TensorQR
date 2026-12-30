@@ -1,7 +1,7 @@
 import { isSamplesPage } from "./view.js";
 import "./offline.js";
 import "./qr-format.js";
-import { curry, hotdog, sushi, cat, mug, food } from "./presets.js";
+import { curry, hotdog, sushi, cat, mug, food, crack, bolt } from "./presets.js";
 import { predict, defaultMaybeThreshold, modelSize, modelHash, encodeModel, decodeModel } from "./compact.js";
 import { modelURL, modelFromText, renderQR } from "./qr.js";
 import { pixels, loadImage, startCamera, stopCamera, scanQR, createLiveScanner } from "./media.js";
@@ -17,12 +17,18 @@ const builtins = [
   { model: sushi, id: "sushi", emoji: "🍣", photo: "sushi" },
   { model: cat, id: "cat", emoji: "🐱", photo: "cat" },
   { model: mug, id: "mug", emoji: "☕", photo: "mug" },
-  { model: food, id: "food", emoji: "🍽️", photo: "sample-03" }
+  { model: food, id: "food", emoji: "🍽️", photo: "sample-03" },
+  { model: crack, id: "crack", emoji: "🧱", photo: "crack-1",
+    hint: "Fill the frame with concrete. This demo cannot assess structural safety." },
+  { model: bolt, id: "bolt", emoji: "🔩", photo: "bolt-1",
+    hint: "Center one fastener head from above. Verify the part before use." }
 ];
 const photos = [
   ["sample-03", "Curry rice"], ["hotdog", "Hot dog"], ["sushi", "Sushi"], ["sample-07", "Beef bowl"],
   ["sample-13", "Cappuccino"], ["sample-10", "Ramen"], ["cat", "Tabby cat"], ["mug", "Fish-pattern mug"],
-  ["sample-04", "Curry and rice"], ["sample-05c", "Curry with cabbage"], ["cat-ginger", "Ginger cat"], ["mug-red", "Red mug"]
+  ["sample-04", "Curry and rice"], ["sample-05c", "Curry with cabbage"], ["cat-ginger", "Ginger cat"], ["mug-red", "Red mug"],
+  ["crack-1", "Cracked concrete"], ["plain-1", "Concrete without a visible crack"],
+  ["bolt-1", "Hex bolt head"], ["other-1", "Other screw head"]
 ];
 const storedKey = "TensorQR.saved.v2";
 const maybe = $("#maybe");
@@ -193,15 +199,17 @@ function drawOptions() {
   $("title").textContent = current.name + (isSamplesPage ? " · Sample photos" : "") + " | TensorQR";
   $("#input-link").hash = modelHash(current);
   $("#model-open .model-art").replaceChildren(source?.emoji ?? icon("Boxes"));
+  message("#model-hint", source?.hint);
 }
 
 function activate(model, { save = false, updateURL = true } = {}) {
   message("#error");
   current = model;
-  text("#prediction-title", model.kind === "linear4" ? "Best of 4" : "Prediction");
+  const four = model.kind === "linear4";
+  text("#prediction-title", four ? "Best of 4" : "Prediction");
   maybe.checked = model.maybeThreshold !== undefined;
-  $("#maybe-option").hidden = model.kind !== "linear";
-  if (model.kind === "linear") {
+  $("#maybe-option").hidden = four;
+  if (!four) {
     previewThreshold = model.maybeThreshold ?? defaultMaybeThreshold(model.threshold);
     const hint = `Show maybe ${model.labels[1]} for scores above ${previewThreshold} up to ${model.threshold}.`;
     text("#maybe-description", hint);
@@ -245,7 +253,7 @@ function classify(rgb) {
   const { label, index, score } = latestResult;
   const target = $("#label");
   if (target.textContent !== label) target.textContent = label;
-  target.dataset.outcome = current.kind !== "linear" ? "neutral"
+  target.dataset.outcome = current.kind === "linear4" ? "neutral"
     : index === null ? "maybe" : index === 1 ? "positive" : "negative";
   target.classList.toggle("long", [...label].length > 14);
   text("#score", score.toFixed(3));

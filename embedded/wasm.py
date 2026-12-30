@@ -13,7 +13,8 @@ from measure import find_linker
 HERE = Path(__file__).resolve().parent
 OUTPUT = HERE.parent / "docs" / "embedded"
 MODELS = ("current", "unary", "packed", "folded", "tiny",
-          "banana-web", "banana-linear", "banana-int", "banana-one")
+          "banana-web", "banana-linear", "banana-int", "banana-one",
+          "inspection-cnn", "inspection-edge")
 
 
 def build(output):

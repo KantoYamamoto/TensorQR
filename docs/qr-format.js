@@ -14,7 +14,7 @@ format.innerHTML = `
     <li><code>R</code> starts the model. The next byte is the gap between thresholds in steps of 1/64. Zero disables Maybe.</li>
     <li>One byte gives the target length, followed by 1–32 bytes of UTF-8 text.</li>
     <li>The threshold × 64 is a signed 16-bit little-endian integer. Scores above the threshold show “Hot dog”. Scores above the lower cutoff up to the threshold show “maybe Hot dog”.</li>
-    <li>The remaining bytes hold the trained weights.</li>
+    <li>The remaining bytes hold the trained weights. For Crack and Hex bolt, the first weight byte is <code>0xC1</code>, followed by 64 signed bytes for the CNN.</li>
   </ul>
   <ul data-fields="four" hidden>
     <li><code>F5</code> starts the model. One packed integer holds an optional name, four distinct labels and three rows of weights, scales and offsets.</li>

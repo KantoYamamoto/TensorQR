@@ -2,7 +2,7 @@
 
 [Try the models](https://kantoyamamoto.github.io/TensorQR/playground.html) · [Model format](#model-format) · [Use the reader in JavaScript](#javascript-example)
 
-The reader computes fixed image features. Each QR carries the labels and the learned coefficients that turn those features into scores. We trained these linear classifiers from scratch. A smaller code can give a different answer from the previous Tiny CNN on the same photo.
+Each QR carries labels and trained weights. The [inspection models](inspection) use two convolutional layers to learn local patterns. The other six models use linear classifiers trained from scratch on fixed image features.
 
 ## Test results
 
@@ -18,7 +18,11 @@ We chose the weights and thresholds on training and validation images, then scor
 | [Mug](#mug) | 208/284 | 202/284 | 71.1% | 80 | V5-M |
 | [Food & drink](#food-and-drink) with four choices | 92/140 | 106/140 | 75.7% | 79 | V5-M |
 
-These tests reuse datasets from earlier work. They measure performance on these photos. Lighting, framing, backgrounds, camera motion and browser resizing can change results. The Research page uses different inputs for some tasks. See the [earlier CNN training notes](README.md) for the original data preparation and credits.
+The six original tasks reuse datasets from earlier work. They measure performance on these photos. Lighting, framing, backgrounds, camera motion and browser resizing can change results. The Research page uses different inputs for some tasks. See the [earlier CNN training notes](README.md) for the original data preparation and credits.
+
+## Visual inspection
+
+The new [Crack and Hex bolt CNNs](inspection) fit the same 80-byte limit. Crack scored 7,389/7,485 (98.7%, 75 B) and Hex bolt scored 88/95 (92.6%, 78 B). See [Embedded](../embedded/README.md#visual-inspection) for the class counts and the smaller edge classifiers.
 
 ## Curry
 
@@ -63,7 +67,7 @@ We fit class-balanced ridge regression on 745 photos, choosing regularization (0
 
 A model QR contains `TQV:` followed by [Base44](../docs/base44.js). The 80-byte limit covers the full binary payload before text encoding, including metadata. To preserve leading zero bytes, prepend a single `0x01`, interpret the result as an unsigned big-endian integer and write it in base 44 with the alphabet `0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ$%*+-./:`. The [QR writer](../docs/qr.js) encodes at most 122 characters including the prefix in one alphanumeric segment. This fits Version 5 (37 × 37 modules) at error correction level M. A web link carries the same code after the `#`, replacing each literal `%` with `%25`. It can require a larger QR.
 
-The [scanner test](../tests/scan.test.mjs) checks each model at seven widths from 128 to 320 pixels, four rotations and four subpixel positions with simulated blur and noise. These 672 cases measure QR decoding in synthetic images. Real cameras can introduce other distortions.
+The [scanner test](../tests/scan.test.mjs) checks each model at seven widths from 128 to 320 pixels, four rotations and four subpixel positions with simulated blur and noise. These 896 cases measure QR decoding in synthetic images. Real cameras can introduce other distortions.
 
 **Create QR** uses standard padded Base64 in the trained weights field. The app decodes that field, adds the display labels and settings, and checks the final size in [compact.js](../docs/compact.js). Longer labels leave fewer bytes for the weights. The scanner reads data only and runs the operations defined by the reader.
 
@@ -86,9 +90,17 @@ Thresholds round to the nearest 1/64. The default Maybe gap is 8 steps (0.125). 
 | Above 6.875 through 9.875 | maybe Hot dog | not Hot dog |
 | 6.875 or below | not Hot dog | not Hot dog |
 
-The app crops the central square, scales it to 480 × 480 pixels and averages each 15 × 15 block into one RGB pixel. Single-target models repeat each 32 × 32 input pixel in a 3 × 3 block to use the [96 × 96 feature extractor](../docs/research/objects/representation.js). This preserves the 32 × 32 detail used during training.
+The app crops the central square, scales it to 480 × 480 pixels and averages each 15 × 15 block into one RGB pixel. Crack and Hex bolt run directly on the resulting 32 × 32 image.
 
-We fit L2-regularized logistic regression with equal total weight per class. The shipped models use sparse four-bit coefficients. The weights block stores the feature family and coding type, then the number of coefficients, a Rice coding parameter, and gaps between ordered feature positions paired with their coefficients. For each selected feature, subtract 96 from its value and multiply by its coefficient. Sum these products and divide by 64 to get the score.
+#### C1 weights
+
+The weights block starts with `0xC1` and contains 64 signed bytes in units of 1/32. This leaves up to 10 UTF-8 bytes for the target name. The threshold is 4.953125 for Crack and 0.140625 for Hex bolt. See the [layer layout and training procedure](inspection#cnn) and [JavaScript implementation](../docs/inspection.js).
+
+#### Linear weights
+
+The five linear single-target models repeat each 32 × 32 input pixel in a 3 × 3 block to use the [96 × 96 feature extractor](../docs/research/objects/representation.js). This preserves the 32 × 32 detail used during training.
+
+We fit L2-regularized logistic regression with equal total weight per class. These five models use sparse four-bit coefficients. The weights block stores the feature family and coding type, then the number of coefficients, a Rice coding parameter, and gaps between ordered feature positions paired with their coefficients. For each selected feature, subtract 96 from its value and multiply by its coefficient. Sum these products and divide by 64 to get the score.
 
 | Target | Features | Nonzero weights | Threshold |
 | --- | --- | ---: | ---: |

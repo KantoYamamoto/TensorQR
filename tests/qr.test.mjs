@@ -3,7 +3,7 @@ import { test } from "node:test";
 import jsQR from "jsqr";
 import { createFour, createTarget, encodeModel, modelSize } from "../docs/compact.js";
 import { modelFromText, modelURL, renderQR, qrMatrix } from "../docs/qr.js";
-import { curry, hotdog, sushi, cat, mug, food } from "../docs/presets.js";
+import { curry, hotdog, sushi, cat, mug, food, crack, bolt } from "../docs/presets.js";
 import { scanText } from "../docs/media.js";
 
 const pages = "https://kantoyamamoto.github.io/TensorQR/";
@@ -36,7 +36,8 @@ function scanRenderedQR(text) {
 }
 
 for (const [model, length, version] of [
-  [curry, 41, 4], [hotdog, 72, 5], [sushi, 78, 5], [cat, 79, 5], [mug, 80, 5], [food, 79, 5]
+  [curry, 41, 4], [hotdog, 72, 5], [sushi, 78, 5], [cat, 79, 5], [mug, 80, 5], [food, 79, 5],
+  [crack, 75, 5], [bolt, 78, 5]
 ]) {
   test(`${model.name} fits ${length} bytes in V${version}-M and scans offline and as a link`, () => {
     const raw = encodeModel(model);

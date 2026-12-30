@@ -109,6 +109,7 @@ try {
   const html = readFileSync("docs/offline.html", "utf8");
   for (const model of Object.values(presets)) assert.ok(!html.includes(encodeModel(model)));
   const reader = await browser.newPage({ offline: true, serviceWorkers: "block" });
+  reader.setDefaultTimeout(12000);
   const requests = [];
   reader.on("request", req => {
     if (/^https?:/.test(req.url()) || req.resourceType() === "script") requests.push(req.url());
@@ -133,6 +134,15 @@ try {
   await reader.click("#paste-load");
   await reader.getByText("Tea", { exact: true }).and(reader.locator("#label")).waitFor();
   assert.equal(await reader.getAttribute("#label", "data-outcome"), "positive");
+  for (const [id, negative] of [["crack", "plain"], ["bolt", "other"]]) {
+    await reader.setInputFiles("#photo-file", "docs/examples/" + id + ".png");
+    await reader.waitForFunction(name => document.querySelector("#model-name").textContent === name, presets[id].name);
+    await reader.setInputFiles("#photo-file", "docs/assets/" + id + "-1.jpg");
+    await reader.waitForFunction(name => document.querySelector("#label").textContent === name, presets[id].name);
+    assert.equal(await reader.getAttribute("#label", "data-outcome"), "positive");
+    await reader.setInputFiles("#photo-file", "docs/assets/" + negative + "-1.jpg");
+    await reader.waitForFunction(name => document.querySelector("#label").textContent === "not " + name, presets[id].name);
+  }
   assert.deepEqual(requests, []);
   assert.deepEqual(errors, []);
   console.log("PASS · offline startup, data-only QR, Maybe, PNG import, four classes and standalone reader");

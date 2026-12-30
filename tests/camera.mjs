@@ -2,7 +2,7 @@
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { modelURL } from "../docs/qr.js";
-import { curry, hotdog, sushi, food } from "../docs/presets.js";
+import { curry, hotdog, sushi, food, crack, bolt } from "../docs/presets.js";
 
 const base = process.env.LOCAL_URL || "http://127.0.0.1:8080/";
 const browser = process.env.BROWSER === "webkit" ? await webkit.launch() : await chromium.launch({channel:"chrome"});
@@ -100,6 +100,12 @@ try {
   assert.equal(page.url(), modelURL(hotdog, base));
   await pointAt("assets/hotdog.jpg");
   await result("Hot dog");
+  for (const [id, model] of [["crack", crack], ["bolt", bolt]]) {
+    await pointAt("examples/" + id + ".png");
+    await waitForURL(modelURL(model, base));
+    await pointAt("assets/" + id + "-1.jpg");
+    await result(model.name);
+  }
   await pointAt("examples/food.png");
   await waitForURL(modelURL(food, base));
   await pointAt("assets/sample-10.jpg");
@@ -202,6 +208,12 @@ try {
   await pointAt("assets/mug.jpg");
   await page.waitForFunction(() => document.querySelector("#pick").textContent === "not Banana");
   assert.equal(await page.evaluate(() => window.cameraRequests), 1);
+  for (const [id, model] of [["crack", crack], ["bolt", bolt]]) {
+    await pointAt("examples/" + id + ".png");
+    await page.waitForSelector(`[data-model="${id}-cnn"][aria-pressed=true]`);
+    await pointAt("assets/" + id + "-1.jpg");
+    await page.waitForFunction(name => document.querySelector("#pick").textContent === name, model.name);
+  }
   await pointAt("examples/food.png");
   await page.waitForSelector('[data-model="current"][aria-pressed=true]');
   await click("#camera");

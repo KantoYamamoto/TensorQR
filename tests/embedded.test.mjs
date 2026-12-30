@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { decodeBase44, encodeBase44 } from "../docs/base44.js";
 import { decodeModel, encodeModel, predict } from "../docs/compact.js";
-import { food } from "../docs/presets.js";
+import { food, crack, bolt } from "../docs/presets.js";
 import { decodeMatrix } from "../docs/research/qr/read.js";
 import { makeQR } from "../docs/research/qr/write.js";
 
@@ -22,25 +22,33 @@ const measurements = {
   "banana-web":    [4, 56, 656, 112],
   "banana-linear": [5, 82, 644, 220],
   "banana-one":    [1, 13, 210, 20],
-  "banana-int":    [1, 13, 170, 36]
+  "banana-int":    [1, 13, 170, 36],
+  "crack-cnn":  [5, 75, 644, 164],
+  "bolt-cnn":   [5, 78, 644, 164],
+  "crack-edge": [3, 38, 466, 192],
+  "bolt-edge":  [3, 41, 466, 192]
 };
 
-const bananaMatrices = {
+const binaryMatrices = {
   "banana-web": [[102, 26], [20, 108]],
   "banana-linear": [[104, 24], [28, 100]],
   "banana-one": [[98, 30], [20, 108]],
-  "banana-int": [[105, 23], [32, 96]]
+  "banana-int": [[105, 23], [32, 96]],
+  "crack-cnn": [[3497, 57], [39, 3892]],
+  "bolt-cnn": [[71, 2], [5, 17]],
+  "crack-edge": [[3538, 16], [27, 3904]],
+  "bolt-edge": [[70, 3], [1, 21]]
 };
 
-test("Embedded reports separate measurements for the 140 food and 256 banana test photos", () => {
+test("Embedded reports separate measurements for food, banana and both inspection tasks", () => {
   assert.deepEqual(models.map(m => m.id).sort(), Object.keys(measurements).sort());
   for (const { id, task, version, model, code, stack, matrix } of models) {
     const bytes = Buffer.from(model, "base64");
     assert.equal(bytes.toString("base64"), model);
     assert.deepEqual([version, bytes.length, code, stack], measurements[id], id);
-    assert.equal(task, id.startsWith("banana-") ? "banana" : "food");
-    if (task === "banana") {
-      assert.deepEqual(matrix, bananaMatrices[id]);
+    assert.equal(task, id.includes("-") ? id.split("-")[0] : "food");
+    if (task !== "food") {
+      assert.deepEqual(matrix, binaryMatrices[id]);
       continue;
     }
     assert.deepEqual(matrix, id === "tiny"
@@ -58,7 +66,9 @@ const reference = inputs.map(rgb => predict(food, rgb).index);
 const expected = {
   folded: [1, 2, 3, 0, 2, 3, 2], tiny: [1, 1, 1, 2, 2, 3, 0],
   "banana-web": [0, 0, 0, 0, 0, 1, 0], "banana-linear": [0, 0, 0, 0, 0, 1, 1],
-  "banana-one": [0, 0, 1, 1, 1, 1, 0], "banana-int": [0, 0, 1, 0, 1, 0, 0]
+  "banana-one": [0, 0, 1, 1, 1, 1, 0], "banana-int": [0, 0, 1, 0, 1, 0, 0],
+  "crack-cnn": [1, 1, 1, 1, 1, 0, 0], "crack-edge": [1, 1, 1, 1, 1, 0, 0],
+  "bolt-cnn": [0, 0, 0, 0, 0, 0, 1], "bolt-edge": [0, 0, 0, 0, 0, 1, 1]
 };
 
 test("The single-feature baseline reuses the exact V1 Banana QR from Research", () => {
@@ -69,9 +79,9 @@ test("The single-feature baseline reuses the exact V1 Banana QR from Research", 
   assert.deepEqual([row.matrix[1][1], row.matrix[0][0]], [source.tp, source.tn]);
 });
 
-for (const { id, version, model } of models) {
+for (const { id, task, engine = id, version, model } of models) {
   test(`Embedded ${id} runs its smallest V${version}-M payload in standalone Wasm`, async () => {
-    const alpha = id === "current" || id === "banana-web";
+    const alpha = id === "current" || id === "banana-web" || engine === "inspection-cnn";
     const raw = Uint8Array.from(Buffer.from(model, "base64"));
     const code = "TQV:" + encodeBase44(raw);
     if (id === "current") assert.equal(code, currentCode);
@@ -84,7 +94,7 @@ for (const { id, version, model } of models) {
     const bytes = alpha ? decodeBase44(new TextDecoder().decode(scanned).slice(4)) : scanned;
     assert.deepEqual(bytes, raw);
 
-    const { instance } = await WebAssembly.instantiate(read(id + ".wasm"));
+    const { instance } = await WebAssembly.instantiate(read(engine + ".wasm"));
     const { memory, __heap_base, tq_predict } = instance.exports;
     const ram = new Uint8Array(memory.buffer);
     const address = __heap_base.value, image = address + 256;
@@ -94,6 +104,11 @@ for (const { id, version, model } of models) {
       return tq_predict(address, bytes.length, image);
     });
     assert.deepEqual(results, expected[id] ?? reference);
+    if (engine === "inspection-cnn") {
+      const main = task === "bolt" ? bolt : crack;
+      assert.equal(encodeModel(main), code);
+      assert.deepEqual(results, inputs.map(rgb => predict(main, rgb).index));
+    }
     if (id === "banana-web") {
       const main = decodeModel(code);
       assert.equal(main.name, "Banana");

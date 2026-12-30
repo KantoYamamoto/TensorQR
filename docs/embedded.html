@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Compare Flash, stack use, QR size and accuracy for Cortex-M4F classifiers. Choose Food &amp; drink or Banana. Test them on photos or live video offline.">
+  <meta name="description" content="Compare Flash, stack use, QR size and accuracy for Cortex-M4F classifiers. Try concrete crack detection, fastener sorting, food or banana classification. Test them on photos or live video offline.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>TensorQR Embedded</title>
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -30,6 +30,8 @@
     <div id="targets" role="group" aria-label="Classification task">
       <button data-target="food"><span aria-hidden="true">🍽️</span>Food &amp; drink</button>
       <button data-target="banana"><span aria-hidden="true">🍌</span>Banana</button>
+      <button data-target="crack"><span aria-hidden="true">🧱</span>Crack</button>
+      <button data-target="bolt"><span aria-hidden="true">🔩</span>Hex bolt</button>
     </div>
     <section aria-labelledby="flash">
       <div class="toolbar">
@@ -52,6 +54,7 @@
         </button>
       </template>
       <div id="stats" role="status"></div>
+      <p id="errors" hidden></p>
     </section>
     <div class="demo">
       <section aria-labelledby="test">
@@ -67,7 +70,9 @@
             <input id="file" type="file" accept="image/*" hidden>
           </div>
         </div>
-        <p class="hint">Scan a QR from either task to switch classifiers, then center the subject in the frame.</p>
+        <p data-task="food banana" class="hint">Scan a QR from any task to switch classifiers, then center the subject in the frame.</p>
+        <p data-task="crack" class="hint" hidden>Fill the frame with concrete. Use this demo to flag photos for review. It can miss cracks and cannot assess structural safety.</p>
+        <p data-task="bolt" class="hint" hidden>Center one fastener head from above. Fill about 80% of the square. Hex washer screws count as other fasteners.</p>
       </section>
       <section aria-labelledby="format">
         <h2 id="format"></h2>
@@ -86,7 +91,8 @@
         </div>
         <p class="hint">
           <span data-task="food">All five codes work here. F5 also works in <a href="./">TensorQR</a>.</span>
-          <span data-task="banana" hidden>All four codes work here. R also works in <a id="use-web" href="./">TensorQR</a> and O1 in <a href="research.html#banana/first/20">Research</a>.</span>
+          <span data-task="crack bolt" hidden>Scan either QR here to switch models. <a class="use-web" href="./">Try the CNN in TensorQR</a>.</span>
+          <span data-task="banana" hidden>All four codes work here. R also works in <a id="use-web" class="use-web" href="./">TensorQR</a> and O1 in <a href="research.html#banana/first/20">Research</a>.</span>
         </p>
       </section>
     </div>
@@ -98,11 +104,18 @@
       <p>Flash includes one copy of the inference code and constants, plus the selected number of equally sized, decoded models. Actual sizes vary with labels and weights. Each QR carries one model and uses error correction M.</p>
       <p>RAM includes a 3,072 B image (32 × 32 RGB) and the estimated peak inference stack. The classifiers use no static RAM or heap. To keep one model in RAM instead of Flash, move its byte count from Flash to RAM.</p>
       <p>We compiled each implementation for Cortex-M4F with Clang <code>-Oz</code> and measured its linked size. Stack estimates use compiler reports. These numbers exclude startup, interrupts, camera capture, resizing, QR decoding and storage alignment. We haven’t measured runtime or energy use on a board.</p>
-      <p>F5 and R use Base44 text in the QR. The table starts with decoded model bytes and excludes the text decoder. For F5 this decoder adds 217 B of code. The other formats use binary QR data. The browser runs the bundled C implementations as WebAssembly. Scanning only selects a known model.</p>
+      <p>F5, R and C1 use Base44 text in the QR. The table starts with decoded model bytes and excludes the text decoder. For F5 this decoder adds 217 B of code. The other formats use binary QR data. The browser runs the bundled C implementations as WebAssembly. Scanning only selects a known model.</p>
       <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/embedded">C source and build instructions</a></p>
     </details>
     <details>
       <summary>Test photos and accuracy</summary>
+      <div data-task="crack" hidden>
+        <p>Both classifiers used 7,485 test patches from <a href="playground.html#concrete-credits">Concrete Crack Images for Classification</a>. We separated blocks of filenames and removed identical inputs. Patches from one building may occur in more than one split.</p>
+      </div>
+      <div data-task="bolt" hidden>
+        <p>We tested on 95 cropped fastener heads from 37 <a href="playground.html#fastener-credits">ScrewDetectClassification photos</a>. Only 22 are hex bolts. Similar parts and lighting appear in the training and test sets. An empty scene is outside the test.</p>
+      </div>
+      <p data-task="crack bolt" hidden>Each row uses the same test images for the selected task. The thumbnails are separate examples. <a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training/inspection">Training and test details</a></p>
       <div data-task="banana" hidden>
         <p>All four Banana classifiers use the same 256 <a href="https://storage.googleapis.com/openimages/web/download_v7.html">Open Images</a> test crops as <a href="research.html#banana">Research</a>. Half contain a banana. The other half cover 32 categories with four images each. The models use 32 × 32 RGB input.</p>
         <p id="breakdown"></p>

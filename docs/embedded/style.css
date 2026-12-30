@@ -42,6 +42,8 @@ main.embedded { margin-block: 0 auto; padding-block: 16px 44px; font-variant-num
   gap: 4px 24px; color: var(--muted); font-size: 14px; flex-wrap: wrap;
 }
 #stats strong { color: var(--ink); }
+#stats:has(+ #errors:not([hidden])) { margin-bottom: 4px; }
+#errors { font-size: 14px; margin-bottom: 24px; }
 .demo { display: grid; grid-template-columns: 1fr 1fr; gap: 5%; }
 .demo section { min-width: 0; }
 .split { display: grid; grid-template-columns: 46% 1fr; align-items: center; gap: 6%; margin-block: 14px; }
@@ -86,8 +88,8 @@ main.embedded { margin-block: 0 auto; padding-block: 16px 44px; font-variant-num
 @media (max-width: 600px) {
   main.embedded { padding-top: 12px; }
   .intro { font-size: 15px; }
-  #targets { margin-top: 10px; }
-  #targets button { font-size: 14px; gap: 6px; }
+  #targets { margin-top: 10px; gap: 0; justify-content: space-between; }
+  #targets button { font-size: 13px; flex-direction: column; padding: 10px 3px; gap: 5px; }
   #targets span { font-size: 21px; }
   .toolbar { flex-wrap: wrap; margin-block: 18px 8px; gap: 8px; }
   .key { order: 1; width: 100%; }
@@ -110,6 +112,7 @@ main.embedded { margin-block: 0 auto; padding-block: 16px 44px; font-variant-num
   #explain { font-size: 14px; }
 }
 @media (max-width: 400px) {
+  #targets button { font-size: 12px; }
   .line { font-size: 12px; padding-inline: 4px; }
   .columns { font-size: 11px; }
   .line .total { font-size: 11px; }

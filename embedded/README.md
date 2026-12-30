@@ -2,7 +2,7 @@
 
 [Compare the classifiers](https://kantoyamamoto.github.io/TensorQR/embedded.html) · [Model bytes and test results](../docs/embedded/models.json) · [Dataset and limitations](../training/compact.md#food-and-drink)
 
-Choose [Food & drink](https://kantoyamamoto.github.io/TensorQR/embedded.html) for four-way classification or [Banana](https://kantoyamamoto.github.io/TensorQR/embedded.html#banana) for a yes/no decision. Both use 32 × 32 RGB images. Each QR holds a model. The device supplies the corresponding inference code. The browser runs the same C code compiled to WebAssembly.
+Choose [Food & drink](https://kantoyamamoto.github.io/TensorQR/embedded.html) for four-way classification or choose [Banana](https://kantoyamamoto.github.io/TensorQR/embedded.html#banana), [Crack](https://kantoyamamoto.github.io/TensorQR/embedded.html#crack) or [Hex bolt](https://kantoyamamoto.github.io/TensorQR/embedded.html#bolt) for a yes/no decision. All use 32 × 32 RGB images. Each QR holds a model. The device supplies the corresponding inference code. The browser runs the same C code compiled to WebAssembly.
 
 ## Comparing memory and accuracy
 
@@ -49,6 +49,19 @@ cc -O2 embedded/banana-linear/train.c -lm -o fit-edges
 ./fit-edges crops/train32.bin crops/val32.bin > banana-linear.bin
 ```
 
+### Visual inspection
+
+| Task | Format | QR | Model | Code | Flash | Stack | Targets found | Others rejected | Correct |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Crack | [C1 · CNN](inspection-cnn/predict.c) | V5 | 75 | 644 | 719 | 164 | 3,892/3,931 | 3,497/3,554 | 7,389/7,485 |
+| Crack | [E · Edges](inspection-edge/predict.c) | V3 | 38 | 466 | 504 | 192 | 3,904/3,931 | 3,538/3,554 | 7,442/7,485 |
+| Hex bolt | C1 · CNN | V5 | 78 | 644 | 722 | 164 | 17/22 | 71/73 | 88/95 |
+| Hex bolt | E · Edges | V3 | 41 | 466 | 507 | 192 | 21/22 | 70/73 | 91/95 |
+
+Both implementations use integer arithmetic. C1 learns its filters and E measures brightness and edges in four regions. Storing both targets on one device requires only one copy of the selected implementation. That gives 644 + 75 + 78 = **797 B** of Flash for C1 or 466 + 38 + 41 = **545 B** for E, before camera and QR handling.
+
+The test covers concrete patches and individual fastener heads in controlled framing. A missed crack or the wrong part can have serious consequences. Use these demos to explore photo sorting and review the results manually. See [preparation, training and limitations](../training/inspection).
+
 ## Use the C interface
 
 Compile one implementation at a time. Each exports the same entry point.
@@ -57,9 +70,9 @@ Compile one implementation at a time. Each exports the same entry point.
 int tq_predict(const unsigned char *model, unsigned length, const unsigned char *rgb);
 ```
 
-Pass the decoded `model` bytes from the matching entry in [models.json](../docs/embedded/models.json), where they are stored in Base64. Pass the byte count and 3,072 interleaved RGB bytes in row order. Food & drink returns 0–3 for Curry, Beef bowl, Cappuccino and Ramen, with ties going to the first label. Banana returns 1 above the threshold and 0 otherwise. A rejected input returns −1. The caller must supply the full image buffer.
+Pass the decoded `model` bytes from the matching entry in [models.json](../docs/embedded/models.json), where they are stored in Base64. Pass the byte count and 3,072 interleaved RGB bytes in row order. Food & drink returns 0–3 for Curry, Beef bowl, Cappuccino and Ramen, with ties going to the first label. A binary classifier returns 1 above the threshold and 0 otherwise. A rejected input returns −1. The caller must supply the full image buffer.
 
-The main TensorQR app reads F5 and R as `TQV:` followed by Base44. To accept the F5 QR text directly, compile [transport.c](transport.c) by itself and pass the text length without a trailing NUL. This build uses 1,456 bytes of code and constants and 704 bytes of stack. Storing the 120-character code takes the Flash total to 1,576 bytes. For R, decode the [Base44 text](../docs/base44.js) first. U, P3, B8, I, H, O1 and J use raw QR byte segments that can contain zeros.
+The main TensorQR app reads F5 and R as `TQV:` followed by Base44. To accept the F5 QR text directly, compile [transport.c](transport.c) by itself and pass the text length without a trailing NUL. This build uses 1,456 bytes of code and constants and 704 bytes of stack. Storing the 120-character code takes the Flash total to 1,576 bytes. For R (including C1), decode the [Base44 text](../docs/base44.js) first. The C1 build accepts printable ASCII labels with Maybe off. U, P3, B8, I, H, O1, J and E use raw QR byte segments that can contain zeros.
 
 ## Measure Cortex-M4F size
 
@@ -71,7 +84,7 @@ for src in embedded/current.c embedded/*/predict.c embedded/transport.c; do
 done
 ```
 
-[measure.py](measure.py) reports the linked Flash span including alignment gaps, excluding the model. Check `linked` and `unresolved` before comparing. If linking fails, the script estimates the footprint from object sections. It estimates stack use by summing compiler frame sizes along the longest direct call chain. All nine builds use zero static RAM and allocate no heap memory.
+[measure.py](measure.py) reports the linked Flash span including alignment gaps, excluding the model. Check `linked` and `unresolved` before comparing. If linking fails, the script estimates the footprint from object sections. It estimates stack use by summing compiler frame sizes along the longest direct call chain. All eleven classifier builds use zero static RAM and allocate no heap memory.
 
 Add 3,072 bytes of RAM for a buffered image. If the model lives in RAM, add its size there and count only the code in Flash. For U that gives 3,444 bytes of RAM and 936 bytes of Flash. Budget separately for camera and QR handling, resizing, startup, callers, interrupts and device-specific storage alignment. These figures describe compiled code and estimated stack use. Runtime and energy consumption on hardware remain unmeasured.
 
@@ -83,7 +96,7 @@ Use Clang with the `wasm32` target and `wasm-ld` or LLD with WebAssembly support
 python3 -B embedded/wasm.py
 ```
 
-This writes one `.wasm` file per model ID under `docs/embedded/`. Use `--out DIRECTORY` for a separate build. WebAssembly file sizes differ from the Arm Flash measurements.
+This writes one `.wasm` file per implementation under `docs/embedded/`. Each model uses its `engine` field or its own ID if that field is absent. Use `--out DIRECTORY` for a separate build. WebAssembly file sizes differ from the Arm Flash measurements.
 
 ## Check a local prediction
 

@@ -15,7 +15,7 @@ function classify() {
   }
   const result = predict(model, pixels(image));
   if (label.textContent !== result.label) label.textContent = result.label;
-  label.dataset.outcome = model.kind !== "linear" ? "neutral"
+  label.dataset.outcome = model.kind === "linear4" ? "neutral"
     : result.index === null ? "maybe" : result.index ? "positive" : "negative";
   $("#score").textContent = "Score " + result.score.toFixed(3);
 }

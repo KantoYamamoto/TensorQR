@@ -8,7 +8,8 @@ const url = new URL("embedded.html", base).href;
 const asset = path => fileURLToPath(new URL("../docs/" + path, import.meta.url));
 const models = JSON.parse(readFileSync(asset("embedded/models.json"), "utf8"));
 const ids = ["current", "unary", "packed", "folded", "tiny",
-  "banana-web", "banana-linear", "banana-one", "banana-int"];
+  "banana-web", "banana-linear", "banana-one", "banana-int",
+  "crack-cnn", "bolt-cnn", "crack-edge", "bolt-edge"];
 assert.deepEqual(models.map(row => row.id).sort(), ids.toSorted());
 
 for (const engine of [chromium, webkit]) {
@@ -97,9 +98,27 @@ for (const engine of [chromium, webkit]) {
     assert.equal(await page.getAttribute("#pick", "data-outcome"), null);
     await task("banana");
     await prediction("not Banana");
+    for (const [key, label] of [["crack", "Crack"], ["bolt", "Hex bolt"]]) {
+      await task(key);
+      await page.reload();
+      await selected(key + "-cnn");
+      assert.equal(await page.locator("#rows button[data-model]").count(), 2);
+      await prediction(label);
+      assert.match(await page.innerText("#errors"), /Missed/);
+      await page.locator("#sample button").nth(1).click();
+      await prediction("not " + label);
+      await row(key + "-edge").click();
+      await prediction("not " + label);
+      await page.locator("#sample button").first().click();
+      await prediction(label);
+    }
+    await task("banana");
     await page.setInputFiles("#file", asset("research/banana.png"));
     await prediction("Banana");
 
+    // Browser download throttling can drop bursts of more than 20 files.
+    // Exercise Save QR for every model and Save model once per task.
+    const downloaded = new Set();
     let bananaQR;
     for (const { id, task: category, model } of models) {
       await task(category);
@@ -114,8 +133,13 @@ for (const engine of [chromium, webkit]) {
       assert.equal((await page.textContent("#msg")).trim(), "");
       assert.equal(await page.getAttribute("#view img", "alt"), "Your photo");
       if (category === "banana") await prediction("Banana");
-      assert.deepEqual(await download("#raw", ".bin"), Buffer.from(model, "base64"), id);
+      assert.equal(await page.getAttribute("#raw", "href"), "data:application/octet-stream;base64," + model, id);
+      if (!downloaded.has(category)) {
+        assert.deepEqual(await download("#raw", ".bin"), Buffer.from(model, "base64"), id);
+        downloaded.add(category);
+      }
     }
+    await task("banana");
     await page.click("#use-web");
     await page.waitForFunction(() => document.querySelector("#model-open .current-name")?.textContent === "Banana");
     await page.goto(base.href);
@@ -125,7 +149,7 @@ for (const engine of [chromium, webkit]) {
     await page.setInputFiles("#photo-file", asset("research/banana2.png"));
     await page.waitForFunction(() => document.querySelector("#label")?.textContent === "Banana");
     assert.deepEqual(errors, []);
-    console.log(engine.name(), "Embedded · offline reload, layout, Flash totals, photos, nine QR round trips and Banana in the main app OK");
+    console.log(engine.name(), "Embedded · offline reload, layout, Flash totals, photos, 13 QR round trips and Banana in the main app OK");
   } finally {
     await browser.close();
   }

@@ -17,6 +17,18 @@ const tasks = {
     labels: ["not Banana", "Banana"],
     photos: [["research/banana.png", "Bunch of bananas"], ["research/banana2.png", "Single banana"],
       ["assets/mug.jpg", "Mug"], ["assets/cat.jpg", "Tabby cat"]]
+  },
+  crack: {
+    title: "Crack", initial: "crack-cnn",
+    labels: ["not Crack", "Crack"],
+    photos: [["assets/crack-1.jpg", "Cracked concrete"], ["assets/plain-1.jpg", "Uncracked concrete"],
+      ["assets/crack-2.jpg", "Fine crack"], ["assets/plain-2.jpg", "Uncracked concrete"]]
+  },
+  bolt: {
+    title: "Hex bolt", initial: "bolt-cnn",
+    labels: ["not Hex bolt", "Hex bolt"],
+    photos: [["assets/bolt-1.jpg", "Hex bolt"], ["assets/other-1.jpg", "Phillips screw"],
+      ["assets/bolt-2.jpg", "Hex bolt"], ["assets/other-2.jpg", "Torx screw"]]
   }
 };
 const formats = {
@@ -28,7 +40,9 @@ const formats = {
   "banana-web": ["R · Web", "The main app can read this QR. It compares color distributions across the full image and the center."],
   "banana-linear": ["H · Edges", "This model combines color and edge patterns in the center and the surrounding area."],
   "banana-one": ["O1 · Single", "The 13 B Research model uses one feature. It counts pixels in a single color band near the center."],
-  "banana-int": ["J · Color", "One integer filter scores colors in the central 16 × 16 pixels. A yellow object can fool it."]
+  "banana-int": ["J · Color", "One integer filter scores colors in the central 16 × 16 pixels. A yellow object can fool it."],
+  "inspection-cnn": ["C1 · CNN", "Two convolution layers learn local patterns. All 64 parameters fit in one QR that also works in TensorQR."],
+  "inspection-edge": ["E · Edges", "Integer filters measure brightness and edge strength in four concentric regions. The QR carries 28 weights."]
 };
 
 let models, active, photo, live, request = 0;
@@ -42,15 +56,15 @@ async function fetchAsset(path) {
 // Only instantiate packaged modules. Scans can select a known model but
 // never provide executable code or a URL.
 async function prepare(row) {
-  const {id, task, version, matrix} = row;
-  if (!Object.hasOwn(formats, id) || !Object.hasOwn(tasks, task)) throw new Error("Unknown format.");
-  const [name, explanation] = formats[id];
+  const {id, task, version, matrix, engine = id} = row;
+  if (!Object.hasOwn(formats, engine) || !Object.hasOwn(tasks, task)) throw new Error("Unknown format.");
+  const [name, explanation] = formats[engine];
   const data = Uint8Array.from(atob(row.model), c => c.charCodeAt(0));
-  const alpha = id === "current" || id === "banana-web";
+  const alpha = id === "current" || id === "banana-web" || engine === "inspection-cnn";
   const text = alpha ? "TQV:" + encodeBase44(data) : "";
   const qr = makeImage(alpha ? new TextEncoder().encode(text) : data, version, alpha);
-  if (id === "banana-web") $("#use-web").href = "./#" + text.replaceAll("%", "%25");
-  const wasm = await fetchAsset(id + ".wasm");
+  if (alpha) tasks[task].web = "./#" + text.replaceAll("%", "%25");
+  const wasm = await fetchAsset(engine + ".wasm");
   const {instance} = await WebAssembly.instantiate(await wasm.arrayBuffer());
   const {memory, __heap_base, tq_predict} = instance.exports;
   const ram = new Uint8Array(memory.buffer);
@@ -100,8 +114,17 @@ function updateChart() {
   const ram = document.createElement("span");
   ram.textContent = bytes(32 * 32 * 3 + stack) + " RAM with image";
   const score = document.createElement("span");
-  score.textContent = hits + "/" + count + " correct";
+  score.textContent = hits.toLocaleString("en-US") + "/" + count.toLocaleString("en-US") + " correct";
   $("#stats").replaceChildren(formula, ram, score);
+  const inspection = active.task === "crack" || active.task === "bolt";
+  $("#errors").hidden = !inspection;
+  if (inspection) {
+    const [[tn, fp], [fn, tp]] = active.matrix;
+    const positives = active.task === "bolt" ? "hex bolts" : "cracked patches";
+    const negatives = active.task === "bolt" ? "other fasteners" : "uncracked patches";
+    $("#errors").textContent = "Missed " + fn + " of " + (tp + fn).toLocaleString("en-US") + " " + positives +
+      " and flagged " + fp + " of " + (tn + fp).toLocaleString("en-US") + " " + negatives + " by mistake.";
+  }
 }
 
 function classify(image) {
@@ -109,24 +132,25 @@ function classify(image) {
   const label = tasks[active.task].labels[index] ?? "—";
   const pick = $("#pick");
   if (pick.textContent !== label) pick.textContent = label;
-  if (active.task === "banana") pick.dataset.outcome = index === 1 ? "positive" : "negative";
+  if (tasks[active.task].labels.length === 2) pick.dataset.outcome = index === 1 ? "positive" : "negative";
   else delete pick.dataset.outcome;
 }
 
 function changeTask(key) {
   const task = tasks[key];
   $("#test").textContent = task.title;
+  for (const link of document.querySelectorAll(".use-web")) link.href = task.web;
   for (const button of $("#targets").children) {
     button.setAttribute("aria-pressed", button.dataset.target === key);
   }
-  for (const note of document.querySelectorAll("[data-task]")) note.hidden = note.dataset.task !== key;
+  for (const note of document.querySelectorAll("[data-task]")) note.hidden = !note.dataset.task.split(" ").includes(key);
   $("#rows").replaceChildren(...task.rows.map(row => row.button));
   $("#sample").replaceChildren(...task.samples);
   // Keep the user's photo or live stream when switching tasks. Only replace
   // bundled samples, which belong to a specific task.
   if (!photo || photo.dataset.sample) photo = task.photo;
   displayPhoto();
-  const hash = key === "banana" ? "#banana" : "";
+  const hash = key === "food" ? "" : "#" + key;
   if (location.hash !== hash) history.replaceState(null, "", location.pathname + location.search + hash);
 }
 
@@ -289,7 +313,10 @@ async function init() {
   for (const button of $("#targets").children) {
     button.onclick = () => select(tasks[button.dataset.target].selected);
   }
-  const fromHash = () => select((location.hash === "#banana" ? tasks.banana : tasks.food).selected);
+  const fromHash = () => {
+    const key = location.hash.slice(1);
+    select(Object.hasOwn(tasks, key) ? tasks[key].selected : tasks.food.selected);
+  };
   window.addEventListener("hashchange", fromHash);
   fromHash();
   $("#copies").onchange = updateChart;

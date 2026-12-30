@@ -1,4 +1,5 @@
 import { encodeBase44, decodeBase44 } from "./base44.js";
+import { cnnTag, checkCNN, cnnScore } from "./inspection.js";
 import { check, score } from "./research/objects/representation.js";
 import { pack, unpack, classify } from "./food-model.js";
 
@@ -46,8 +47,12 @@ function targetBytes({ name, weights, threshold, maybeThreshold }) {
     if (gap < 1 || gap > 255) throw new Error("Set the Maybe threshold 1/64 to 255/64 below the main threshold.");
   }
   const body = fromBase64(weights);
-  try { check(body); }
-  catch { throw new Error("Invalid single-target weights. Use a packed TensorQR feature bank."); }
+  try {
+    if (body[0] === cnnTag) checkCNN(body);
+    else check(body);
+  } catch {
+    throw new Error("Invalid single-target weights. Use a packed TensorQR feature bank or C1 weights.");
+  }
   // R, gap in ticks, label length, UTF-8 label, signed little-endian cut, bank.
   return sizeLimit(Uint8Array.of(82, gap, label.length, ...label, cut, cut >> 8, ...body));
 }
@@ -71,7 +76,7 @@ function fourBytes({ customName, labels, weights }) {
 }
 
 function modelBytes(model) {
-  if (model.kind === "linear") return targetBytes(model);
+  if (model.kind === "linear" || model.kind === "cnn") return targetBytes(model);
   if (model.kind === "linear4" && model.threshold === undefined && model.maybeThreshold === undefined) return fourBytes(model);
   throw new Error("Unsupported TensorQR model.");
 }
@@ -93,7 +98,8 @@ function parse(bytes) {
   const name = decoder.decode(bytes.subarray(3, 3 + n));
   const threshold = new DataView(bytes.buffer, bytes.byteOffset).getInt16(n + 3, true) / 64;
   const weights = toBase64(bytes.subarray(n + 5));
-  const model = { kind: "linear", name, labels: ["not " + name, name], threshold, weights };
+  const kind = bytes[n + 5] === cnnTag ? "cnn" : "linear";
+  const model = { kind, name, labels: ["not " + name, name], threshold, weights };
   if (bytes[1]) model.maybeThreshold = threshold - bytes[1] / 64;
   return model;
 }
@@ -156,7 +162,7 @@ export function predict(model, rgb) {
   if (rgb?.length !== 3072) throw new Error("Expected 32 × 32 RGB.");
   const bytes = fromBase64(model.weights);
   if (model.kind === "linear4") return classify({ rows: unpack(bytes).rows, labels: model.labels }, rgb);
-  const value = score(bytes, expand(rgb));
+  const value = model.kind === "cnn" ? cnnScore(bytes, rgb) : score(bytes, expand(rgb));
   const index = value > model.threshold ? 1 : value > (model.maybeThreshold ?? model.threshold) ? null : 0;
   return { score: value, index, label: index === null ? "maybe " + model.name : model.labels[index] };
 }

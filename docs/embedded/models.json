@@ -7,5 +7,9 @@
   {"id":"banana-web","task":"banana","version":4,"model":"UgAGQmFuYW5h3wEAUpBpMIdAnlAU8b6R81H/AVfShkKd4szy0rLqYhmzMMM2o2UDd0OIo5TzpvM=","code":656,"stack":112,"matrix":[[102,26],[20,108]]},
   {"id":"banana-linear","task":"banana","version":5,"model":"SAZCYW5hbmHg+ezz/39MIxwiEgf89vr39v8Q/vjz7e72++3x7PsG+N/WJxft7w8V5/DsAwMGBP71+PsEBf0RA/n0+/0DDvkQAvoKD976/BnhCg==","code":644,"stack":220,"matrix":[[104,24],[28,100]]},
   {"id":"banana-one","task":"banana","version":1,"model":"TzEGQmFuYW5h7P/MYg==","code":210,"stack":20,"matrix":[[98,30],[20,108]]},
-  {"id":"banana-int","task":"banana","version":1,"model":"SkJhbmFuYQsAEPD69A==","code":170,"stack":36,"matrix":[[105,23],[32,96]]}
+  {"id":"banana-int","task":"banana","version":1,"model":"SkJhbmFuYQsAEPD69A==","code":170,"stack":36,"matrix":[[105,23],[32,96]]},
+  {"id":"crack-cnn","task":"crack","engine":"inspection-cnn","version":5,"model":"UgAFQ3JhY2s9AcH79xDl0wvr+fvWA+cRHd4TDvMGzxIU4e3HBBANDt0A4/r9KvQQAAExEPAo9Ock1P70Bggg0Ormf170f38ZGxMc","code":644,"stack":164,"matrix":[[3497,57],[39,3892]]},
+  {"id":"bolt-cnn","task":"bolt","engine":"inspection-cnn","version":5,"model":"UgAISGV4IGJvbHQJAMEOCu8EA/sNBuvsAQ4I+uII9/ru1PX08/jkBQ0LAtoK9//7yQL09gv3ts3coBwL5/HkSRYcHQ/oEM7bSDm00+4Y","code":644,"stack":164,"matrix":[[71,2],[5,17]]},
+  {"id":"crack-edge","task":"crack","engine":"inspection-edge","version":3,"model":"RQVDcmFja/HyACLsGiiBPmpHAApEiwJdbfccJdLkYR//EDnp40Q=","code":466,"stack":192,"matrix":[[3538,16],[27,3904]]},
+  {"id":"bolt-edge","task":"bolt","engine":"inspection-edge","version":3,"model":"RQhIZXggYm9sdC2rAAgTt9vVL+b8Uet/mjD2fhUdCP/8mAn5YO8Wnfo=","code":466,"stack":192,"matrix":[[70,3],[1,21]]}
 ]

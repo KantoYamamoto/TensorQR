@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createTarget, createFour, decodeModel, encodeModel, modelFromText, modelHash, modelSize, predict } from "../docs/compact.js";
 import { encodeBase44, decodeBase44 } from "../docs/base44.js";
-import { cat, curry, food, hotdog, mug, sushi } from "../docs/presets.js";
+import { cat, curry, food, hotdog, mug, sushi, crack, bolt } from "../docs/presets.js";
 
 const one = "AACQ"; // Bank zero, +1 on the first feature (mean luminance).
 const gray = level => new Uint8Array(3072).fill(level);
@@ -86,5 +86,19 @@ test("URL escaping preserves a literal %25 in the standalone Base44 data", () =>
   assert.ok(modelHash(model).includes("%2525"));
   for (const input of [text, modelHash(model), "https://example.org/" + modelHash(model)]) {
     assert.deepEqual(modelFromText(input), model);
+  }
+});
+
+test("inspection CNNs retain their weights, name and optional Maybe range", () => {
+  for (const model of [crack, bolt]) {
+    const weights = Buffer.from(model.weights, "base64");
+    assert.equal(weights[0], 0xc1);
+    assert.equal(weights.length, 65);
+    assert.equal(model.kind, "cnn");
+    const cut = Math.ceil(predict(model, gray(128)).score * 64) / 64;
+    const maybe = createTarget(model.name, cut, model.weights, cut - 0.125);
+    assert.equal(predict(decodeModel(encodeModel(maybe)), gray(128)).label, "maybe " + model.name);
+    assert.throws(() => createTarget(model.name, cut, weights.subarray(0, 64).toString("base64")));
+    assert.throws(() => createTarget(model.name, cut, Buffer.concat([weights, Buffer.of(0)]).toString("base64")));
   }
 });

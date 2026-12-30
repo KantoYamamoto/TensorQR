@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LT0mLio0tcldD+TvV4dGtF7P+EXMgDn+VEtv8tIM9JE='; style-src 'unsafe-inline'; img-src blob: data:; media-src blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+YlaPZ40Z5Kn2k/NvPX+sv+EqXpu7Tzxr6YhZpdj/18='; style-src 'unsafe-inline'; img-src blob: data:; media-src blob:; base-uri 'none'; form-action 'none'">
 <title>TensorQR · Offline reader</title>
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+CjxyZWN0IHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgcng9IjExIiBmaWxsPSIjMDA2ZTU1Ii8+CjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMy41Ij4KPHJlY3QgeD0iOCIgeT0iOCIgd2lkdGg9IjkiIGhlaWdodD0iOSIgcng9IjIiLz48cmVjdCB4PSIyMyIgeT0iOCIgd2lkdGg9IjkiIGhlaWdodD0iOSIgcng9IjIiLz48cmVjdCB4PSI4IiB5PSIyMyIgd2lkdGg9IjkiIGhlaWdodD0iOSIgcng9IjIiLz48L2c+CjxwYXRoIGZpbGw9IiNmZmRjNTgiIGQ9Ik0yNy41IDIwcTEuNSA2IDcuNSA3LjUtNiAxLjUtNy41IDcuNVEyNiAyOSAyMCAyNy41cTYtMS41IDcuNS03LjUiLz48L3N2Zz4K">
 <style>
@@ -119,6 +119,62 @@ return { toBytes, encodeInteger, decodeInteger, encodeBase44, decodeBase44 };
 })();
 
 const module1 = (() => {
+// C1 is the 32 × 32 grayscale CNN for single-target inspection QRs.
+// Weights and activations have five fractional bits. Match the MCU's
+// integer rounding at each layer, including the strict decision boundary.
+const cnnTag = 0xc1;
+
+function checkCNN(body) {
+  if (body.length !== 65 || body[0] !== cnnTag) throw new Error("Expected C1 and 64 parameters.");
+}
+
+function cnnScore(body, rgb) {
+  checkCNN(body);
+  const w = new Int8Array(body.buffer, body.byteOffset + 1, 64);
+  const gray = new Uint8Array(1024);
+  for (let i = 0; i < gray.length; ++i) {
+    const p = i * 3;
+    gray[i] = (rgb[p] + 2 * rgb[p+1] + rgb[p+2]) >> 2;
+  }
+
+  const pooled = new Int32Array(4);
+  const sums = new Int32Array(9);
+  for (let y = 0; y < 15; ++y) for (let x = 0; x < 15; ++x) {
+    pooled.fill(0);
+    // Four valid 3 × 3 convolutions with a center-relative input, followed
+    // by 2 × 2 max pooling. A shared pointwise layer mixes the four channels.
+    for (let j = 0; j < 4; ++j) {
+      const p = 32 * (2*y + (j >> 1)) + 2*x + (j & 1);
+      const center = gray[p + 33];
+      for (let k = 0; k < 4; ++k) {
+        const a = 10*k;
+        let v = w[a+9] * 64;
+        for (let i = 0; i < 9; ++i) {
+          const pixel = gray[p + Math.floor(i/3)*32 + i%3];
+          v += w[a+i] * (i === 4 ? center-128 : 4*(pixel-center));
+        }
+        pooled[k] = Math.max(pooled[k], Math.min(192, (v+32) >> 6));
+      }
+    }
+    for (let k = 0; k < 3; ++k) {
+      const a = 40 + 5*k;
+      let v = w[a+4] * 32;
+      for (let j = 0; j < 4; ++j) v += pooled[j] * w[a+j];
+      const z = Math.min(192, Math.max(0, (v+16) >> 5));
+      sums[k] += z;
+      if (x >= 5 && x < 10 && y >= 5 && y < 10) sums[3+k] += z;
+      sums[6+k] = Math.max(sums[6+k], z);
+    }
+  }
+  // Whole-image mean, central 5 × 5 mean and maximum on a common scale.
+  let total = 0;
+  for (let i = 0; i < 9; ++i) total += sums[i] * w[55+i] * (i < 3 ? 1 : i < 6 ? 9 : 225);
+  return total / (225 * 1024);
+}
+return { cnnTag, checkCNN, cnnScore };
+})();
+
+const module2 = (() => {
 // experiments/objects90/shape.mjs
 // Fixed grayscale descriptors. The classifier in the QR chooses the features,
 // split points and weights. All coordinates below use the 48 × 48 grid.
@@ -313,7 +369,7 @@ function shape(rgb) {
 return { shape };
 })();
 
-const module2 = (() => {
+const module3 = (() => {
 // Research reader adapted from experiments/hotdog90/fine/texture.mjs.
 // Rotation-invariant local binary patterns. For a single connected arc of
 // brighter neighbors, use the arc length. More than two transitions indicate
@@ -389,7 +445,7 @@ function texture(rgb) {
 return { texture };
 })();
 
-const module3 = (() => {
+const module4 = (() => {
 // Research reader adapted from experiments/hotdog90/alt/vote.mjs.
 // Fixed feature bank for a boosted classifier. No fitted data in the descriptor.
 function descriptor(rgb) {
@@ -488,10 +544,10 @@ function voteScore(weights,rgb) {
 return { descriptor, voteScore };
 })();
 
-const module4 = (() => {
+const module5 = (() => {
 // Research reader adapted from experiments/hotdog90/fine/features.mjs.
-const {texture} = module2;
-const {descriptor} = module3;
+const {texture} = module3;
+const {descriptor} = module4;
 
 function downsample(rgb){
   const out=new Uint8Array(3072);
@@ -565,9 +621,9 @@ function fineScore(weights,rgb){
 return { downsample, fineFeatures, fineScore };
 })();
 
-const module5 = (() => {
-const {shape} = module1;
-const {fineFeatures} = module4;
+const module6 = (() => {
+const {shape} = module2;
+const {fineFeatures} = module5;
 
 // experiments/objects90/rethink/representation/descriptor.mjs
 // Fold mirrored cells. Local luminance patterns, gradients and chromaticity
@@ -722,7 +778,7 @@ function score(bytes,rgb,cache=[]){
 return { check, score };
 })();
 
-const module6 = (() => {
+const module7 = (() => {
 // F5 uses QR Lab's multiscale RGB, edge and contrast features.
 function check(value) {
   if (!value) throw new Error("Invalid linear classifier.");
@@ -860,10 +916,11 @@ function classify(model, rgb) {
 return { features, contrast, pack, unpack, classify };
 })();
 
-const module7 = (() => {
+const module8 = (() => {
 const { encodeBase44, decodeBase44 } = module0;
-const { check, score } = module5;
-const { pack, unpack, classify } = module6;
+const { cnnTag, checkCNN, cnnScore } = module1;
+const { check, score } = module6;
+const { pack, unpack, classify } = module7;
 
 const prefix = "TQV:";
 const encoder = new TextEncoder();
@@ -909,8 +966,12 @@ function targetBytes({ name, weights, threshold, maybeThreshold }) {
     if (gap < 1 || gap > 255) throw new Error("Set the Maybe threshold 1/64 to 255/64 below the main threshold.");
   }
   const body = fromBase64(weights);
-  try { check(body); }
-  catch { throw new Error("Invalid single-target weights. Use a packed TensorQR feature bank."); }
+  try {
+    if (body[0] === cnnTag) checkCNN(body);
+    else check(body);
+  } catch {
+    throw new Error("Invalid single-target weights. Use a packed TensorQR feature bank or C1 weights.");
+  }
   // R, gap in ticks, label length, UTF-8 label, signed little-endian cut, bank.
   return sizeLimit(Uint8Array.of(82, gap, label.length, ...label, cut, cut >> 8, ...body));
 }
@@ -934,7 +995,7 @@ function fourBytes({ customName, labels, weights }) {
 }
 
 function modelBytes(model) {
-  if (model.kind === "linear") return targetBytes(model);
+  if (model.kind === "linear" || model.kind === "cnn") return targetBytes(model);
   if (model.kind === "linear4" && model.threshold === undefined && model.maybeThreshold === undefined) return fourBytes(model);
   throw new Error("Unsupported TensorQR model.");
 }
@@ -956,7 +1017,8 @@ function parse(bytes) {
   const name = decoder.decode(bytes.subarray(3, 3 + n));
   const threshold = new DataView(bytes.buffer, bytes.byteOffset).getInt16(n + 3, true) / 64;
   const weights = toBase64(bytes.subarray(n + 5));
-  const model = { kind: "linear", name, labels: ["not " + name, name], threshold, weights };
+  const kind = bytes[n + 5] === cnnTag ? "cnn" : "linear";
+  const model = { kind, name, labels: ["not " + name, name], threshold, weights };
   if (bytes[1]) model.maybeThreshold = threshold - bytes[1] / 64;
   return model;
 }
@@ -1019,14 +1081,14 @@ function predict(model, rgb) {
   if (rgb?.length !== 3072) throw new Error("Expected 32 × 32 RGB.");
   const bytes = fromBase64(model.weights);
   if (model.kind === "linear4") return classify({ rows: unpack(bytes).rows, labels: model.labels }, rgb);
-  const value = score(bytes, expand(rgb));
+  const value = model.kind === "cnn" ? cnnScore(bytes, rgb) : score(bytes, expand(rgb));
   const index = value > model.threshold ? 1 : value > (model.maybeThreshold ?? model.threshold) ? null : 0;
   return { score: value, index, label: index === null ? "maybe " + model.name : model.labels[index] };
 }
 return { defaultMaybeThreshold, modelSize, createTarget, createFour, encodeModel, decodeModel, modelHash, modelFromText, predict };
 })();
 
-const module8 = (() => {
+const module9 = (() => {
 // Model 2 QR symbols, error correction M, versions 1–20.
 // Per version: number of data codewords, blocks and parity bytes per block.
 // https://www.thonky.com/qr-code-tutorial/error-correction-table
@@ -1182,10 +1244,10 @@ const countBits = version => version < 10 ? 9 : 11;
 return { blockInfo, gfPow, gfMul, gfDiv, formatBits, versionBits, maskAt, alignment, layout, alphabet, countBits };
 })();
 
-const module9 = (() => {
+const module10 = (() => {
 // Model 2 QR reader for this experiment: versions 1–20, M, a single byte or alphanumeric segment.
 // The output is opaque bytes. No text conversion, URL dispatch or code execution.
-const { alphabet, countBits, blockInfo, gfMul, gfPow, gfDiv, formatBits, layout, maskAt, alignment } = module8;
+const { alphabet, countBits, blockInfo, gfMul, gfPow, gfDiv, formatBits, layout, maskAt, alignment } = module9;
 
 function syndromes(words, count) {
   const s = new Uint8Array(count);
@@ -1592,8 +1654,8 @@ function readQR(rgba, width, height) {
 return { decodeMatrix, readQR };
 })();
 
-const module10 = (() => {
-const { readQR } = module9;
+const module11 = (() => {
+const { readQR } = module10;
 
 function asText(bytes) {
   return bytes ? new TextDecoder().decode(bytes) : null;
@@ -1813,9 +1875,9 @@ async function startCamera(video, isCurrent = () => true) {
 return { scanText, loadImage, pixels, scanQR, scanQRBytes, createLiveScanner, createLiveByteScanner, stopCamera, startCamera };
 })();
 
-const module11 = (() => {
-const { modelFromText, predict } = module7;
-const { createLiveScanner, loadImage, pixels, scanQR, startCamera, stopCamera } = module10;
+const module12 = (() => {
+const { modelFromText, predict } = module8;
+const { createLiveScanner, loadImage, pixels, scanQR, startCamera, stopCamera } = module11;
 
 const modelCode = /(?:^|#)TQV:/;
 const $ = selector => document.querySelector(selector);
@@ -1831,7 +1893,7 @@ function classify() {
   }
   const result = predict(model, pixels(image));
   if (label.textContent !== result.label) label.textContent = result.label;
-  label.dataset.outcome = model.kind !== "linear" ? "neutral"
+  label.dataset.outcome = model.kind === "linear4" ? "neutral"
     : result.index === null ? "maybe" : result.index ? "positive" : "negative";
   $("#score").textContent = "Score " + result.score.toFixed(3);
 }
