@@ -1,0 +1,23 @@
+// Run with the dev server on port 8080 to write the same images as “QRを保存”.
+import { chromium } from "playwright";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { modelURL } from "../docs/qr.js";
+import { curry, hotdog, dishes } from "../docs/samples.js";
+
+const browser = await chromium.launch({channel: "chrome"});
+try {
+  const page = await browser.newPage({serviceWorkers: "block"});
+  await page.goto(process.env.LOCAL_URL || "http://127.0.0.1:8080/");
+  mkdirSync("docs/examples", { recursive: true });
+  for (const [id, model] of Object.entries({curry, hotdog, dishes})) {
+    const url = modelURL(model, "https://kantoyamamoto.github.io/TensorQR/");
+    const png = await page.evaluate(async value => {
+      const { renderQR } = await import("./qr.js");
+      const canvas = document.createElement("canvas");
+      renderQR(canvas, value);
+      return canvas.toDataURL().split(",")[1];
+    }, url);
+    writeFileSync("docs/examples/" + id + ".png", Buffer.from(png, "base64"));
+    console.log(id, url.length);
+  }
+} finally { await browser.close(); }

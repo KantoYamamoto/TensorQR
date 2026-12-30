@@ -1,0 +1,34 @@
+// Only cache this project's static resources. Gallery data is never cached here.
+const prefix = "tensorqr-web:";
+const cacheName = prefix + "1";
+const files = [
+  "./", "index.html", "credits.html", "style.css", "creator.css", "manifest.webmanifest",
+  "app.js", "creator.js", "media.js", "gallery.js", "qr.js", "model.js", "samples.js",
+  "vendor/jsQR.js", "vendor/qrcode.js", "vendor/qrcode-LICENSE.txt", "vendor/jsQR-LICENSE.txt",
+  "vendor/lucide-LICENSE.txt", "assets/logo.svg", "assets/icons.svg", "assets/food.svg",
+  "assets/sample-03.jpg", "assets/sample-04.jpg", "assets/sample-05c.jpg", "assets/sample-07.jpg",
+  "assets/sample-10.jpg", "assets/sample-13.jpg", "assets/hotdog.jpg", "assets/tiny-curry.txt",
+  "examples/curry.png", "examples/hotdog.png", "examples/dishes.png"
+];
+const assets = new Set(files.map(path => new URL(path, self.registration.scope).href));
+
+self.addEventListener("install", event => {
+  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll([...assets])));
+});
+self.addEventListener("activate", event => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (key.startsWith(prefix) && key !== cacheName) await caches.delete(key);
+    }
+    await self.clients.claim();
+  })());
+});
+self.addEventListener("fetch", event => {
+  const url = new URL(event.request.url);
+  url.hash = "";
+  if (event.request.method !== "GET" || !assets.has(url.href)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(cacheName);
+    return (await cache.match(url.href)) || fetch(event.request);
+  })());
+});

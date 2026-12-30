@@ -1,0 +1,137 @@
+const imageError = "画像を開けませんでした。JPEGやPNGの写真を選んでください。";
+
+export async function loadImage(file) {
+  if (!(file instanceof Blob) || !file.size ||
+      (file.type && (!file.type.startsWith("image/") || file.type === "image/svg+xml"))) {
+    throw new Error(imageError);
+  }
+  let url;
+  try {
+    // The browser applies EXIF orientation during decoding. Use the decoded
+    // element directly, since the temporary URL expires on return.
+    const image = new Image();
+    url = URL.createObjectURL(file);
+    image.src = url;
+    await image.decode();
+    if (!image.naturalWidth || !image.naturalHeight) throw new Error(imageError);
+    return image;
+  } catch {
+    throw new Error(imageError);
+  } finally {
+    if (url) URL.revokeObjectURL(url);
+  }
+}
+
+// Reuse the drawing buffers when scanning successive frames on a phone.
+let photoCanvas, qrCanvas;
+
+function draw(canvas, source, x, y, width, height, outWidth, outHeight) {
+  if (canvas.width !== outWidth) canvas.width = outWidth;
+  if (canvas.height !== outHeight) canvas.height = outHeight;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) throw new Error("画像処理に必要なメモリを確保できませんでした。");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, outWidth, outHeight);
+  ctx.imageSmoothingQuality = "high";
+  try {
+    ctx.drawImage(source, x, y, width, height, 0, 0, outWidth, outHeight);
+    return ctx.getImageData(0, 0, outWidth, outHeight).data;
+  } catch {
+    // A cross-origin image must not make the next local photo unreadable.
+    canvas.width = 0;
+    throw new Error("画像を読み取れませんでした。もう一度お試しください。");
+  }
+}
+
+export function pixels(source) {
+  const width = source.videoWidth ?? source.naturalWidth;
+  const height = source.videoHeight ?? source.naturalHeight;
+  const side = Math.min(width, height);
+  if (!side || source.readyState < 2) throw new Error("画像の準備ができていません。");
+
+  // Match the iOS crop, white background and 15×15 box filter.
+  photoCanvas ??= document.createElement("canvas");
+  const rgba = draw(photoCanvas, source, (width - side) / 2, (height - side) / 2, side, side, 480, 480);
+  const rgb = new Uint8Array(32 * 32 * 3);
+  let out = 0;
+  for (let y = 0; y < 480; y += 15) {
+    for (let x = 0; x < 480; x += 15) {
+      let red = 0, green = 0, blue = 0;
+      for (let row = y; row < y + 15; row++) {
+        let i = (row * 480 + x) * 4;
+        for (let col = 0; col < 15; col++, i += 4) {
+          red += rgba[i];
+          green += rgba[i + 1];
+          blue += rgba[i + 2];
+        }
+      }
+      rgb[out++] = Math.round(red / 225);
+      rgb[out++] = Math.round(green / 225);
+      rgb[out++] = Math.round(blue / 225);
+    }
+  }
+  return rgb;
+}
+
+export function scanQR(source) {
+  const width = source.videoWidth ?? source.naturalWidth;
+  const height = source.videoHeight ?? source.naturalHeight;
+  if (!width || !height || source.readyState < 2) return null;
+  if (typeof window.jsQR !== "function") {
+    throw new Error("QRコードの読み取り機能を読み込めませんでした。ページを再読み込みしてください。");
+  }
+
+  const scale = Math.min(1, 1200 / Math.max(width, height));
+  const w = Math.round(width * scale), h = Math.round(height * scale);
+  if (Math.min(w, h) < 21) return null;
+  qrCanvas ??= document.createElement("canvas");
+  const rgba = draw(qrCanvas, source, 0, 0, width, height, w, h);
+  try {
+    return window.jsQR(rgba, w, h)?.data ?? null;
+  } catch {
+    throw new Error("QRコードを解析できませんでした。コード全体が鮮明に写るようにしてください。");
+  }
+}
+
+export function stopCamera(video) {
+  video.srcObject?.getTracks().forEach(track => track.stop());
+  video.pause();
+  video.srcObject = null;
+}
+
+export async function startCamera(video, isCurrent = () => true) {
+  if (!window.isSecureContext) {
+    throw new Error("カメラを使うにはHTTPSでページを開いてください。");
+  }
+  if (!navigator.mediaDevices?.getUserMedia) {
+    throw new Error("このブラウザではカメラを使えません。写真から読み込んでください。");
+  }
+  stopCamera(video);
+  video.muted = true;
+  video.playsInline = true;
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
+    });
+    // The permission prompt may outlive a closed scanner or a backgrounded tab.
+    if (!isCurrent()) {
+      stream.getTracks().forEach(track => track.stop());
+      return null;
+    }
+    video.srcObject = stream;
+    await video.play();
+    return stream;
+  } catch (error) {
+    stream?.getTracks().forEach(track => track.stop());
+    if (video.srcObject === stream) video.srcObject = null;
+    if (error.name === "NotAllowedError" || error.name === "SecurityError") {
+      throw new Error("ブラウザの設定でこのサイトのカメラ使用を許可してください。");
+    }
+    if (error.name === "NotFoundError") {
+      throw new Error("カメラが見つかりません。写真から読み込んでください。");
+    }
+    throw new Error("カメラを起動できませんでした。ほかのアプリでカメラを使っていないか確認してください。");
+  }
+}

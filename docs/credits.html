@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>サンプルの出典と仕組み | TensorQR</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+</head>
+<body>
+<header class="masthead"><div class="wrap topbar">
+  <a href="./" class="brand"><img width="38" height="38" src="assets/logo.svg" alt="">TensorQR</a>
+  <a class="btn secondary" href="./">判定画面へ</a>
+</div></header>
+<main class="wrap credits">
+  <h1>サンプルの出典と仕組み</h1>
+  <p>各QRには分類器の名前、判定方法、ラベル、重み、必要なしきい値を収録しています。スマホの標準カメラで読み取るか、QR画像を保存して「QRを読む」から開けます。</p>
+  <section id="curry">
+    <div><h2>カレー判定</h2>
+      <p><a href="https://x.com/mattn_jp/status/2138089947425091821">mattnさんの投稿</a>と<a href="https://github.com/mattn/tiny-curry">tiny-curry</a>をもとにした移植です。公開された重み225バイトを利用し、スコアが0.1を超えたときに「カレー」と判定します。元の396バイトは重みを含むPythonプログラムの長さです。</p>
+      <p>原案は<a href="https://x.com/divamgupta/status/2137780964273316250">Divam Guptaさんのホットドッグ分類器</a>です。カレー版ではmattnさんがカレー用に重みを学習し直しています。</p>
+      <p><a href="assets/tiny-curry.txt">Yasuhiro Matsumoto・MITライセンス</a></p></div>
+    <a download href="examples/curry.png"><img src="examples/curry.png" alt="カレー判定のQRコード">QR画像を保存</a>
+  </section>
+  <section id="hotdog">
+    <div><h2>ホットドッグ判定</h2>
+      <p><a href="https://x.com/divamgupta/status/2137780964273316250">Divam Guptaさんの398バイト版</a>と同じ構造で、TensorQR用の重みをゼロから学習しました。元投稿の重みは収録していません。</p>
+      <p><a href="https://github.com/mattn/tiny-curry/tree/main/train">tiny-curryの学習器</a>を使い、<a href="https://d2l.ai/chapter_computer-vision/fine-tuning.html#hot-dog-recognition">Dive into Deep Learning</a>の訓練用2,000枚に、<a href="https://www.kaggle.com/datasets/dansbecker/hot-dog-not-hot-dog">Dan Beckerさんのデータセット</a>に含まれるほかの料理249枚を加えました。</p>
+      <p>しきい値は−0.01です。Pythonで中央を480画素四方にしてから縮小した場合、教材のテスト画像800枚中680枚で正解しました。表示例の「カレーとごはん」をホットドッグと誤判定することがあります。撮り方やブラウザの縮小処理でも結果は変わります。</p>
+      <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training">学習と評価の再現手順</a></p></div>
+    <a download href="examples/hotdog.png"><img src="examples/hotdog.png" alt="ホットドッグ判定のQRコード">QR画像を保存</a>
+  </section>
+  <section id="dishes">
+    <div><h2>料理と飲み物</h2>
+      <p>TensorQRで作成した色の見本合わせです。カレー3枚、牛丼、カプチーノ、ラーメン各1枚のサンプル写真を見本にしています。見本の写真で結果が一致しても、未知の写真での正確さは分かりません。</p>
+      <p>色の分布が最も近い見本のラベルを返します。ホットドッグなど候補にない料理にも、必ず4つのうち1つが表示されます。</p></div>
+    <a download href="examples/dishes.png"><img src="examples/dishes.png" alt="料理と飲み物のQRコード">QR画像を保存</a>
+  </section>
+  <section id="format">
+    <div><h2>判定と共有の仕組み</h2>
+      <p>写真の中央を正方形に切り取り、480 × 480画素にしてから15 × 15画素ずつ平均し、32 × 32画素のRGB画像にします。</p>
+      <p>カレーとホットドッグは5層の畳み込みに9段階の重み450個を使います。色の見本合わせは64区分の色の分布を使い、ラベルごとに64バイトを保存します。いずれのスコアも正解率や確率を表すものではありません。</p>
+      <p>Web用のQRはリンクの # 以降に分類器を収録します。ここはWebページ取得時にサーバーへ送信されません。iPhoneアプリ用のQRは分類器のデータだけを収録します。どちらも写真を含みません。</p>
+      <p>「みんなの分類器」を開くとGitHubから公開投稿を取得します。投稿者がGitHub上で送信した名前、重み、ラベル、投稿アカウントは公開情報になります。投稿を閉じても配布したリンクやQRは引き続き使用できます。</p></div>
+  </section>
+  <section>
+    <div><h2>写真とライブラリ</h2>
+      <p>ホットドッグの写真は Arnaud 25「<a href="https://commons.wikimedia.org/wiki/File:Hot_dog_%28France%29.jpg">Hot dog (France)</a>」（Wikimedia Commons、CC0）。ほかの6枚は Ocdp、Andy Li、Edward、GiveMeMollusks の写真（Wikimedia Commons、CC0）を<a href="https://github.com/mattn/tiny-curry/tree/main/video/photos">tiny-curryの動画素材</a>から使用しています。</p>
+      <ul>
+        <li><a href="vendor/jsQR-LICENSE.txt">jsQR 1.4.0 / Apache 2.0</a></li>
+        <li><a href="vendor/qrcode-LICENSE.txt">QR Code Generator 2.0.4 / MIT</a></li>
+        <li><a href="vendor/lucide-LICENSE.txt">Lucide 1.96.0 / ISC・MIT</a></li>
+      </ul>
+      <p><a href="https://github.com/KantoYamamoto/TensorQR">TensorQRのソースコード</a></p></div>
+  </section>
+</main>
+</body>
+</html>
