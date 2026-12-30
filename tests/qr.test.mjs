@@ -3,7 +3,7 @@ import { test } from "node:test";
 import jsQR from "jsqr";
 import { createFour, createTarget, encodeForIPhone, encodeModel } from "../docs/model.js";
 import { modelFromText, modelURL, renderQR } from "../docs/qr.js";
-import { curry, hotdog, sushi, food } from "../docs/samples.js";
+import { curry, hotdog, sushi, cat, mug, food } from "../docs/samples.js";
 import { dishes } from "./legacy-dishes.mjs";
 
 const pages = "https://kantoyamamoto.github.io/TensorQR/";
@@ -43,7 +43,7 @@ function sixColors() {
   };
 }
 
-for (const model of [curry, hotdog, sushi, food, dishes, sixColors()]) {
+for (const model of [curry, hotdog, sushi, cat, mug, food, dishes, sixColors()]) {
   test(`${model.name} (${model.kind}) survives scans of the full link and the model data byte for byte`, () => {
     const raw = encodeModel(model);
     const prefix = { palette: "TQR1:", conv9: "TQR2:", conv4: "TQR3:" };

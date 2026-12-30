@@ -1,6 +1,6 @@
 import { demo } from "./view.js";
 import "./qr-format.js";
-import { curry, hotdog, sushi, food } from "./samples.js";
+import { curry, hotdog, sushi, cat, mug, food } from "./samples.js";
 import { predict, defaultMaybeThreshold, encodeForIPhone, encodeModel, decodeModel } from "./model.js";
 import { modelURL, modelFromText, renderQR } from "./qr.js";
 import { pixels, loadImage, startCamera, stopCamera, scanQR, createLiveScanner } from "./media.js";
@@ -14,11 +14,14 @@ const builtins = [
   { model: curry, id: "curry", credit: "mattn / tiny-curry" },
   { model: hotdog, id: "hotdog", photo: "hotdog", credit: "Based on Divam Gupta’s model" },
   { model: sushi, id: "sushi", photo: "sushi", credit: "Trained for TensorQR" },
+  { model: cat, id: "cat", photo: "cat", credit: "Trained for TensorQR" },
+  { model: mug, id: "mug", photo: "mug", credit: "Trained for TensorQR" },
   { model: food, id: "food", photo: "sample-03", credit: "Trained for TensorQR" }
 ];
 const photos = [
   ["sample-03", "Curry rice"], ["hotdog", "Hot dog"], ["sushi", "Sushi"], ["sample-07", "Beef bowl"],
-  ["sample-13", "Cappuccino"], ["sample-10", "Ramen"], ["sample-04", "Curry and rice"], ["sample-05c", "Curry with cabbage"]
+  ["sample-13", "Cappuccino"], ["sample-10", "Ramen"], ["cat", "Tabby cat"], ["mug", "Fish-pattern mug"],
+  ["sample-04", "Curry and rice"], ["sample-05c", "Curry with cabbage"], ["cat-ginger", "Ginger cat"], ["mug-red", "Red mug"]
 ];
 const storedKey = "TensorQR.saved.v1";
 const maybe = $("#maybe");

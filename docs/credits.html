@@ -90,6 +90,50 @@
           <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training#sushi">Training and evaluation steps</a></p>
         </details>
       </section>
+      <section class="sample" id="cat">
+        <div class="sample-head">
+          <h2><svg class="model-art" aria-hidden="true"><use href="assets/food.svg#cat"/></svg>Cat</h2>
+          <a class="inline-link try-demo" href="demo.html">Try in Demo <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
+        </div>
+        <div class="sample-grid">
+          <div class="sample-code">
+            <button><img src="examples/cat.png" alt="Cat model QR code"></button>
+            <a class="inline-link" download href="examples/cat.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Download QR</a>
+          </div>
+          <button class="sample-photo"><img src="assets/cat.jpg" alt="Tabby cat"></button>
+          <button class="sample-photo"><img src="assets/cat-ginger.jpg" alt="Ginger cat"></button>
+          <button class="sample-photo"><img src="assets/pizza.jpg" alt="Pizza Margherita"></button>
+        </div>
+        <details>
+          <summary>Model details &amp; credits</summary>
+          <p>Center one cat in the frame. A score above 0.62 gives “Cat”. Try the pizza photo for “not Cat”.</p>
+          <p>We trained this CNN on cats and dogs from <a href="https://www.robots.ox.ac.uk/~vgg/data/pets/">Oxford-IIIT Pet</a>, with additional negatives from <a href="https://www.cs.toronto.edu/~kriz/cifar.html">CIFAR-100</a> and <a href="https://www.kaggle.com/datasets/dansbecker/hot-dog-not-hot-dog">food photos</a>.</p>
+          <p>On a separate test set it identified 903 of 1,183 cats and rejected 825 of 1,183 other images (73.0% overall). It mistook 246 of 600 dogs for cats.</p>
+          <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training#cat">Training and evaluation steps</a></p>
+        </details>
+      </section>
+      <section class="sample" id="mug">
+        <div class="sample-head">
+          <h2><svg class="model-art" aria-hidden="true"><use href="assets/food.svg#mug"/></svg>Mug</h2>
+          <a class="inline-link try-demo" href="demo.html">Try in Demo <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
+        </div>
+        <div class="sample-grid">
+          <div class="sample-code">
+            <button><img src="examples/mug.png" alt="Mug model QR code"></button>
+            <a class="inline-link" download href="examples/mug.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Download QR</a>
+          </div>
+          <button class="sample-photo"><img src="assets/mug.jpg" alt="Fish-pattern mug"></button>
+          <button class="sample-photo"><img src="assets/mug-red.jpg" alt="Red mug"></button>
+          <button class="sample-photo"><img src="assets/cat.jpg" alt="Tabby cat"></button>
+        </div>
+        <details>
+          <summary>Model details &amp; credits</summary>
+          <p>Center the whole mug, including its handle, in the frame. A score above 0.32 gives “Mug”. Try the tabby photo for “not Mug”.</p>
+          <p>We trained this CNN on <a href="https://storage.googleapis.com/openimages/web/download_v7.html">Open Images</a> photos of mugs and 32 other types of objects, including bowls, kettles and bottles.</p>
+          <p>On a separate test set it identified 105 of 142 mugs and rejected 103 of 142 other objects (73.2% overall). We cropped the test photos around each object. A small mug in a busy scene may be harder to recognize.</p>
+          <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training#mug">Training and evaluation steps</a></p>
+        </details>
+      </section>
       <section class="sample" id="food">
         <div class="sample-head">
           <h2><svg class="model-art" aria-hidden="true"><use href="assets/food.svg#food"/></svg>Food &amp; drink</h2>
@@ -135,7 +179,7 @@
   </div>
   <section id="photo-credits">
     <div><h2>Photo credits</h2>
-      <p>All 14 sample photos are available under <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>. You can copy, edit and share them, including for commercial use.</p>
+      <p>All 18 sample photos are available under <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>. You can copy, edit and share them, including for commercial use.</p>
       <ul class="sources">
         <li><a href="https://commons.wikimedia.org/wiki/File:Beef_curry_rice_003.jpg">Curry on a striped plate</a> · Ocdp</li>
         <li><a href="https://commons.wikimedia.org/wiki/File:Pompoko_-_Beef_Curry_with_Rice_and_Tofu_Shouga_Yaki_Don.jpg">Curry with cabbage (crop)</a> · Andy Li</li>
@@ -151,6 +195,10 @@
         <li><a href="https://commons.wikimedia.org/wiki/File:EightStrawberries.jpg">Strawberries</a> · RitaE</li>
         <li><a href="https://commons.wikimedia.org/wiki/File:Tabby_cat-3337027.jpg">Tabby cat</a> · pasja1000</li>
         <li><a href="https://commons.wikimedia.org/wiki/File:Snowy_mountain_reflection_%28Unsplash%29.jpg">Snowy mountains</a> · Tobias Tullius</li>
+        <li><a href="https://commons.wikimedia.org/wiki/File:Ginger_and_white_cat.jpg">Ginger cat</a> · Karin Laurila</li>
+        <li><a href="https://commons.wikimedia.org/wiki/File:Black_Cat_0001.jpg">Black cat</a> · Asabae2752</li>
+        <li><a href="https://commons.wikimedia.org/wiki/File:Mug_of_English_Breakfast_Tea.jpg">Fish-pattern mug</a> · Lisaisanut</li>
+        <li><a href="https://commons.wikimedia.org/wiki/File:My_Red_magic_mug.JPG">Red mug</a> · Michibeckmichal</li>
       </ul>
       <p>The curry, beef bowl, coffee and ramen photos come from <a href="https://github.com/mattn/tiny-curry/tree/7cbb037abae69e248e684db034191193d70b2ab2/video/photos">tiny-curry’s video assets</a>.</p>
     </div>

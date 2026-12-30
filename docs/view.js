@@ -163,7 +163,7 @@ document.body.insertAdjacentHTML("beforeend", `
     <p><strong>Single target.</strong> Scores above the threshold count as a match. Turn on Maybe to flag scores between two thresholds.</p>
     <p><strong>Four classes.</strong> The label with the highest score wins. Try Food &amp; drink, then tap the score to compare all four labels.</p>
     <p><strong>Switch by QR.</strong> Hold a TensorQR code in the camera view. The model changes automatically. You can also use Open photo for pictures and QR images, or choose More (…) → Paste code.</p>
-    <p><strong>Demo.</strong> Try eight sample photos without using the camera. Your model stays selected when you switch between Demo and Camera.</p>
+    <p><strong>Demo.</strong> Try 12 sample photos without using the camera. Your model stays selected when you switch between Demo and Camera.</p>
     <p><strong>Create QR.</strong> Open More (…) → Create QR and choose Single target or Four classes. Enter your labels and trained weights or load an example. Save the QR code, copy its link or publish it to the gallery.</p>
     <details class="qr-format" hidden></details>
     <p class="hint">This browser can store up to 30 models. TensorQR never saves your photos.</p>

@@ -7,42 +7,55 @@ from pathlib import Path
 import numpy as np
 
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("target", nargs="?", choices=("hotdog", "sushi"), default="hotdog")
+names = {"hotdog": "Hot dog", "sushi": "Sushi", "cat": "Cat", "mug": "Mug"}
+parser.add_argument("target", nargs="?", choices=names, default="hotdog")
 target = parser.parse_args().target
-name = {"hotdog": "Hot dog", "sushi": "Sushi"}[target]
-mode = "val" if target == "sushi" else "full"
+name = names[target]
+mode = "full" if target == "hotdog" else "val"
 hd = np.fromfile("hd.bin", dtype=np.int32)
 n = hd[0]
 fold, label = hd[2 : n + 2], hd[n + 2 : 2 * n + 2].astype(bool)
 # Fold 1 is the validation set in val mode and the training set in full mode.
 calibrate = fold == 1
 assert (fold.max() == 2) == (mode == "val")
-runs = {
-    s: np.fromfile(f"r_{mode}_{s}.bin", dtype=np.float32) for s in (301, 511, 701, 911)
-}
+seeds = (301, 511, 701, 911)
+trials = [(Path("."), s) for s in seeds]
+if target == "cat":
+    trials.extend((Path("."), s) for s in (1103, 1411))
+if target in ("cat", "mug"):
+    trials.extend((Path("long"), s) for s in seeds)
+runs = {(folder, seed): np.fromfile(folder / f"r_{mode}_{seed}.bin", dtype=np.float32)
+        for folder, seed in trials}
+
+
+actual = label[calibrate]
+
+
+def quality(run, threshold):
+    correct = (run[451:][calibrate] > threshold) == actual
+    if target in ("cat", "mug"):
+        # Favor a useful result on both sides of the yes/no decision.
+        return min(correct[actual].mean(), correct[~actual].mean()), correct.sum()
+    return (correct.sum(),)
 
 
 def cutoff(run):
-    scores = run[451:][calibrate]
     return max(
         (i / 100 for i in range(-99, 100)),
-        key=lambda t: (np.sum((scores > t) == label[calibrate]), -abs(t - run[450])),
+        key=lambda t: (quality(run, t), -abs(t - run[450])),
     )
 
 
 def rank(run):
     threshold = cutoff(run) if mode == "val" else run[450]
-    prediction = run[451:][calibrate] > threshold
-    actual = label[calibrate]
-    correct = prediction == actual
-    # Break validation ties in favor of the better-performing weaker class.
-    if mode == "val":
+    if target == "sushi":
+        correct = (run[451:][calibrate] > threshold) == actual
         return correct.sum(), min(correct[actual].sum(), correct[~actual].sum())
-    return correct.sum()
+    return quality(run, threshold)
 
 
-seed = max(runs, key=lambda s: rank(runs[s]))
-data = runs[seed]
+folder, seed = max(runs, key=lambda key: rank(runs[key]))
+data = runs[folder, seed]
 weights, threshold, scores = data[:450], cutoff(data), data[451:]
 assert np.array_equal(weights, np.round(weights * 8) / 8)
 a, b = np.round((weights + 0.5) * 8).astype(int).reshape(-1, 2).T
@@ -57,7 +70,7 @@ model = {
 }
 np.save(target + ".npy", weights)
 Path(target + ".json").write_text(json.dumps(model, ensure_ascii=False, indent=2) + "\n")
-print("seed", seed, "threshold", threshold)
+print("run", folder, "seed", seed, "threshold", threshold)
 splits = ["test", "validation", "train"] if mode == "val" else ["test", "train"]
 for index, split in enumerate(splits):
     subset = fold == index

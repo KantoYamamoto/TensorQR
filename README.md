@@ -7,8 +7,8 @@ Point your camera at an object for a live prediction. Point it at a TensorQR cod
 ## Try a model
 
 - **Camera** stays off until you select **Start camera**, even when you open a model link. Allow access if prompted. Select **Stop camera** to end the session. The app prefers the rear camera and requires HTTPS or localhost for camera access.
-- **Demo** lets you try eight sample photos without camera access. Select the model name to switch models. Try **Sushi** with the sushi platter and curry rice photos. Select **Camera** to return to live predictions.
-- **[Samples & credits](https://kantoyamamoto.github.io/TensorQR/credits.html)** shows each model’s QR code alongside sample photos. Scan the code with TensorQR Camera on another device, then point it at a photo. Select any image to enlarge it and use the arrows to move between the code and the photos. On desktop, point the camera at the **Photo stream** to compare different models on the same sequence of 14 photos. The photos scroll slowly upward in two columns. Pause at any point, move by one row with the arrows or select a photo to enlarge it. The labels below the sample photos show predictions for the original files. Framing and lighting can change live results.
+- **Demo** lets you try 12 sample photos without camera access. Select the model name to switch models. Try **Sushi** with the sushi platter and curry rice photos. Select **Camera** to return to live predictions.
+- **[Samples & credits](https://kantoyamamoto.github.io/TensorQR/credits.html)** shows each model’s QR code alongside sample photos. Scan the code with TensorQR Camera on another device, then point it at a photo. Select any image to enlarge it and use the arrows to move between the code and the photos. On desktop, point the camera at the **Photo stream** to compare different models on the same sequence of 18 photos. The photos scroll slowly upward in two columns. Pause at any point, move by one row with the arrows or select a photo to enlarge it. The labels below the sample photos show predictions for the original files. Framing and lighting can change live results.
 - **Open photo** classifies a photo from your device or loads a model from a saved QR image. If you have a model link or code as text, choose **More (…) → Paste code**.
 
 The **32 × 32** preview beside the prediction shows the exact pixels the model receives. Tap the score for details. Scores don’t measure probability. After the app finishes downloading, you can classify images offline in the same browser. Browsing or publishing to the gallery requires a connection.
@@ -17,12 +17,19 @@ The **32 × 32** preview beside the prediction shows the exact pixels the model 
 
 <a href="docs/examples/food.png"><img src="docs/examples/food.png" width="270" alt="Food and drink four-class CNN QR code"></a>
 
-The three single-target models answer a yes/no question. Each one can optionally show Maybe.
+The five single-target models answer a yes/no question. Each one can optionally show Maybe.
 
 | Curry | Hot dog | Sushi |
 | --- | --- | --- |
 | [<img src="docs/examples/curry.png" width="270" alt="Curry QR code">](docs/examples/curry.png) | [<img src="docs/examples/hotdog.png" width="270" alt="Hot dog QR code">](docs/examples/hotdog.png) | [<img src="docs/examples/sushi.png" width="270" alt="Sushi QR code">](docs/examples/sushi.png) |
 | Uses the weights from [mattn/tiny-curry](https://github.com/mattn/tiny-curry). | Trained from scratch with the architecture of [Divam Gupta’s original](https://x.com/divamgupta/status/2137780964273316250). | Trained on sushi and 100 other food categories from [Food-101](https://data.vision.ee.ethz.ch/cvl/datasets_extra/food-101/). |
+
+| [Cat](https://kantoyamamoto.github.io/TensorQR/credits.html#cat) | [Mug](https://kantoyamamoto.github.io/TensorQR/credits.html#mug) |
+| --- | --- |
+| [<img src="docs/examples/cat.png" width="267" alt="Cat QR code">](docs/examples/cat.png) | [<img src="docs/examples/mug.png" width="267" alt="Mug QR code">](docs/examples/mug.png) |
+| 73.0% on 2,366 test images. Dogs are easily mistaken for cats. | 73.2% on 284 test crops. Center the whole mug in the frame. |
+
+See [Cat and Mug training and evaluation](training/README.md#cat-and-mug) for the datasets, splits and limitations.
 
 Load the [Hot dog QR with Maybe](docs/examples/hotdog-maybe.png), open **Demo** and select the cappuccino photo. Toggle **Maybe** beside **Prediction** to compare the two outcomes.
 
@@ -88,4 +95,4 @@ In another terminal, run `npm run test:browser` with Chrome installed. Tests use
 - If you change the deployment URL or repository, update `docs/gallery.js` and `tools/samples.mjs`.
 - To regenerate the sample QR images, run `npm run samples` while the local server is running. Bump the cache version in `docs/sw.js` when updating published files.
 - [Model, photo and library credits](docs/credits.html) include links to the licenses.
-- All 14 sample photos are available under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). See [Photo credits](https://kantoyamamoto.github.io/TensorQR/credits.html#photo-credits) for the photographers and original files.
+- All 18 sample photos are available under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). See [Photo credits](https://kantoyamamoto.github.io/TensorQR/credits.html#photo-credits) for the photographers and original files.

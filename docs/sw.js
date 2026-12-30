@@ -1,16 +1,18 @@
 // Only cache this project's static resources. Gallery data is never cached here.
 const prefix = "tensorqr-web:";
-const cacheName = prefix + "13";
+const cacheName = prefix + "14";
 const files = [
   "./", "index.html", "demo.html", "credits.html", "style.css", "creator.css", "manifest.webmanifest",
   "credits.css", "credits.js", "assets/hotdogs.jpg", "assets/nigiri.jpg",
+  "assets/cat-black.jpg", "assets/cat-ginger.jpg", "assets/mug.jpg", "assets/mug-red.jpg",
   "assets/pizza.jpg", "assets/strawberries.jpg", "assets/cat.jpg", "assets/mountains.jpg",
   "app.js", "view.js", "qr-worker.js", "creator.js", "media.js", "gallery.js", "qr.js", "qr-format.js", "model.js", "samples.js",
   "vendor/jsQR.js", "vendor/qrcode.js", "vendor/qrcode-LICENSE.txt", "vendor/jsQR-LICENSE.txt",
   "vendor/lucide-LICENSE.txt", "assets/logo.svg", "assets/icons.svg", "assets/food.svg",
   "assets/sample-03.jpg", "assets/sample-04.jpg", "assets/sample-05c.jpg", "assets/sample-07.jpg",
   "assets/sample-10.jpg", "assets/sample-13.jpg", "assets/hotdog.jpg", "assets/sushi.jpg", "assets/tiny-curry.txt",
-  "examples/curry.png", "examples/hotdog.png", "examples/hotdog-maybe.png", "examples/sushi.png", "examples/food.png"
+  "examples/curry.png", "examples/hotdog.png", "examples/hotdog-maybe.png", "examples/sushi.png",
+  "examples/cat.png", "examples/mug.png", "examples/food.png"
 ];
 const assets = new Set(files.map(path => new URL(path, self.registration.scope).href));
 

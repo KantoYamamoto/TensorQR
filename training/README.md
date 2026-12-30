@@ -74,6 +74,99 @@ Each training photo yields a center crop and 15 variations with random crops, ho
 
 Seed 511 and a threshold of 0.57 gave 161 correct predictions out of 200 on validation. On the separate test set, the exported model identified 193 of 250 sushi photos and rejected 195 of 250 other foods, for 388 correct predictions out of 500 (77.6%). These figures cover the selected food photos. Close-ups of individual pieces and different camera conditions can change the result.
 
+## Cat and Mug
+
+These are separate binary CNNs. Both use the same 450-weight network as Sushi. Only the packed model data is needed at inference time. The demo uses separate CC0 photos. Training and evaluation images stay outside the repository.
+
+### Cat
+
+The positive class comprises domestic cats from [The Oxford-IIIT Pet Dataset](https://www.robots.ox.ac.uk/~vgg/data/pets/) by Parkhi, Vedaldi, Zisserman and Jawahar. Negatives include dogs from the same dataset, 95 categories from [CIFAR-100](https://www.cs.toronto.edu/~kriz/cifar.html) by Krizhevsky, Nair and Hinton (excluding large carnivores), and food photos from [Hot Dog – Not Hot Dog](https://www.kaggle.com/datasets/dansbecker/hot-dog-not-hot-dog). We reserved validation photos from the training splits. The test photos come from the respective test splits. To reduce overlap between splits, we discarded training and validation views whose 8 × 8 RGB thumbnail or reflection was within a root mean square error of 10 of a held-out thumbnail.
+
+| Split | Cats | Dogs | Other CIFAR-100 objects | Food |
+| --- | ---: | ---: | ---: | ---: |
+| Training | 994 | 1,599 | 1,425 | 477 |
+| Validation | 185 | 93 | 76 | 19 |
+| Test | 1,183 | 600 | 475 | 108 |
+
+The longer schedule with seed 701 and threshold 0.62 gave 270/373 correct on validation. On the test set, Cat identified 903/1,183 cats and rejected 825/1,183 other images (1,728/2,366 overall, 73.0%). Dogs were a frequent source of false positives. It classified 246/600 dogs as cats.
+
+### Mug
+
+The labels and boxes come from [Google Open Images](https://storage.googleapis.com/openimages/web/download_v7.html). We used the Mug label (`/m/02jvh9`) for positives and sampled negatives from 32 other classes including bottles, bowls, kettles, teapots, food and animals. We excluded images with any Mug box from the negative pool. Coffee cup can overlap with Mug, so we did not use it as a negative category.
+
+[mug.py](mug.py) selects one object per image and crops a square centered on its annotation, with room for context. The side is 1.45 times the longer box edge, capped at the shorter image dimension. Both classes use this procedure. The validation set combines 39 examples per class from the official validation split and 101 per class reserved from the training split. The test uses only the official test split.
+
+| Split | Mugs | Other objects |
+| --- | ---: | ---: |
+| Training | 1,406 | 1,600 |
+| Validation | 140 | 140 |
+| Test | 142 | 142 |
+
+The longer schedule with seed 511 and threshold 0.32 gave 216/280 correct on validation. On the test set, Mug identified 105/142 mugs and rejected 103/142 other objects (208/284 overall, 73.2%). These results apply to object-centered crops. A mug occupying only a small part of a scene may be missed.
+
+### Reproduce Cat and Mug
+
+Use the Python environment described under Hot dog. The two models can be trained independently. Run the following commands from the `training` directory. The source downloads, image files and intermediate data are kept in `work`. The Mug preparation step downloads about 2.3 GB of annotations and 900 MB of photos. You can resume interrupted downloads by repeating the fetch step.
+
+```sh
+set -e
+. .venv/bin/activate
+mkdir -p work/cat work/mug
+curl -fL https://raw.githubusercontent.com/mattn/tiny-curry/7cbb037abae69e248e684db034191193d70b2ab2/train/train.c -o work/train.c
+echo '7892717ff1f112372c3d20b5e58243d0df80b9707a863b387ce0487aa4aa4b42  work/train.c' | shasum -a 256 -c -
+
+(
+  cd work/cat
+  for file in images annotations; do
+    curl -fL "https://www.robots.ox.ac.uk/~vgg/data/pets/data/$file.tar.gz" -o "$file.tar.gz"
+  done
+  curl -fL https://www.cs.toronto.edu/~kriz/cifar-100-binary.tar.gz -o cifar-100-binary.tar.gz
+  curl -fL https://www.kaggle.com/api/v1/datasets/download/dansbecker/hot-dog-not-hot-dog -o foods.zip
+  python ../../cat.py
+)
+
+(
+  cd work/mug
+  python -m pip install requests
+  host=https://storage.googleapis.com/openimages
+  curl -fL "$host/v7/oidv7-class-descriptions-boxable.csv" -o boxable.csv
+  curl -fL "$host/v6/oidv6-train-annotations-bbox.csv" -o train.csv
+  for split in validation test; do
+    curl -fL "$host/v5/$split-annotations-bbox.csv" -o "$split.csv"
+  done
+  python ../../mug.py select
+  python ../../mug.py fetch
+  python ../../mug.py prepare
+)
+```
+
+For each model, run both schedules with the same prepared inputs. Increase the trainer’s index capacity to hold the larger class. To balance misses and false alarms, the export script maximizes the lower of the positive and negative recall rates on the validation split. It breaks ties by overall validation accuracy. Thresholds are searched in steps of 0.01. The longer schedule uses 18,000 updates with a lower learning rate and a later switch to quantized weights.
+
+```sh
+for target in cat mug; do (
+  cd "work/$target"
+  capacity=2000
+  if [ "$target" = cat ]; then
+    capacity=6000
+  fi
+  sed 's/ix\[2\]\[1000\]/ix[2]['"$capacity"']/' ../train.c > train-local.c
+  clang -O3 -march=native -ffast-math train-local.c -lm -o train-local
+  for seed in 301 511 701 911; do ./train-local val 10000 "$seed" .02 .3; done
+  if [ "$target" = cat ]; then
+    for seed in 1103 1411; do ./train-local val 10000 "$seed" .02 .3; done
+  fi
+  mkdir -p long
+  (
+    cd long
+    ln -sf ../hd.bin ../clean.bin ../aug.bin .
+    for seed in 301 511 701 911; do ../train-local val 18000 "$seed" .013 .55; done
+  )
+  python ../../export.py "$target"
+); done
+```
+
+The resulting `cat.json` and `mug.json` contain the model settings and printable weights. Their corresponding `.npy` files contain the 450 quantized weights before packing.
+
 ## Food & drink
 
 The four-class CNN shares the first 432 weights across all labels. Four final filters add 18 weights each. [food.c](food.c) adapts the [tiny-curry trainer](https://github.com/mattn/tiny-curry/blob/7cbb037abae69e248e684db034191193d70b2ab2/train/train.c) under its [MIT license](tiny-curry.LICENSE.txt). It trains all five layers with class-balanced batches, quantization-aware training and cross-entropy. TensorQR packs the 504 weights into 252 bytes and uses the highest of four scores. The web QR contains the complete model.

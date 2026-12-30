@@ -62,11 +62,11 @@ function setupPhotoStream() {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   // Keep the order fixed so each model can be tested on exactly the same sequence.
   const photos = [
-    ["sample-03", "Curry rice"], ["hotdog", "Hot dog"], ["sushi", "Sushi platter"],
-    ["sample-07", "Beef bowl"], ["pizza", "Pizza"], ["sample-13", "Coffee"],
+    ["sample-03", "Curry rice"], ["hotdog", "Hot dog"], ["sushi", "Sushi platter"], ["mug", "Fish-pattern mug"],
+    ["sample-07", "Beef bowl"], ["pizza", "Pizza"], ["sample-13", "Coffee"], ["cat-ginger", "Ginger cat"],
     ["cat", "Tabby cat"], ["sample-10", "Ramen"], ["nigiri", "Tuna nigiri"],
-    ["strawberries", "Strawberries"], ["sample-05c", "Curry with cabbage"],
-    ["hotdogs", "Three hot dogs"], ["mountains", "Mountains"], ["sample-04", "Beef curry"]
+    ["strawberries", "Strawberries"], ["mug-red", "Red mug"], ["sample-05c", "Curry with cabbage"],
+    ["hotdogs", "Three hot dogs"], ["cat-black", "Black cat"], ["mountains", "Mountains"], ["sample-04", "Beef curry"]
   ];
   const rowTime = 12000;
   const duration = rowTime * photos.length / 2;

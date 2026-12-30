@@ -1,7 +1,7 @@
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { curry, hotdog, sushi, food } from "../docs/samples.js";
+import { curry, hotdog, sushi, cat, mug, food } from "../docs/samples.js";
 import { dishes } from "./legacy-dishes.mjs";
 import { modelURL } from "../docs/qr.js";
 import { createTarget, encodeModel, encodeForIPhone, decodeModel } from "../docs/model.js";
@@ -10,6 +10,8 @@ import { submissionURL } from "../docs/gallery.js";
 const base = process.env.LOCAL_URL || "http://127.0.0.1:8080/";
 const demo = new URL("demo.html", base).href;
 const demoURL = model => demo + "#" + encodeModel(model);
+const samples = { curry, hotdog, sushi, cat, mug, food };
+const photoCounts = { demo: 12, stream: 18 };
 const browser = process.env.BROWSER === "webkit" ? await webkit.launch() : await chromium.launch({channel: "chrome"});
 try {
   const page = await browser.newPage({viewport:{width:390,height:844}, locale:"ja-JP"});
@@ -28,6 +30,11 @@ try {
   const result = label => page.waitForFunction(expected => document.querySelector("#label").textContent === expected, label);
   const close = () => page.locator("dialog[open] .close").click();
   const click = selector => page.locator(selector).click();
+  const selectModel = async model => {
+    await click("#model-open");
+    await page.locator("#options").getByText(model.name, {exact:true}).click();
+    await page.waitForURL(demoURL(model));
+  };
   const chooseMore = async selector => {
     await click("#more-open");
     await click(selector);
@@ -47,7 +54,7 @@ try {
   assert.equal(await page.locator('footer a[href^="https://x.com/"]').count(), 2);
   assert.equal(await page.locator("#creator input[type=file], #creator [role=tab]").count(), 0);
   assert.equal(await page.locator("#creator [name=weights]").count(), 1);
-  assert.equal(await page.locator("#photos button").count(), 8);
+  assert.equal(await page.locator("#photos button").count(), photoCounts.demo);
   assert.ok(await page.isVisible("#demo-link"));
   assert.equal(await page.locator("#toggle-pixels, #qr-file, #scan-start").count(), 0);
   assert.ok(await page.isHidden("#create-open"));
@@ -87,8 +94,7 @@ try {
   assert.notEqual(await thumbnail.evaluate(c => c.toDataURL()), curryPixels);
   const negative = await color("#label");
   assert.notEqual(positive, negative);
-  await click("#model-open");
-  await page.locator("#options .model-row").nth(1).click();
+  await selectModel(hotdog);
   await click("#photos [data-id='sample-13']");
   await page.waitForFunction(() => document.querySelector("#source img").alt === "Cappuccino");
   await result("not Hot dog");
@@ -156,17 +162,16 @@ try {
   assert.equal(page.url(), demoURL(hotdog));
   await openQR({name:"maybe.png", mimeType:"image/png", buffer:readFileSync(withMaybePath)}, shared);
   await result("maybe Hot dog");
-  assert.deepEqual(await page.locator("#options .model-row strong").allTextContents(), ["Curry", "Hot dog", "Sushi", "Food & drink"]);
+  const options = await page.locator("#options .model-row strong").allTextContents();
+  assert.deepEqual(options, Object.values(samples).map(model => model.name));
   assert.ok(await page.isHidden("#sharing"));
   assert.ok(await page.isChecked("#maybe"));
   await openQR("docs/examples/hotdog.png", hotdog);
   await result("not Hot dog");
   assert.equal(await page.isChecked("#maybe"), false);
   await click("#photos [data-id='sushi']");
-  await click("#model-open");
-  await page.locator("#options .model-row").nth(2).click();
+  await selectModel(sushi);
   await result("Sushi");
-  assert.equal(page.url(), demoURL(sushi));
   await chooseMore("#read-open");
   await page.fill("#code-input", "https://example.org/ignore");
   await click("#paste-load");
@@ -209,8 +214,7 @@ try {
   await click("#download");
   const foodPath = await (await foodDownload).path();
   await close();
-  await click("#model-open");
-  await click("#options .model-row:first-child");
+  await selectModel(curry);
   await openQR({name:"food.png", mimeType:"image/png", buffer:readFileSync(foodPath)}, food);
   assert.ok(await page.isHidden("#maybe"));
   assert.equal(await page.innerText("#prediction-title"), "Best of 4");
@@ -273,8 +277,7 @@ try {
   await click('[data-mode="raw"]');
   assert.ok((await page.textContent("#qr-note")).includes(String(encodeForIPhone(custom).length)));
   await close();
-  await click("#model-open");
-  await click("#options .model-row:last-child");
+  await selectModel(food);
   await openQR({name:"saved.png", mimeType:"image/png", buffer:readFileSync(qrFile)}, custom);
   // Both formats work directly in the single weights form.
   await chooseMore("#create-open");
@@ -307,9 +310,7 @@ try {
   assert.ok(await page.isHidden("#sharing"));
 
   // Select a gallery entry while another model is active.
-  await click("#model-open");
-  await click("#options .model-row:last-child");
-  assert.equal(page.url(), demoURL(food));
+  await selectModel(food);
   const mock = new URL(submissionURL(legacy)).searchParams;
   await page.evaluate(issue => {
     const realFetch = window.fetch.bind(window);
@@ -336,22 +337,29 @@ try {
   assert.equal(await page.locator(".saved-item").count(),2);
   await click(".saved-item:first-child .model-row");
 
-  // Demo reloads the Sushi model's sample photo, even offline.
-  await openQR("docs/examples/sushi.png", sushi);
-  await page.reload();
-  await result("Sushi");
-  assert.equal(await page.getAttribute("#photos [aria-pressed=true]", "data-id"), "sushi");
-  assert.equal(await page.innerText("#prediction-title"), "Prediction");
-  assert.equal(await page.isChecked("#maybe"), false);
-  assert.equal(await page.getAttribute("#attribution", "href"), "credits.html#sushi");
+  // Reopening a sample QR offline selects its own positive example.
+  for (const id of ["sushi", "cat", "mug"]) {
+    const model = samples[id];
+    await openQR("docs/examples/" + id + ".png", model);
+    await page.reload();
+    await result(model.name);
+    assert.equal(await page.getAttribute("#photos [aria-pressed=true]", "data-id"), id);
+    assert.equal(await page.innerText("#prediction-title"), "Prediction");
+    assert.ok(await page.isVisible("#maybe"));
+    assert.equal(await page.isChecked("#maybe"), false);
+    assert.equal(await page.getAttribute("#attribution", "href"), "credits.html#" + id);
+  }
   await click("#photos [data-id='sample-03']");
+  await page.waitForSelector("#photos [data-id='sample-03'][aria-pressed=true]");
+  await selectModel(sushi);
   await result("not Sushi");
   await openQR("docs/examples/food.png", food);
   assert.equal(await page.getAttribute("#attribution", "href"), "credits.html#food");
 
   await page.goto(new URL("credits.html", base).href);
   assert.equal(await page.getAttribute("html", "lang"), "en");
-  assert.equal(await page.locator(".credits a[download]").count(), 5);
+  // Each sample includes a QR, and Hot dog also offers a version with Maybe.
+  assert.equal(await page.locator(".credits a[download]").count(), Object.keys(samples).length + 1);
   assert.equal(await page.locator("#dishes").count(), 0);
   const stream = page.locator("#photo-stream");
   assert.ok(await stream.isHidden());
@@ -365,9 +373,10 @@ try {
     await img.decode();
     return img.src;
   })));
-  assert.equal(new Set(photos.slice(0, 14)).size, 14);
-  assert.deepEqual(photos.slice(14), photos.slice(0, 14));
-  assert.equal(await page.locator("#photo-credits .sources a").count(), 14);
+  const firstLoop = photos.slice(0, photoCounts.stream);
+  assert.equal(new Set(firstLoop).size, photoCounts.stream);
+  assert.deepEqual(photos.slice(photoCounts.stream), firstLoop);
+  assert.equal(await page.locator("#photo-credits .sources a").count(), photoCounts.stream);
   await page.locator("#stream-frame").evaluate(el => Promise.all(el.getAnimations().map(async animation => {
     await animation.ready;
   })));
@@ -385,7 +394,7 @@ try {
     await image.waitFor();
     assert.equal(await image.evaluate(async img => { await img.decode(); return img.src; }), src);
   };
-  for (const [id, model] of Object.entries({curry, hotdog, sushi, food})) {
+  for (const [id, model] of Object.entries(samples)) {
     const section = page.locator("section#" + id);
     assert.equal(await section.locator(".try-demo").evaluate(a => a.href), demoURL(model));
     const images = section.locator(".sample-grid img");

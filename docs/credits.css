@@ -26,7 +26,7 @@
 
 /* Include four white modules on each side. Keep every module a whole number of pixels. */
 img[src$="/curry.png"] { --qr-unit: 85px; }
-img[src$="/hotdog.png"], img[src$="/sushi.png"] { --qr-unit: 89px; }
+img[src$="/hotdog.png"], img[src$="/sushi.png"], img[src$="/cat.png"], img[src$="/mug.png"] { --qr-unit: 89px; }
 img[src$="/food.png"] { --qr-unit: 93px; }
 .sample-code img, #viewer .code {
   image-rendering: pixelated;

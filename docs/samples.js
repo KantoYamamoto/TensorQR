@@ -32,6 +32,28 @@ export const sushi = {
   "weights": "PVXQMH0?YpgbYN[!nPXPdgQPK]Rl>Y\\*WHIhIW@;YZ*;ciMQMQPHY$QC([kKP-TO:L$.W\\+co((;Ic(a>mK%NL-UVY&?B?FpPl(YQP)a90< PL1CPbL$pmWcMc]511o&dQS:EdSljJZ_GOEOR$ ^'e3(PHL'5j$d2(m]m4D#ML'^gJ?$LG^o06-9A6&1 V1'LZ#]0oLdnU;gTLHn,?E1Ao(p-m]`eTNQ9"
 };
 
+export const cat = {
+  "kind": "conv9",
+  "name": "Cat",
+  "labels": [
+    "not Cat",
+    "Cat"
+  ],
+  "threshold": 0.62,
+  "weights": "O-Q&PAQVGQ34LQYiG? YPQ\\\\PHVYpLkQ*b&H$OY?_Y?FT>QIk'HYRLb'K+lIYTIb:\\8;'4JM5ficn\\mkNHUOYNF'ofYM'PcQ'ZRDa7BjpH+US\\[Z[Ql^SQWE==O@IdPKec\\RcYFPOPoopQXG60S=!(PJV##C-%f&2a$RR5PP: >*KZ5N&K4!J6;0-KRA-T =N)!l109$ZYMPH3@OH)-lgX1)NPGFCVMMM"
+};
+
+export const mug = {
+  "kind": "conv9",
+  "name": "Mug",
+  "labels": [
+    "not Mug",
+    "Mug"
+  ],
+  "threshold": 0.32,
+  "weights": "l9b\\Hb+Ik=)se+/+1)$;ls*b]Vg-CT?PW6FYLYmNY$I5ceTGN6%CG<e6SebLFD^>Us),H'Jh-#pH0]-#XM^W5SUoLY^CRkU()2SPJm&js9ohml(p,ONg]QcfPBo!84DTRYLGbBQ1+91=B0T[0L1QTps((n\\@!QNILon(WLLa3:n64YRYPY8S#J_n_o(9]1WL<4hpm\\DYNpsT>J'M2;<H=D(;*@]XgG<KM"
+};
+
 export const food = {
   "kind": "conv4",
   "labels": [
