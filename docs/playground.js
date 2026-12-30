@@ -35,7 +35,10 @@ viewer.addEventListener("keydown", event => {
 const codes = document.querySelectorAll(".sample-code img");
 codes.forEach((code, position) => {
   const section = code.closest(".sample");
-  section.querySelector(".try-demo").hash = encodeModel(models[section.id]);
+  const model = models[section.id];
+  const link = section.querySelector(".try-model");
+  link.hash = encodeModel(model);
+  link.setAttribute("aria-label", "Try model: " + model.name);
   section.querySelector(".sample-code").onclick = () => openViewer(codes, position);
 });
 

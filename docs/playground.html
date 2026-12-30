@@ -14,25 +14,25 @@
 <header class="masthead"><div class="wrap topbar">
   <a href="./" class="brand"><img width="38" height="38" src="assets/logo.svg" alt="">TensorQR</a>
   <nav aria-label="Try TensorQR">
-    <a class="btn" href="demo.html">Demo</a>
-    <a class="btn secondary" href="./">Camera</a>
+    <a class="btn secondary" href="./"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Camera"/></svg>Camera</a>
   </nav>
 </div></header>
 <main class="wrap playground">
   <div class="sample-board">
     <div class="sample-list">
-      <h1>TensorQR Playground</h1>
+      <h1>Playground</h1>
+      <p>Select <strong>Try model</strong> to use sample photos.</p>
       <div class="open-app">
         <a href="./"><img src="examples/tensorqr.png" width="111" height="111" alt="Open TensorQR"></a>
-        <p>Scan this code to open <a href="./">TensorQR</a> on your phone. Tap <strong>Start camera</strong>, then scan a model below.</p>
+        <p>Scan to open <a href="./">TensorQR</a> on your phone. Tap <strong>Start camera</strong>, then scan a model below.</p>
       </div>
-      <p class="hint"><span class="stream-hint">Aim at a photo to test the model. Scroll the photos to pause. </span>On this device, select <strong>Try in Demo</strong>.</p>
+      <p class="hint stream-hint">Aim at a photo to test the model. Scroll to pause.</p>
       <section class="sample" id="curry">
         <h2><span class="model-art" aria-hidden="true">🍛</span>Curry</h2>
         <button class="sample-code" aria-haspopup="dialog"><img src="examples/curry.png" alt="Curry model QR code"></button>
         <div class="sample-actions">
+          <a class="btn primary try-model" href="demo.html">Try model <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
           <a class="inline-link" download href="examples/curry.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Download QR</a>
-          <a class="inline-link try-demo" href="demo.html">Try in Demo <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
         </div>
         <details>
           <summary>Model details &amp; credits</summary>
@@ -45,15 +45,15 @@
         <h2><span class="model-art" aria-hidden="true">🌭</span>Hot dog</h2>
         <button class="sample-code" aria-haspopup="dialog"><img src="examples/hotdog.png" alt="Hot dog model QR code"></button>
         <div class="sample-actions">
+          <a class="btn primary try-model" href="demo.html">Try model <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
           <a class="inline-link" download href="examples/hotdog.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Download QR</a>
-          <a class="inline-link try-demo" href="demo.html">Try in Demo <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
         </div>
         <details>
           <summary>Model details &amp; credits</summary>
           <p>This model uses the architecture of <a href="https://x.com/divamgupta/status/2137780964273316250">Divam Gupta’s 398-byte original</a>. We trained the weights from scratch for TensorQR.</p>
           <p>We used the <a href="https://github.com/mattn/tiny-curry/tree/main/train">tiny-curry trainer</a> with 2,000 training images from <a href="https://d2l.ai/chapter_computer-vision/fine-tuning.html#hot-dog-recognition">Dive into Deep Learning</a> and 249 photos of other foods from <a href="https://www.kaggle.com/datasets/dansbecker/hot-dog-not-hot-dog">Dan Becker’s dataset</a>.</p>
           <p>At a threshold of −0.01, the model classified 680 of 800 test images correctly in Python. The test used a 480 × 480 center crop before resizing. Camera conditions and browser resizing can affect results. For example, the model can mistake curry and rice for a hot dog.</p>
-          <p><a href="examples/hotdog-maybe.png" download>Download QR with Maybe</a> to try a lower threshold of −0.11. Load the code, then select the cappuccino photo in Demo to see “maybe Hot dog”.</p>
+          <p><a href="examples/hotdog-maybe.png" download>Download QR with Maybe</a> to try a lower threshold of −0.11. Load the code, then choose the cappuccino from Sample photos to see “maybe Hot dog”.</p>
           <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training">Training and evaluation steps</a></p>
         </details>
       </section>
@@ -61,8 +61,8 @@
         <h2><span class="model-art" aria-hidden="true">🍣</span>Sushi</h2>
         <button class="sample-code" aria-haspopup="dialog"><img src="examples/sushi.png" alt="Sushi model QR code"></button>
         <div class="sample-actions">
+          <a class="btn primary try-model" href="demo.html">Try model <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
           <a class="inline-link" download href="examples/sushi.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Download QR</a>
-          <a class="inline-link try-demo" href="demo.html">Try in Demo <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
         </div>
         <details>
           <summary>Model details &amp; credits</summary>
@@ -76,8 +76,8 @@
         <h2><span class="model-art" aria-hidden="true">🐱</span>Cat</h2>
         <button class="sample-code" aria-haspopup="dialog"><img src="examples/cat.png" alt="Cat model QR code"></button>
         <div class="sample-actions">
+          <a class="btn primary try-model" href="demo.html">Try model <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
           <a class="inline-link" download href="examples/cat.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Download QR</a>
-          <a class="inline-link try-demo" href="demo.html">Try in Demo <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
         </div>
         <details>
           <summary>Model details &amp; credits</summary>
@@ -91,8 +91,8 @@
         <h2><span class="model-art" aria-hidden="true">☕</span>Mug</h2>
         <button class="sample-code" aria-haspopup="dialog"><img src="examples/mug.png" alt="Mug model QR code"></button>
         <div class="sample-actions">
+          <a class="btn primary try-model" href="demo.html">Try model <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
           <a class="inline-link" download href="examples/mug.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Download QR</a>
-          <a class="inline-link try-demo" href="demo.html">Try in Demo <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
         </div>
         <details>
           <summary>Model details &amp; credits</summary>
@@ -106,8 +106,8 @@
         <h2><span class="model-art" aria-hidden="true">🍽️</span>Food &amp; drink</h2>
         <button class="sample-code" aria-haspopup="dialog"><img src="examples/food.png" alt="Food &amp; drink model QR code"></button>
         <div class="sample-actions">
+          <a class="btn primary try-model" href="demo.html">Try model <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
           <a class="inline-link" download href="examples/food.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Download QR</a>
-          <a class="inline-link try-demo" href="demo.html">Try in Demo <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
         </div>
         <details>
           <summary>Model details &amp; credits</summary>

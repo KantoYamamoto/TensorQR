@@ -66,6 +66,15 @@ try {
 
   await page.goto(base);
   await assertCameraNotRequested();
+  assert.equal(await page.innerText("header #playground-link"), "Playground");
+  assert.equal(await page.innerText(".controls #pick"), "Open photo");
+  assert.equal(await page.innerText(".controls #input-link"), "Sample photos");
+  await click("header #playground-link");
+  await page.waitForURL(new URL("playground.html", base).href);
+  assert.equal(await page.evaluate(() => window.cameraRequests), 0);
+  await page.locator("header nav").getByRole("link", {name:"Camera", exact:true}).click();
+  await page.waitForURL(base);
+  await assertCameraNotRequested();
   await page.setInputFiles("#photo-file", "docs/assets/sample-07.jpg");
   await result("not Curry");
   assert.equal(await page.evaluate(() => window.cameraRequests), 0);
@@ -76,7 +85,6 @@ try {
   assert.ok(await page.isVisible(".prediction #pixels"));
   assert.ok(await page.isVisible("#source video"));
   assert.equal(await page.innerText("#live"), "Stop camera");
-  assert.equal(await page.innerText("#demo-link"), "Demo");
   const first = await thumbnail();
   await pointAt("assets/sample-07.jpg");
   await result("not Curry");
@@ -123,11 +131,11 @@ try {
 
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await page.context().setOffline(true);
-  await click("#demo-link");
-  assert.equal(page.url(), new URL("demo.html" + new URL(modelURL(sushi, base)).hash, base).href);
+  await click(".controls #input-link");
+  await page.waitForURL(new URL("demo.html" + new URL(modelURL(sushi, base)).hash, base).href);
   await result("Sushi");
   assert.equal(await page.evaluate(() => window.cameraRequests), 0);
-  await click("#demo-link");
+  await click(".controls #input-link");
   await page.waitForURL(modelURL(sushi, base));
   await assertCameraNotRequested();
   assert.equal(await page.innerText("#model-open .current-name"), "Sushi");

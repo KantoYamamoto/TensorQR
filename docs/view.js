@@ -1,16 +1,29 @@
 // Both entry pages share the same model picker, prediction and QR dialogs.
 // Only static markup goes here. Model names, labels and scores use textContent.
-export const demo = document.body.dataset.page === "demo";
+export const isSamplesPage = document.body.dataset.page === "samples";
+
+const inputOptions = `
+  <div class="input-options">
+    <button class="inline-link" id="pick"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Image"/></svg>Open photo</button>
+    <span aria-hidden="true">·</span>
+    <a class="inline-link" id="input-link" href="${isSamplesPage ? './' : 'demo.html'}">
+      <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#${isSamplesPage ? 'Camera' : 'LayoutGrid'}"/></svg>${isSamplesPage ? 'Camera' : 'Sample photos'}
+    </a>
+  </div>`;
 
 const camera = `
   <div class="camera-controls">
     <p class="scan-hint"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ScanQrCode"/></svg>Scan a TensorQR code to switch models</p>
     <button class="btn primary" id="live" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Camera"/></svg><span>Start camera</span></button>
+    ${inputOptions}
   </div>`;
 
 const samples = `
   <section class="examples" aria-labelledby="sample-title">
-    <h2 id="sample-title" class="eyebrow">Sample photos</h2>
+    <div class="sample-tools">
+      <h2 id="sample-title" class="eyebrow">Sample photos</h2>
+      ${inputOptions}
+    </div>
     <div id="photos"></div>
   </section>`;
 
@@ -19,7 +32,7 @@ document.body.insertAdjacentHTML("beforeend", `
   <div class="wrap topbar">
     <a href="./" class="brand"><img width="34" height="34" src="assets/logo.svg" alt="">TensorQR</a>
     <nav aria-label="Tools">
-      <a id="demo-link" class="btn secondary" href="${demo ? './' : 'demo.html'}"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#${demo ? 'Camera' : 'LayoutGrid'}"/></svg>${demo ? 'Camera' : 'Demo'}</a>
+      <a id="playground-link" class="btn" href="playground.html">Playground<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowUpRight"/></svg></a>
       <button id="more-open" aria-label="More" aria-expanded="false" aria-controls="more" class="icon-btn">
         <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
       </button>
@@ -31,7 +44,7 @@ document.body.insertAdjacentHTML("beforeend", `
   </div>
 </header>
 <main class="wrap">
-  <h1 class="sr-only">${demo ? 'Demo' : 'Camera'} · Image classifier</h1>
+  <h1 class="sr-only">${isSamplesPage ? 'Sample photos' : 'Camera'} · Image classifier</h1>
   <p id="error" class="error" role="alert" hidden></p>
   <div class="workspace">
     <div class="model-bar">
@@ -71,8 +84,7 @@ document.body.insertAdjacentHTML("beforeend", `
       </div>
     </section>
     <div class="controls">
-      ${demo ? samples : camera}
-      <button class="inline-link" id="pick"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Image"/></svg>Open photo</button>
+      ${isSamplesPage ? samples : camera}
       <input type="file" accept="image/*" hidden id="photo-file">
     </div>
   </div>
@@ -81,7 +93,6 @@ document.body.insertAdjacentHTML("beforeend", `
   <span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Lock"/></svg>Photos stay on your device</span>
   <p class="inspiration">Inspired by <a href="https://x.com/mattn_jp/status/2138089947425091821" target="_blank" rel="noopener noreferrer">@mattn_jp</a> and <a href="https://x.com/divamgupta/status/2137780964273316250" target="_blank" rel="noopener noreferrer">@divamgupta</a> on X</p>
   <button id="help-open" aria-haspopup="dialog">How it works</button>
-  <a href="playground.html">TensorQR Playground</a>
 </footer>
 
 <dialog id="models" aria-labelledby="models-title">
@@ -163,11 +174,11 @@ document.body.insertAdjacentHTML("beforeend", `
     <p><strong>Single target.</strong> Scores above the threshold count as a match. Turn on Maybe to flag scores between two thresholds.</p>
     <p><strong>Four classes.</strong> The label with the highest score wins. Try Food &amp; drink, then tap the score to compare all four labels.</p>
     <p><strong>Switch by QR.</strong> Hold a TensorQR code in the camera view. The model changes automatically. You can also use Open photo for pictures and QR images, or choose More (…) → Paste code.</p>
-    <p><strong>Demo.</strong> Try 12 sample photos without using the camera. Your model stays selected when you switch between Demo and Camera.</p>
+    <p><strong>Sample photos.</strong> Try the selected model on 12 photos without camera access. Switching between Camera and Sample photos keeps your model and Maybe setting.</p>
+    <p><strong><a href="playground.html">Playground</a>.</strong> Scan a model QR code with your phone or select Try model to test it on this device.</p>
     <p><strong>Create QR.</strong> Open More (…) → Create QR and choose Single target or Four classes. Enter your labels and trained weights or load an example. Save the QR code, copy its link or publish it to the gallery.</p>
     <details class="qr-format" hidden></details>
     <p class="hint">This browser can store up to 30 models. TensorQR never saves your photos.</p>
-    <a class="inline-link" href="playground.html">TensorQR Playground<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ExternalLink"/></svg></a>
   </div>
 </dialog>
 <dialog id="saved" aria-labelledby="saved-title">

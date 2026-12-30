@@ -1,4 +1,4 @@
-import { demo } from "./view.js";
+import { isSamplesPage } from "./view.js";
 import "./qr-format.js";
 import { curry, hotdog, sushi, cat, mug, food } from "./samples.js";
 import { predict, defaultMaybeThreshold, encodeForIPhone, encodeModel, decodeModel } from "./model.js";
@@ -191,8 +191,8 @@ function drawOptions() {
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   all(".current-name").forEach(n => n.textContent = displayName(current));
-  $("title").textContent = current.name + (demo ? " · Demo" : "") + " | TensorQR";
-  $("#demo-link").href = (demo ? "./" : "demo.html") + "#" + encodeModel(current);
+  $("title").textContent = current.name + (isSamplesPage ? " · Sample photos" : "") + " | TensorQR";
+  $("#input-link").hash = encodeModel(current);
   $("#model-open .model-art").replaceChildren(source?.emoji ?? icon("Boxes"));
 }
 
@@ -307,7 +307,7 @@ function showStill(image, sample) {
   const rgb = pixels(image);
   $("#empty").hidden = true;
   source.replaceChildren(image);
-  badge(sample ? "Demo" : "Photo");
+  badge(sample ? "Sample" : "Photo");
   for (const b of all("#photos button")) b.setAttribute("aria-pressed", b.dataset.id === sample);
   classify(rgb);
 }
@@ -354,7 +354,7 @@ function busy() {
 }
 
 async function beginLive() {
-  if (live || demo || document.hidden) return;
+  if (live || isSamplesPage || document.hidden) return;
   photoRequest++;
   const job = live = { video: el("video") };
   $("#live").setAttribute("aria-pressed", "true");
@@ -455,7 +455,7 @@ $("#paste").onsubmit = event => {
 };
 
 loadHash();
-if (demo) {
+if (isSamplesPage) {
   for (const [id, alt] of photos) {
     const img = new Image();
     img.alt = alt;

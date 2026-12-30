@@ -8,11 +8,12 @@ import { createTarget, encodeModel, encodeForIPhone, decodeModel } from "../docs
 import { submissionURL } from "../docs/gallery.js";
 
 const base = process.env.LOCAL_URL || "http://127.0.0.1:8080/";
-const demo = new URL("demo.html", base).href;
-const demoURL = model => demo + "#" + encodeModel(model);
+// Keep existing links to sample photos working, including shared model hashes.
+const samplesPage = new URL("demo.html", base).href;
+const samplesURL = model => samplesPage + "#" + encodeModel(model);
 const samples = { curry, hotdog, sushi, cat, mug, food };
 const emoji = { curry: "🍛", hotdog: "🌭", sushi: "🍣", cat: "🐱", mug: "☕", food: "🍽️" };
-const photoCounts = { demo: 12, stream: 18 };
+const photoCounts = { samples: 12, stream: 18 };
 const browser = process.env.BROWSER === "webkit" ? await webkit.launch() : await chromium.launch({channel: "chrome"});
 try {
   const page = await browser.newPage({viewport:{width:390,height:844}, locale:"ja-JP"});
@@ -20,11 +21,11 @@ try {
   page.setDefaultTimeout(8000);
   page.on("pageerror", error => errors.push(error.message));
   // Record attempts across navigations, even if the app handles the rejection.
-  await page.exposeFunction("cameraRequested", () => errors.push("Demo requested camera access"));
+  await page.exposeFunction("cameraRequested", () => errors.push("Unexpected camera access while browsing samples"));
   await page.addInitScript(() => {
     const getUserMedia = async () => {
       await window.cameraRequested();
-      throw new Error("No camera in demo mode");
+      throw new Error("No camera for sample photos");
     };
     Object.defineProperty(navigator, "mediaDevices", {value:{getUserMedia}});
   });
@@ -34,7 +35,7 @@ try {
   const selectModel = async model => {
     await click("#model-open");
     await page.locator("#options").getByText(model.name, {exact:true}).click();
-    await page.waitForURL(demoURL(model));
+    await page.waitForURL(samplesURL(model));
   };
   const chooseMore = async selector => {
     await click("#more-open");
@@ -43,10 +44,10 @@ try {
   const openQR = async (file, model) => {
     const photo = await page.getAttribute("#source img", "src");
     await page.setInputFiles("#photo-file", file);
-    await page.waitForURL(demoURL(model));
+    await page.waitForURL(samplesURL(model));
     assert.equal(await page.getAttribute("#source img", "src"), photo);
   };
-  await page.goto(demo);
+  await page.goto(samplesPage);
   await result("Curry");
   const color = selector => page.locator(selector).evaluate(node => getComputedStyle(node).color);
   const positive = await color("#label");
@@ -55,8 +56,12 @@ try {
   assert.equal(await page.locator('footer a[href^="https://x.com/"]').count(), 2);
   assert.equal(await page.locator("#creator input[type=file], #creator [role=tab]").count(), 0);
   assert.equal(await page.locator("#creator [name=weights]").count(), 1);
-  assert.equal(await page.locator("#photos button").count(), photoCounts.demo);
-  assert.ok(await page.isVisible("#demo-link"));
+  assert.equal(await page.locator("#photos button").count(), photoCounts.samples);
+  assert.match(await page.title(), /Sample photos/);
+  assert.equal(await page.innerText("#image-type"), "Sample");
+  assert.equal(await page.innerText("header #playground-link"), "Playground");
+  assert.equal(await page.innerText(".controls #pick"), "Open photo");
+  assert.equal(await page.innerText(".controls #input-link"), "Camera");
   assert.equal(await page.locator("#toggle-pixels, #qr-file, #scan-start").count(), 0);
   assert.ok(await page.isHidden("#create-open"));
   assert.ok(await page.isHidden("#read-open"));
@@ -82,6 +87,7 @@ try {
   await close();
   for (const width of [320, 375, 381, 390, 414, 768, 900, 1366]) {
     await page.setViewportSize({ width, height: 844 });
+    assert.ok(await page.isVisible("#playground-link"));
     assert.ok(await page.isVisible("#more-open"));
     assert.ok(await page.isVisible(".prediction #pixels"));
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -106,8 +112,8 @@ try {
   assert.equal(new Set([positive, negative, uncertain]).size, 3);
   assert.equal(await page.innerText("#score"), originalScore);
   const hotdogMaybe = { ...hotdog, maybeThreshold: -0.11 };
-  assert.equal(page.url(), demoURL(hotdogMaybe));
-  assert.equal(await page.locator("#demo-link").evaluate(link => link.href), modelURL(hotdogMaybe, base));
+  assert.equal(page.url(), samplesURL(hotdogMaybe));
+  assert.equal(await page.locator("#input-link").evaluate(link => link.href), modelURL(hotdogMaybe, base));
   await click("#score-open");
   assert.match(await page.innerText("#score-result"), /^maybe Hot dog/);
   assert.match(await page.innerText("#how"), /above -0.11/);
@@ -160,7 +166,7 @@ try {
   const withMaybePath = await (await withMaybeDownload).path();
   await close();
   await result("not Hot dog");
-  assert.equal(page.url(), demoURL(hotdog));
+  assert.equal(page.url(), samplesURL(hotdog));
   await openQR({name:"maybe.png", mimeType:"image/png", buffer:readFileSync(withMaybePath)}, shared);
   await result("maybe Hot dog");
   const options = await page.locator("#options .model-row strong").allTextContents();
@@ -178,7 +184,7 @@ try {
   await page.fill("#code-input", "https://example.org/ignore");
   await click("#paste-load");
   await page.waitForSelector("#scan-error");
-  assert.equal(page.url(), demoURL(sushi));
+  assert.equal(page.url(), samplesURL(sushi));
   await close();
 
   // Four classes share one CNN and use the label order supplied in Create QR.
@@ -201,7 +207,7 @@ try {
   await click("#creator [type=submit]");
   await page.waitForSelector("#sharing");
   const foodLink = modelURL(food, base);
-  assert.equal(page.url(), demoURL(food));
+  assert.equal(page.url(), samplesURL(food));
   assert.ok(foodLink.includes("#TQR3:"));
   assert.equal(await page.innerText("#share-labels"), food.labels.join(" / "));
   assert.ok(await page.isHidden("#share-maybe"));
@@ -247,6 +253,7 @@ try {
   await page.setInputFiles("#photo-file","docs/assets/hotdog.jpg");
   await page.waitForSelector("#source img[src^='blob:']");
   await result("Hot dog");
+  assert.equal(await page.innerText("#image-type"), "Photo");
 
   await chooseMore("#create-open");
   assert.equal(await page.innerText("#creator-title"), "Create QR");
@@ -268,7 +275,7 @@ try {
   const custom = createTarget("カレー検証用",0.1,curry.weights,-0.25);
   assert.ok(await page.isChecked("#share-maybe"));
   assert.equal(await page.inputValue("#share-maybe-threshold"),"-0.25");
-  assert.equal(page.url(), demoURL(custom));
+  assert.equal(page.url(), samplesURL(custom));
   const download = page.waitForEvent("download");
   await click("#download");
   const qrFile = await (await download).path();
@@ -276,7 +283,7 @@ try {
   await click("#sharing .copy");
   const withoutMaybe = createTarget(custom.name, custom.threshold, custom.weights);
   assert.equal(await page.evaluate(() => window.copied), modelURL(withoutMaybe,base));
-  assert.equal(page.url(), demoURL(custom));
+  assert.equal(page.url(), samplesURL(custom));
   await click('[data-mode="raw"]');
   assert.ok((await page.textContent("#qr-note")).includes(String(encodeForIPhone(custom).length)));
   await close();
@@ -326,7 +333,7 @@ try {
   assert.equal(await page.locator("#publish-current").count(), 0);
   await click(".gallery-item .model-row");
   await result("カレー");
-  assert.equal(page.url(), demoURL(legacy));
+  assert.equal(page.url(), samplesURL(legacy));
   assert.equal(await page.locator("dialog[open]").count(), 0);
 
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
@@ -361,9 +368,11 @@ try {
   assert.equal(await page.textContent("#model-open .model-art"), emoji.food);
   assert.equal(await page.getAttribute("#attribution", "href"), "playground.html#food");
 
-  await page.goto(new URL("playground.html", base).href);
+  await click("header #playground-link");
+  await page.waitForURL(new URL("playground.html", base).href);
   assert.equal(await page.title(), "TensorQR Playground");
-  assert.equal(await page.innerText("h1"), "TensorQR Playground");
+  assert.equal(await page.innerText("h1"), "Playground");
+  assert.deepEqual(await page.locator("header nav a").allInnerTexts(), ["Camera"]);
   assert.equal(await page.getAttribute("html", "lang"), "en");
   await page.addScriptTag({url: new URL("vendor/jsQR.js", base).href});
   const home = await page.locator(".open-app img").evaluate(async img => {
@@ -453,7 +462,9 @@ try {
     const section = page.locator("section#" + id);
     assert.equal(await section.locator("h2 .model-art").textContent(), emoji[id]);
     const src = new URL("examples/" + id + ".png", base).href;
-    assert.equal(await section.locator(".try-demo").evaluate(a => a.href), demoURL(model));
+    const tryModel = section.locator(".try-model");
+    assert.equal((await tryModel.innerText()).trim(), "Try model");
+    assert.equal(await tryModel.evaluate(a => a.href), samplesURL(model));
     const downloads = await section.locator("a[download]").evaluateAll(links => links.map(a => a.href));
     assert.ok(downloads.includes(src));
     await section.locator(".sample-code").click();
@@ -471,12 +482,18 @@ try {
   await click("#format [data-format=four]");
   assert.deepEqual(JSON.parse(await page.textContent("#format .qr-format pre code")), fourExample);
 
+  // Trying a model from Playground should work offline without a camera.
+  await click("#cat .try-model");
+  await page.waitForURL(samplesURL(cat));
+  await result("Cat");
+  assert.equal(await page.getAttribute("#photos [aria-pressed=true]", "data-id"), "cat");
+
   await page.context().setOffline(false);
   await page.goto(new URL("credits.html?from=demo#food", base).href, {waitUntil:"commit"});
   await page.waitForURL(new URL("playground.html?from=demo#food", base).href);
-  assert.equal(await page.innerText("h1"), "TensorQR Playground");
+  assert.equal(await page.innerText("h1"), "Playground");
   assert.deepEqual(errors,[]);
-  console.log("PASS · camera-free demo, live thumbnail, photos and QR files, creation, sharing, gallery, offline sample viewer");
+  console.log("PASS · camera-free sample photos, live thumbnail, photos and QR files, creation, sharing, gallery, offline Playground");
 } finally {
   await browser.close();
 }

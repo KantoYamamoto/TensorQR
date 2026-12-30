@@ -1,4 +1,4 @@
-.playground { padding-block: 28px 64px; }
+.playground { padding-block: 16px 64px; }
 .sample-list { container-type: inline-size; }
 .playground h1 { font-size: clamp(26px, 9.6cqi, 42px); letter-spacing: -.045em; line-height: 1.2; }
 .playground p, .playground li { margin-top: 12px; line-height: 1.65; }
@@ -13,6 +13,7 @@
 /* Keep the stream photos at the same tested size as the QR codes. */
 .sample-board { --tile-size: 280px; --tile-gap: 20px; }
 .sample { width: min(100%, var(--tile-size)); margin-inline: auto; overflow-wrap: anywhere; }
+.sample:first-of-type { margin-top: 18px; padding-top: 18px; }
 .sample h2 { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .sample .model-art { width: 36px; height: 36px; font-size: 28px; }
 .sample-code, #stream-frame button { display: block; width: 100%; cursor: zoom-in; border-radius: 14px; }
@@ -21,7 +22,8 @@
 @media (hover:hover) {
   .sample-code:hover img, #stream-frame button:hover img { outline: 2px solid var(--accent); outline-offset: 2px; }
 }
-.sample-actions { display: flex; justify-content: space-between; flex-wrap: wrap; margin-top: 4px; }
+.sample-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin: 14px 0 6px; }
+.try-model { min-height: 42px; padding: 9px 15px; font-size: 14px; }
 .sample details { padding-top: 0; border: 0; font-size: 15px; }
 .sample summary { color: var(--muted); font-size: 14px; }
 
@@ -61,7 +63,7 @@ img[src$="/food.png"] { --qr-unit: 93px; }
     align-items: start; gap: 48px;
   }
   .sample-board:has(#photo-stream[hidden]) { display: block; }
-  .sample-board:has(#photo-stream:not([hidden])) .stream-hint { display: inline; }
+  .sample-board:has(#photo-stream:not([hidden])) .stream-hint { display: block; }
   #photo-stream { position: sticky; top: 12px; }
   .stream-head { display: flex; justify-content: center; align-items: center; gap: 4px; margin-bottom: 8px; }
   #stream-toggle { width: 76px; min-height: 40px; padding: 8px; }
