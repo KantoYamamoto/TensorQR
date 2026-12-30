@@ -186,7 +186,7 @@ function drawOptions() {
   const link = $("#attribution");
   const weightSize = current.kind === "palette" ? current.labels.length * 64 : current.weights.length;
   link.replaceChildren((source?.credit || "Model format") + "  ·  " + weightSize + " B", icon("ExternalLink"));
-  link.href = "credits.html#" + (source?.id || "format");
+  link.href = "playground.html#" + (source?.id || "format");
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   all(".current-name").forEach(n => n.textContent = displayName(current));

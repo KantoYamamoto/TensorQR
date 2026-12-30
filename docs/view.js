@@ -81,7 +81,7 @@ document.body.insertAdjacentHTML("beforeend", `
   <span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Lock"/></svg>Photos stay on your device</span>
   <p class="inspiration">Inspired by <a href="https://x.com/mattn_jp/status/2138089947425091821" target="_blank" rel="noopener noreferrer">@mattn_jp</a> and <a href="https://x.com/divamgupta/status/2137780964273316250" target="_blank" rel="noopener noreferrer">@divamgupta</a> on X</p>
   <button id="help-open" aria-haspopup="dialog">How it works</button>
-  <a href="credits.html">Model Playground</a>
+  <a href="playground.html">TensorQR Playground</a>
 </footer>
 
 <dialog id="models" aria-labelledby="models-title">
@@ -152,7 +152,7 @@ document.body.insertAdjacentHTML("beforeend", `
     <p id="how"></p>
     <p id="sample-note" class="hint"></p>
     <p>TensorQR crops the center of your photo to a square and reduces it to 32 × 32 pixels. Even an unrelated photo can match a label.</p>
-    <a id="attribution" class="inline-link" href="credits.html"></a>
+    <a id="attribution" class="inline-link" href="playground.html"></a>
   </div>
 </dialog>
 <dialog id="help" aria-labelledby="help-title">
@@ -167,7 +167,7 @@ document.body.insertAdjacentHTML("beforeend", `
     <p><strong>Create QR.</strong> Open More (…) → Create QR and choose Single target or Four classes. Enter your labels and trained weights or load an example. Save the QR code, copy its link or publish it to the gallery.</p>
     <details class="qr-format" hidden></details>
     <p class="hint">This browser can store up to 30 models. TensorQR never saves your photos.</p>
-    <a class="inline-link" href="credits.html">Model Playground<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ExternalLink"/></svg></a>
+    <a class="inline-link" href="playground.html">TensorQR Playground<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ExternalLink"/></svg></a>
   </div>
 </dialog>
 <dialog id="saved" aria-labelledby="saved-title">

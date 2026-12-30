@@ -347,16 +347,18 @@ try {
     assert.equal(await page.innerText("#prediction-title"), "Prediction");
     assert.ok(await page.isVisible("#maybe"));
     assert.equal(await page.isChecked("#maybe"), false);
-    assert.equal(await page.getAttribute("#attribution", "href"), "credits.html#" + id);
+    assert.equal(await page.getAttribute("#attribution", "href"), "playground.html#" + id);
   }
   await click("#photos [data-id='sample-03']");
   await page.waitForSelector("#photos [data-id='sample-03'][aria-pressed=true]");
   await selectModel(sushi);
   await result("not Sushi");
   await openQR("docs/examples/food.png", food);
-  assert.equal(await page.getAttribute("#attribution", "href"), "credits.html#food");
+  assert.equal(await page.getAttribute("#attribution", "href"), "playground.html#food");
 
-  await page.goto(new URL("credits.html", base).href);
+  await page.goto(new URL("playground.html", base).href);
+  assert.equal(await page.title(), "TensorQR Playground");
+  assert.equal(await page.innerText("h1"), "TensorQR Playground");
   assert.equal(await page.getAttribute("html", "lang"), "en");
   await page.addScriptTag({url: new URL("vendor/jsQR.js", base).href});
   const home = await page.locator(".open-app img").evaluate(async img => {
@@ -366,7 +368,7 @@ try {
   });
   assert.equal(home, "https://kantoyamamoto.github.io/TensorQR/");
   // Each sample includes a QR, and Hot dog also offers a version with Maybe.
-  assert.equal(await page.locator(".credits a[download]").count(), Object.keys(samples).length + 1);
+  assert.equal(await page.locator(".playground a[download]").count(), Object.keys(samples).length + 1);
   assert.equal(await page.locator("#dishes").count(), 0);
   assert.equal(await page.locator(".sample img").count(), Object.keys(samples).length);
   const stream = page.locator("#photo-stream");
@@ -462,6 +464,11 @@ try {
   assert.deepEqual(await readQRExample("#format"), example);
   await click("#format [data-format=four]");
   assert.deepEqual(JSON.parse(await page.textContent("#format .qr-format pre code")), fourExample);
+
+  await page.context().setOffline(false);
+  await page.goto(new URL("credits.html?from=demo#food", base).href, {waitUntil:"commit"});
+  await page.waitForURL(new URL("playground.html?from=demo#food", base).href);
+  assert.equal(await page.innerText("h1"), "TensorQR Playground");
   assert.deepEqual(errors,[]);
   console.log("PASS · camera-free demo, live thumbnail, photos and QR files, creation, sharing, gallery, offline sample viewer");
 } finally {

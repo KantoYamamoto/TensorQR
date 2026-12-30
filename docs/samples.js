@@ -1,4 +1,4 @@
-// See credits.html for model sources and how the examples were produced.
+// See playground.html for model sources and how the examples were produced.
 export const curry = {
   "kind": "conv9",
   "labels": [
