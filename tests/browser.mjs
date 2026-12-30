@@ -11,6 +11,7 @@ const base = process.env.LOCAL_URL || "http://127.0.0.1:8080/";
 const demo = new URL("demo.html", base).href;
 const demoURL = model => demo + "#" + encodeModel(model);
 const samples = { curry, hotdog, sushi, cat, mug, food };
+const emoji = { curry: "🍛", hotdog: "🌭", sushi: "🍣", cat: "🐱", mug: "☕", food: "🍽️" };
 const photoCounts = { demo: 12, stream: 18 };
 const browser = process.env.BROWSER === "webkit" ? await webkit.launch() : await chromium.launch({channel: "chrome"});
 try {
@@ -164,6 +165,7 @@ try {
   await result("maybe Hot dog");
   const options = await page.locator("#options .model-row strong").allTextContents();
   assert.deepEqual(options, Object.values(samples).map(model => model.name));
+  assert.deepEqual(await page.locator("#options span.model-art").allTextContents(), Object.values(emoji));
   assert.ok(await page.isHidden("#sharing"));
   assert.ok(await page.isChecked("#maybe"));
   await openQR("docs/examples/hotdog.png", hotdog);
@@ -240,6 +242,7 @@ try {
 
   for (const [key, model] of Object.entries({curry, hotdog})) {
     await openQR("docs/examples/" + key + ".png", model);
+    assert.equal(await page.textContent("#model-open .model-art"), emoji[key]);
   }
   await page.setInputFiles("#photo-file","docs/assets/hotdog.jpg");
   await page.waitForSelector("#source img[src^='blob:']");
@@ -343,6 +346,7 @@ try {
     await openQR("docs/examples/" + id + ".png", model);
     await page.reload();
     await result(model.name);
+    assert.equal(await page.textContent("#model-open .model-art"), emoji[id]);
     assert.equal(await page.getAttribute("#photos [aria-pressed=true]", "data-id"), id);
     assert.equal(await page.innerText("#prediction-title"), "Prediction");
     assert.ok(await page.isVisible("#maybe"));
@@ -354,6 +358,7 @@ try {
   await selectModel(sushi);
   await result("not Sushi");
   await openQR("docs/examples/food.png", food);
+  assert.equal(await page.textContent("#model-open .model-art"), emoji.food);
   assert.equal(await page.getAttribute("#attribution", "href"), "playground.html#food");
 
   await page.goto(new URL("playground.html", base).href);
@@ -446,6 +451,7 @@ try {
   const codes = await page.locator(".sample-code img").evaluateAll(images => images.map(img => img.src));
   for (const [id, model] of Object.entries(samples)) {
     const section = page.locator("section#" + id);
+    assert.equal(await section.locator("h2 .model-art").textContent(), emoji[id]);
     const src = new URL("examples/" + id + ".png", base).href;
     assert.equal(await section.locator(".try-demo").evaluate(a => a.href), demoURL(model));
     const downloads = await section.locator("a[download]").evaluateAll(links => links.map(a => a.href));

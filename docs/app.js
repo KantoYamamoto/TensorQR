@@ -11,12 +11,12 @@ const $ = selector => document.querySelector(selector);
 const all = selector => document.querySelectorAll(selector);
 const text = (selector, value) => { $(selector).textContent = value; };
 const builtins = [
-  { model: curry, id: "curry", credit: "mattn / tiny-curry" },
-  { model: hotdog, id: "hotdog", photo: "hotdog", credit: "Based on Divam Gupta’s model" },
-  { model: sushi, id: "sushi", photo: "sushi", credit: "Trained for TensorQR" },
-  { model: cat, id: "cat", photo: "cat", credit: "Trained for TensorQR" },
-  { model: mug, id: "mug", photo: "mug", credit: "Trained for TensorQR" },
-  { model: food, id: "food", photo: "sample-03", credit: "Trained for TensorQR" }
+  { model: curry, id: "curry", emoji: "🍛", credit: "mattn / tiny-curry" },
+  { model: hotdog, id: "hotdog", emoji: "🌭", photo: "hotdog", credit: "Based on Divam Gupta’s model" },
+  { model: sushi, id: "sushi", emoji: "🍣", photo: "sushi", credit: "Trained for TensorQR" },
+  { model: cat, id: "cat", emoji: "🐱", photo: "cat", credit: "Trained for TensorQR" },
+  { model: mug, id: "mug", emoji: "☕", photo: "mug", credit: "Trained for TensorQR" },
+  { model: food, id: "food", emoji: "🍽️", photo: "sample-03", credit: "Trained for TensorQR" }
 ];
 const photos = [
   ["sample-03", "Curry rice"], ["hotdog", "Hot dog"], ["sushi", "Sushi"], ["sample-07", "Beef bowl"],
@@ -47,13 +47,13 @@ const el = (tag, className, value) => {
   return node;
 };
 
-function icon(name, file = "icons") {
+function icon(name) {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
   svg.setAttribute("aria-hidden", "true");
-  if (file === "icons") svg.classList.add("icon");
+  svg.classList.add("icon");
   const use = document.createElementNS(ns, "use");
-  use.setAttribute("href", "assets/" + file + ".svg#" + name);
+  use.setAttribute("href", "assets/icons.svg#" + name);
   svg.append(use);
   return svg;
 }
@@ -161,7 +161,8 @@ function rowFor(model, details) {
   const row = el("button", "model-row");
   const info = builtin(model);
   const art = el("span", "model-art");
-  art.append(info ? icon(info.id, "food") : icon("Boxes"));
+  art.setAttribute("aria-hidden", "true");
+  art.append(info?.emoji ?? icon("Boxes"));
   const copy = el("span", "row-copy");
   copy.append(el("strong", "", details ? model.name : displayName(model)), el("small", "", details || predictionLabels(model).join(" / ")));
   const radio = el("span", "indicator");
@@ -192,7 +193,7 @@ function drawOptions() {
   all(".current-name").forEach(n => n.textContent = displayName(current));
   $("title").textContent = current.name + (demo ? " · Demo" : "") + " | TensorQR";
   $("#demo-link").href = (demo ? "./" : "demo.html") + "#" + encodeModel(current);
-  $("#model-open .model-art").replaceChildren(source ? icon(source.id, "food") : icon("Boxes"));
+  $("#model-open .model-art").replaceChildren(source?.emoji ?? icon("Boxes"));
 }
 
 function activate(model, { save = false, updateURL = true } = {}) {

@@ -14,7 +14,7 @@
 .sample-board { --tile-size: 280px; --tile-gap: 20px; }
 .sample { width: min(100%, var(--tile-size)); margin-inline: auto; overflow-wrap: anywhere; }
 .sample h2 { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-.sample .model-art { width: 36px; height: 36px; }
+.sample .model-art { width: 36px; height: 36px; font-size: 28px; }
 .sample-code, #stream-frame button { display: block; width: 100%; cursor: zoom-in; border-radius: 14px; }
 .sample-code img, #stream-frame img, #viewer img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: inherit; }
 .sample-code img { box-shadow: 0 0 0 1px var(--line); }
@@ -44,7 +44,7 @@ img[src$="/food.png"] { --qr-unit: 93px; }
   .playground { padding-block: 24px 48px; font-size: 15px; }
   .playground section { margin-top: 18px; padding-top: 18px; }
   .sample h2 { font-size: 19px; }
-  .sample .model-art { width: 32px; height: 32px; }
+  .sample .model-art { width: 32px; height: 32px; font-size: 26px; }
 }
 
 .sources {
