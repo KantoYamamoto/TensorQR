@@ -1,6 +1,7 @@
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
-import { curry, dishes, hotdog } from "../docs/samples.js";
+import { curry, hotdog, sushi } from "../docs/samples.js";
+import { dishes } from "./legacy-dishes.mjs";
 import { modelURL } from "../docs/qr.js";
 import { createTarget, encodeModel, encodeForIPhone, decodeModel } from "../docs/model.js";
 import { submissionURL } from "../docs/gallery.js";
@@ -47,6 +48,7 @@ try {
   assert.equal(await page.locator('footer a[href^="https://x.com/"]').count(), 2);
   assert.equal(await page.locator("#creator input[type=file], #creator [role=tab]").count(), 0);
   assert.equal(await page.locator("#creator [name=weights]").count(), 1);
+  assert.equal(await page.locator("#photos button").count(), 8);
   assert.equal(await page.locator("#share-open, #publish-current").count(), 0);
   assert.equal(await page.locator("dialog[open]").count(), 0);
   const readQRExample = async section => {
@@ -147,29 +149,27 @@ try {
   await page.setInputFiles("#qr-file", {name:"maybe.png", mimeType:"image/png", buffer:readFile(withMaybePath)});
   await result("maybe Hot dog");
   assert.equal(page.url(), sharedLink);
-  assert.equal(await page.locator("#options .model-row").count(), 3);
+  assert.deepEqual(await page.locator("#options .model-row strong").allTextContents(), ["Curry", "Hot dog", "Sushi"]);
   assert.ok(await page.isHidden("#sharing"));
   assert.ok(await page.isChecked("#maybe"));
   await click("#read-open");
   await page.setInputFiles("#qr-file", "docs/examples/hotdog.png");
   await result("not Hot dog");
   assert.equal(await page.isChecked("#maybe"), false);
-  await click("#photos [data-id='sample-07']");
+  await click("#photos [data-id='sushi']");
   await click("#model-open");
-  await click("#options .model-row:last-child");
-  await result("Beef bowl");
-  assert.ok(await page.isHidden("#maybe"));
-  assert.equal(await color("#label"), await color("body"));
-  assert.equal(page.url(), modelURL(dishes,base));
+  await page.locator("#options .model-row").nth(2).click();
+  await result("Sushi");
+  assert.equal(page.url(), modelURL(sushi,base));
   await click("#read-open");
   await click("#paste summary");
   await page.fill("#code-input", "https://example.org/ignore");
   await click("#paste-load");
   await page.waitForSelector("#scan-error");
-  assert.equal(page.url(),modelURL(dishes,base));
+  assert.equal(page.url(),modelURL(sushi,base));
   await close();
 
-  for (const [key, model] of Object.entries({curry, dishes, hotdog})) {
+  for (const [key, model] of Object.entries({curry, hotdog})) {
     await click("#read-open");
     await page.setInputFiles("#qr-file", "docs/examples/" + key + ".png");
     await page.waitForSelector("#reader", {state:"hidden"});
@@ -252,6 +252,10 @@ try {
   await page.fill("#code-input", encodeModel(legacy));
   await click("#paste-load");
   await page.waitForSelector("#reader", {state:"hidden"});
+  await click("#photos [data-id='sample-07']");
+  await result("牛丼");
+  assert.ok(await page.isHidden("#maybe"));
+  assert.equal(await color("#label"), await color("body"));
   await click("#photos [data-id='sample-13']");
   await result("カプチーノ");
   await click("#photos [data-id='sample-03']");
@@ -262,7 +266,7 @@ try {
   // Select a gallery entry while another model is active.
   await click("#model-open");
   await click("#options .model-row:last-child");
-  assert.equal(page.url(), modelURL(dishes,base));
+  assert.equal(page.url(), modelURL(sushi,base));
   const mock = new URL(submissionURL(legacy)).searchParams;
   await page.evaluate(issue => {
     const realFetch = window.fetch.bind(window);
@@ -288,9 +292,25 @@ try {
   await click("#manage");
   assert.equal(await page.locator(".saved-item").count(),2);
   await click(".saved-item:first-child .model-row");
+
+  // The Sushi QR link opens with its own sample photo, even offline.
+  await click("#read-open");
+  await page.setInputFiles("#qr-file", "docs/examples/sushi.png");
+  await page.waitForSelector("#reader", {state:"hidden"});
+  assert.equal(page.url(), modelURL(sushi, base));
+  await page.reload();
+  await result("Sushi");
+  assert.equal(await page.getAttribute("#photos [aria-pressed=true]", "data-id"), "sushi");
+  assert.equal(await page.isChecked("#maybe"), false);
+  assert.equal(await page.getAttribute("#attribution", "href"), "credits.html#sushi");
+  await click("#photos [data-id='sample-03']");
+  await result("not Sushi");
+
   await page.goto(new URL("credits.html", base).href);
   assert.equal(await page.getAttribute("html", "lang"), "en");
-  assert.equal(await page.locator(".credits a[download]").count(),4);
+  assert.equal(await page.locator(".credits a[download]").count(), 4);
+  assert.equal(await page.locator("#dishes").count(), 0);
+  assert.equal(await page.getAttribute("#sushi a[download]", "href"), "examples/sushi.png");
   assert.deepEqual(await readQRExample("#format"), example);
   assert.deepEqual(errors,[]);
   console.log("PASS · samples, PNG and camera imports, live inference, creation, sharing, gallery, offline reload");

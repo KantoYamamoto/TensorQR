@@ -33,16 +33,18 @@
       <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training">Training and evaluation steps</a></p></div>
     <a download href="examples/hotdog.png"><img src="examples/hotdog.png" alt="Hot dog model QR code">Download QR</a>
   </section>
-  <section id="dishes">
-    <div><h2>Food &amp; drink</h2>
-      <p>This TensorQR model matches colors using six sample photos. Three show curry and the others show a beef bowl, a cappuccino and ramen. Matching these examples tells us little about accuracy on new photos.</p>
-      <p>The model always picks the closest of the four color profiles, even for other foods like hot dogs.</p></div>
-    <a download href="examples/dishes.png"><img src="examples/dishes.png" alt="Food and drink model QR code">Download QR</a>
+  <section id="sushi">
+    <div><h2>Sushi</h2>
+      <p>Try the sushi platter, then switch to the curry rice photo. Scores above 0.57 show “Sushi”. All other scores show “not Sushi” unless you turn on Maybe.</p>
+      <p>We trained this CNN with the <a href="https://github.com/mattn/tiny-curry/tree/main/train">tiny-curry trainer</a> and <a href="https://data.vision.ee.ethz.ch/cvl/datasets_extra/food-101/">Food-101</a> images of 650 sushi dishes and 1,900 other dishes.</p>
+      <p>The model correctly identified 193 of 250 sushi photos and rejected 195 of 250 other food photos in a separate test. It can miss close-ups of a single piece of sushi.</p>
+      <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training#sushi">Training and evaluation steps</a></p></div>
+    <a download href="examples/sushi.png"><img src="examples/sushi.png" alt="Sushi model QR code">Download QR</a>
   </section>
   <section id="format">
     <div><h2>How it works</h2>
       <p>TensorQR crops the center of each photo to a square, resizes it to 480 × 480 pixels and averages each 15 × 15 block to make a 32 × 32 RGB image.</p>
-      <p>Curry and Hot dog use five convolution layers and 450 weights, each with nine possible values. Color matching uses a 64-bin histogram and stores 64 bytes per label. Scores don’t measure accuracy or probability.</p>
+      <p>All three samples use a convolutional neural network (CNN) with five layers and 450 weights. Each weight has nine possible values. Scores don’t measure accuracy or probability.</p>
       <p>Scores above the main threshold show the target in green. With Include Maybe on, scores above the lower threshold and at or below the main threshold show “maybe” and the target in amber. All lower scores show “not” and the target in red. The iPhone app uses two labels.</p>
       <p>Web links store the model after the <code>#</code>. Your browser leaves this part out when it requests the page. QR codes for the iPhone app contain only the model data. Neither format includes photos.</p>
       <details class="qr-format" hidden></details>
@@ -50,7 +52,7 @@
   </section>
   <section>
     <div><h2>Photos &amp; libraries</h2>
-      <p>All seven photos are CC0 images from Wikimedia Commons. Arnaud 25 took <a href="https://commons.wikimedia.org/wiki/File:Hot_dog_%28France%29.jpg">Hot dog (France)</a>. The other six photos by Ocdp, Andy Li, Edward and GiveMeMollusks come from <a href="https://github.com/mattn/tiny-curry/tree/main/video/photos">tiny-curry’s video assets</a>.</p>
+      <p>All eight sample photos are CC0 images from Wikimedia Commons. Jack (Songshu888) took <a href="https://commons.wikimedia.org/wiki/File:Sushi_set,_Tokyo_Japan_(2010-09-14_by_Songshu888_@Pixabay_2091357).jpg">Sushi set, Tokyo Japan</a> and Arnaud 25 took <a href="https://commons.wikimedia.org/wiki/File:Hot_dog_%28France%29.jpg">Hot dog (France)</a>. The other six photos by Ocdp, Andy Li, Edward and GiveMeMollusks come from <a href="https://github.com/mattn/tiny-curry/tree/main/video/photos">tiny-curry’s video assets</a>.</p>
       <ul>
         <li><a href="vendor/jsQR-LICENSE.txt">jsQR 1.4.0 / Apache 2.0</a></li>
         <li><a href="vendor/qrcode-LICENSE.txt">QR Code Generator 2.0.4 / MIT</a></li>

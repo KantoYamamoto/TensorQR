@@ -1,4 +1,4 @@
-import { curry, hotdog, dishes } from "./samples.js";
+import { curry, hotdog, sushi } from "./samples.js";
 import { predict, defaultMaybeThreshold, encodeForIPhone, encodeModel, decodeModel } from "./model.js";
 import { modelURL, modelFromText, renderQR } from "./qr.js";
 import { pixels, loadImage, startCamera, stopCamera, scanQR } from "./media.js";
@@ -10,13 +10,12 @@ const all = selector => document.querySelectorAll(selector);
 const text = (selector, value) => { $(selector).textContent = value; };
 const builtins = [
   { model: curry, id: "curry", credit: "mattn / tiny-curry" },
-  { model: hotdog, id: "hotdog", credit: "Based on Divam Gupta’s model" },
-  { model: dishes, id: "dishes", credit: "TensorQR color matching" }
+  { model: hotdog, id: "hotdog", photo: "hotdog", credit: "Based on Divam Gupta’s model" },
+  { model: sushi, id: "sushi", photo: "sushi", credit: "Trained for TensorQR" }
 ];
 const photos = [
-  ["sample-03", "Curry rice"], ["hotdog", "Hot dog"], ["sample-07", "Beef bowl"],
-  ["sample-13", "Cappuccino"], ["sample-10", "Ramen"], ["sample-04", "Curry and rice"],
-  ["sample-05c", "Curry with cabbage"]
+  ["sample-03", "Curry rice"], ["hotdog", "Hot dog"], ["sushi", "Sushi"], ["sample-07", "Beef bowl"],
+  ["sample-13", "Cappuccino"], ["sample-10", "Ramen"], ["sample-04", "Curry and rice"], ["sample-05c", "Curry with cabbage"]
 ];
 const storedKey = "TensorQR.saved.v1";
 const maybe = $("#maybe");
@@ -420,7 +419,7 @@ $("#qr-file").onchange = async event => {
 };
 
 loadHash();
-const initialPhoto = same(current, hotdog) ? "hotdog" : "sample-03";
+const initialPhoto = builtin(current)?.photo ?? "sample-03";
 $('#photos [data-id="' + initialPhoto + '"]').click();
 
 // All share actions use the configuration shown in the QR preview.

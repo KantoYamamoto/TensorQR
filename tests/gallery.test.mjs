@@ -3,7 +3,8 @@ import { test } from "node:test";
 import { fetchGallery, issuesURL, submissionURL } from "../docs/gallery.js";
 import { createTarget, encodeForIPhone } from "../docs/model.js";
 import { modelURL } from "../docs/qr.js";
-import { curry, dishes, hotdog } from "../docs/samples.js";
+import { curry, hotdog } from "../docs/samples.js";
+import { dishes } from "./legacy-dishes.mjs";
 
 const pages = "https://kantoyamamoto.github.io/TensorQR/";
 const repo = "https://github.com/KantoYamamoto/TensorQR/issues";

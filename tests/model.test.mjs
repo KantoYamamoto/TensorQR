@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { classifyScore, createTarget, decodeModel, defaultMaybeThreshold, encodeModel, predict } from "../docs/model.js";
-import { curry, dishes } from "../docs/samples.js";
+import { curry } from "../docs/samples.js";
+import { dishes } from "./legacy-dishes.mjs";
 
 function payload(fields) {
   return "TQR1:" + Buffer.from(JSON.stringify(fields)).toString("base64");
@@ -18,7 +19,7 @@ const red = solid(255, 0, 0);
 const yellow = solid(255, 255, 0);
 const blue = solid(0, 0, 255);
 
-test("built-in weights with the original Japanese names and labels reproduce iOS QR payloads byte for byte", () => {
+test("original weights with Japanese names and labels reproduce iOS QR payloads byte for byte", () => {
   // Digests of Classifier.curry.payload and Classifier.dishes.payload in Swift.
   const iosCurry = { ...curry, name: "カレー判定", labels: ["カレー以外", "カレー"] };
   const iosDishes = { ...dishes, name: "料理と飲み物", labels: ["カレー", "牛丼", "カプチーノ", "ラーメン"] };

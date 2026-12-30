@@ -1,17 +1,17 @@
 # TensorQR
 
-[Open TensorQR](https://kantoyamamoto.github.io/TensorQR/) · [Samples & credits](https://kantoyamamoto.github.io/TensorQR/credits.html) · [How we trained the hot dog model](training/README.md)
+[Open TensorQR](https://kantoyamamoto.github.io/TensorQR/) · [Samples & credits](https://kantoyamamoto.github.io/TensorQR/credits.html) · [Training the models](training/README.md)
 
 Scan a QR code to load an image classifier in your browser. The code holds the model’s name, labels, weights and settings. Predictions run on your device. Your photos stay there.
 
 ## Try a model
 
-| Curry | Hot dog | Food & drink |
+| Curry | Hot dog | Sushi |
 | --- | --- | --- |
-| [<img src="docs/examples/curry.png" width="270" alt="Curry QR code">](docs/examples/curry.png) | [<img src="docs/examples/hotdog.png" width="270" alt="Hot dog QR code">](docs/examples/hotdog.png) | [<img src="docs/examples/dishes.png" width="270" alt="Food and drink QR code">](docs/examples/dishes.png) |
-| Uses the weights from [mattn/tiny-curry](https://github.com/mattn/tiny-curry). | Trained from scratch with the architecture of [Divam Gupta’s original](https://x.com/divamgupta/status/2137780964273316250). | Matches four color profiles based on six example photos. |
+| [<img src="docs/examples/curry.png" width="270" alt="Curry QR code">](docs/examples/curry.png) | [<img src="docs/examples/hotdog.png" width="270" alt="Hot dog QR code">](docs/examples/hotdog.png) | [<img src="docs/examples/sushi.png" width="270" alt="Sushi QR code">](docs/examples/sushi.png) |
+| Uses the weights from [mattn/tiny-curry](https://github.com/mattn/tiny-curry). | Trained from scratch with the architecture of [Divam Gupta’s original](https://x.com/divamgupta/status/2137780964273316250). | Trained on sushi and 100 other food categories from [Food-101](https://data.vision.ee.ethz.ch/cvl/datasets_extra/food-101/). |
 
-Scan a code with your phone’s camera. On the same device, save the image and choose **Scan QR → Open QR image**. You can also open the app and select the model name to switch models. Try the beef bowl photo with both Curry and Food & drink.
+Scan a code with your phone’s camera. On the same device, save the image and choose **Scan QR → Open QR image**. You can also open the app and select the model name to switch models. Try **Sushi** with the sushi platter and curry rice photos.
 
 - **Use camera** starts live predictions. The app prefers the rear camera and requires HTTPS or localhost and camera permission. **Open photo** works without camera access.
 - **32 × 32** shows the pixels that go into the model. Select the score for details. Scores don't measure probability. Even an unrelated photo can match a label.
@@ -50,7 +50,7 @@ For the Hot dog example, the main threshold is −0.01 and the optional lower th
 The scanner reads model data without following links or executing code. Only the operations defined in [model.js](docs/model.js) are supported.
 
 - **conv9** takes a 32 × 32 RGB center crop. The input channels repeat twice to form six channels. Each layer uses a horizontal 1 × 3 convolution, max pooling, sine and transposition. The successive output channel counts are 6, 6, 6, 6 and 1. Supply a JSON array of 450 weights from −0.5 to 0.5 in steps of 0.125, or 225 packed ASCII characters. Weights run in layer, output channel, input channel and left-to-right order.
-- **palette** remains readable for existing QR codes, saved models and the Food & drink sample. It stores a normalized color histogram in 64 bytes per label and picks the highest cosine similarity. The web creator only accepts trained conv9 weights.
+- **palette** remains readable for existing QR codes and saved models. It stores a normalized color histogram in 64 bytes per label and picks the highest cosine similarity. All built-in samples and the web creator use conv9.
 
 ## Development
 
