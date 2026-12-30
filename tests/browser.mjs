@@ -353,6 +353,32 @@ try {
   assert.equal(await page.getAttribute("html", "lang"), "en");
   assert.equal(await page.locator(".credits a[download]").count(), 5);
   assert.equal(await page.locator("#dishes").count(), 0);
+  const stream = page.locator("#photo-stream");
+  assert.ok(await stream.isHidden());
+  await page.setViewportSize({width:1280, height:840});
+  await stream.waitFor({state:"visible"});
+  const toggle = page.locator("#stream-toggle");
+  assert.equal((await toggle.innerText()).trim(), "Pause");
+  await toggle.click();
+  assert.equal((await toggle.innerText()).trim(), "Play");
+  const photos = await page.locator("#stream-frame img").evaluateAll(list => Promise.all(list.map(async img => {
+    await img.decode();
+    return img.src;
+  })));
+  assert.equal(new Set(photos.slice(0, 14)).size, 14);
+  assert.deepEqual(photos.slice(14), photos.slice(0, 14));
+  assert.equal(await page.locator("#photo-credits .sources a").count(), 14);
+  await page.locator("#stream-frame").evaluate(el => Promise.all(el.getAnimations().map(async animation => {
+    await animation.ready;
+  })));
+  const top = await page.locator("#stream-frame img").first().evaluate(img => img.getBoundingClientRect().top);
+  await click("#stream-next");
+  await page.waitForFunction(y => document.querySelector("#stream-frame img").getBoundingClientRect().top < y - 1, top);
+  await click("#stream-prev");
+  await page.waitForFunction(y => Math.abs(document.querySelector("#stream-frame img").getBoundingClientRect().top - y) < 1, top);
+  assert.equal((await toggle.innerText()).trim(), "Play");
+  await page.setViewportSize({width:390, height:844});
+  await stream.waitFor({state:"hidden"});
   const viewer = page.locator("dialog#viewer");
   const checkImage = async src => {
     const image = viewer.locator("img");

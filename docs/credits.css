@@ -1,7 +1,7 @@
 .credits { padding-block: 28px 64px; }
 .credits h1 { font-size: clamp(30px, 4vw, 42px); letter-spacing: -.045em; line-height: 1.2; }
 .credits p, .credits li { margin-top: 12px; line-height: 1.65; }
-.credits > .hint { margin-top: 4px; }
+.sample-list > .hint { margin-top: 4px; }
 .credits section { margin-top: 28px; padding-top: 28px; border-top: 1px solid var(--line); }
 .credits section > div:only-child, .credits details { max-width: 820px; }
 .credits .qr-format { margin-top: 16px; }
@@ -66,4 +66,43 @@ img[src$="/food.png"] { --qr-unit: 93px; }
 .sources {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(310px, 100%), 1fr));
   list-style: none; margin: 0; padding: 0;
+}
+
+/* Keep the moving photos in view while the user changes models. */
+.stream-hint { display: none; }
+@media (min-width: 1000px) {
+  .wrap { width: min(1240px, 100% - 96px); }
+  .sample-board {
+    --stream-size: min(32vw, 390px);
+    display: grid; grid-template-columns: minmax(0, 1fr) var(--stream-size);
+    align-items: start; gap: clamp(36px, 5vw, 72px);
+  }
+  .sample-board:has(#photo-stream[hidden]) { display: block; }
+  .sample-board:has(#photo-stream:not([hidden])) .stream-hint { display: inline; }
+  .sample-grid, #food .sample-grid { gap: 10px; }
+  .sample-grid { grid-template-columns: 178px repeat(3, minmax(0, 1fr)); }
+  .sample-photo { font-size: 14px; }
+  #photo-stream { position: sticky; top: 24px; }
+  .stream-head { display: flex; align-items: center; gap: 4px; min-height: 50px; margin-bottom: 12px; }
+  #stream-title { margin-right: auto; }
+  #stream-toggle { width: 76px; min-height: 40px; padding: 8px; }
+  .stream-window {
+    height: clamp(240px, 100dvh - 200px, 700px); overflow: clip;
+    mask-image: linear-gradient(transparent, black 18px, black calc(100% - 18px), transparent);
+  }
+  #stream-frame {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;
+    /* A full gap at the end makes the two copies exactly equal in height. */
+    padding-bottom: 14px;
+  }
+  #stream-frame button { cursor: zoom-in; border-radius: 14px; background: var(--soft); }
+  #stream-frame img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: inherit; }
+}
+@media (min-width: 1000px) and (max-width: 1180px) {
+  #food .sample-grid { grid-template-columns: 186px repeat(2, minmax(0, 1fr)); }
+  #food .sample-code { grid-row: span 2; }
+  #food .sample-photo { max-width: 110px; }
+}
+@media (min-width: 1280px) {
+  .sample-grid { grid-template-columns: 267px repeat(3, minmax(0, 1fr)); }
 }
