@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Explore the trade-off between QR size and image classification accuracy. Test TensorQR’s experimental models on photos or live video, entirely on your device.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>TensorQR Research</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="research/style.css">
+  <script type="module" src="research/app.js"></script>
+</head>
+<body>
+<header class="masthead"><div class="wrap topbar">
+  <a href="./" class="brand"><img width="34" height="34" src="assets/logo.svg" alt="">TensorQR</a>
+  <nav aria-label="TensorQR">
+    <a href="playground.html" class="btn">Playground</a>
+    <a href="./" class="btn secondary"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Camera"/></svg>Camera</a>
+  </nav>
+</div></header>
+<main class="wrap research">
+  <h1>TensorQR Research</h1>
+  <p class="intro">How small can a classifier get? Select a bar to load its QR and test it on the same photo.</p>
+  <noscript>Enable JavaScript to compare and run the classifiers.</noscript>
+  <p id="loading" role="status">Loading experiments…</p>
+  <div id="lab" hidden>
+    <div id="targets" role="group" aria-label="Classification task">
+      <button data-target="banana"><span aria-hidden="true">🍌</span>Banana</button>
+      <button data-target="mug"><span aria-hidden="true">☕</span>Mug</button>
+      <button data-target="hotdog"><span aria-hidden="true">🌭</span>Hot dog</button>
+      <button data-target="food"><span aria-hidden="true">🍽️</span>Food &amp; drink</button>
+    </div>
+    <section class="results" aria-labelledby="accuracy-title">
+      <div class="plot">
+        <div class="row">
+          <h2 id="accuracy-title">Test accuracy</h2>
+          <label class="selector"><span class="sr-only">Experiment</span>
+            <select id="experiment"></select>
+            <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ChevronDown"/></svg>
+          </label>
+        </div>
+        <div class="metrics" aria-live="polite" aria-atomic="true">
+          <strong id="accuracy"></strong><span id="correct"></span><span id="size"></span>
+        </div>
+        <div class="chart">
+          <div class="scale" aria-hidden="true"><span>100</span><span>90</span><span>80</span><span>70</span><span>60</span><span>50</span></div>
+          <div class="bars">
+            <div id="goal" aria-hidden="true"></div>
+            <div id="graph" role="group" aria-label="Choose a model"></div>
+          </div>
+        </div>
+        <div class="row browse">
+          <div class="steppers">
+            <button id="previous" class="icon-btn" aria-label="Previous bar"><svg class="icon"><use href="assets/icons.svg#ArrowLeft"/></svg></button>
+            <span id="axis"></span>
+            <button id="next" class="icon-btn" aria-label="Next bar"><svg class="icon"><use href="assets/icons.svg#ArrowRight"/></svg></button>
+          </div>
+          <span class="key" id="goal-key">90% goal</span>
+        </div>
+        <p id="note"></p>
+      </div>
+      <aside>
+        <button id="zoom" aria-haspopup="dialog" aria-label="Enlarge model QR"><img id="qr" alt="Selected model QR"></button>
+        <div class="qr-label"><strong id="model-title"></strong><span id="qr-info"></span></div>
+        <div class="qr-actions">
+          <a id="download" class="inline-link" download><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Save QR</a>
+          <a href="#try" class="btn primary">Try model<svg class="icon down" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
+        </div>
+      </aside>
+    </section>
+    <section id="try" aria-labelledby="trial-title">
+      <div id="view"></div>
+      <div class="trial">
+        <h2 id="trial-title">Live prediction</h2>
+        <strong id="answer" aria-live="polite">—</strong>
+        <p id="classifier"></p>
+        <div id="samples" role="group" aria-label="Sample photos"></div>
+        <div class="actions">
+          <button id="camera" class="btn primary" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Camera"/></svg><span>Start camera</span></button>
+          <button id="open" class="btn secondary"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Image"/></svg>Open photo</button>
+          <button id="scan" class="btn secondary"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ScanQrCode"/></svg>Read QR image</button>
+          <input type="file" id="file" accept="image/*" hidden>
+        </div>
+        <p id="message" role="status"></p>
+        <p id="warning" role="alert"></p>
+      </div>
+    </section>
+    <div class="phone">
+      <a id="phone-link" href="research.html#try"><img id="phone-qr" alt="Open the Research camera on a phone" width="90" height="90"></a>
+      <div><h2>Try it on another device</h2>
+        <p>Scan this small code to open Research on your phone. Tap <b>Start camera</b>, scan a model QR above, then point at an object. Use the reader on this page for experimental codes.</p>
+      </div>
+    </div>
+    <section class="findings">
+      <div class="row"><h2 id="findings-title">Test results</h2><a id="csv" class="inline-link" download="TensorQR-Research.csv"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>All results (CSV)</a></div>
+      <p id="breakdown"></p>
+      <p id="external"></p>
+      <details id="table"><summary>Compare all models in this chart</summary><div class="scroll"><table><thead></thead><tbody></tbody></table></div></details>
+    </section>
+  </div>
+  <section class="findings" aria-labelledby="lessons">
+    <h2 id="lessons">What we learned</h2>
+    <div class="studies">
+      <article>
+        <h3><a href="#banana/training/3">Banana · Training data</a></h3>
+        <p>With 535 weights, adding more negative examples raised the score from 216 to 224 out of 256. Including COCO photos brought it to 227. On a separate COCO split, the same model scored 208 out of 256.</p>
+        <p>Color mattered. The model mistook 13 of the 32 most yellow negative images for bananas, compared with 2 of the other 96. <a href="#banana/augmentation/2">Training with grayscale images</a> helped on grayscale photos but lowered the color score.</p>
+      </article>
+      <article>
+        <h3><a href="#mug/revised/5">Mug · Shape and position</a></h3>
+        <p>The V16 spatial CNN recognized 96 of 128 mugs and rejected 111 of 128 other objects. A small change in framing mattered more than color. A 1.2× center zoom changed 33 answers, while grayscale changed 4.</p>
+        <p><a href="#mug/compact/11">Lossless compression</a> moved the earlier V10 model to V8. Storing gaps between weight positions let 29 of the 40 original Banana and Mug classifiers fit smaller codes without changing any predictions.</p>
+      </article>
+      <article>
+        <h3><a href="#hotdog/refit/7">Hot dog · Dataset bias</a></h3>
+        <p>V14 scored 718 out of 800, two short of 90%. Many training negatives were bananas. On a second dataset of food photos, it rejected only 65 of 249 non-hot dogs. Its overall accuracy fell to 53.31%.</p>
+      </article>
+      <article>
+        <h3><a href="#food">Food &amp; drink · Four choices</a></h3>
+        <p>Combining a CNN with a 3-bit linear classifier improved the score from 92 to 109 out of 140. The model always picks curry, beef bowl, cappuccino or ramen, even for an unrelated photo.</p>
+      </article>
+    </div>
+    <details><summary>How we measured accuracy</summary>
+      <p>Each chart reports correct predictions divided by all test photos. The three yes-or-no tasks use equal numbers of positive and negative examples. The 90% goal requires 231 out of 256 or 720 out of 800. No binary classifier reached it.</p>
+      <p>We froze each round’s candidates before scoring. We reused test sets across rounds and used the results to inform later experiments. “Best by size” shows the highest observed test score per actual QR version, including controls. This can favor lucky results. Small differences are exploratory.</p>
+      <p>Banana and Mug use <a href="https://storage.googleapis.com/openimages/web/download_v7.html">Open Images</a> crops centered on one labeled object, with four negatives from each of 32 categories. For Banana we also held out 256 images from <a href="https://cocodataset.org/#download">COCO train2017</a> with a different mix of categories. The mixed training run uses other images from the same source.</p>
+      <p>Hot dog uses the <a href="https://d2l.ai/chapter_computer-vision/fine-tuning.html#hot-dog-recognition">D2L test set</a> and a second check on <a href="https://www.kaggle.com/datasets/dansbecker/hot-dog-not-hot-dog">Dan Becker’s food photos</a>. Food &amp; drink uses <a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training#food--drink">UEC FOOD 256 and Wikimedia Commons</a>. The cappuccino photos come from a different source than the other classes.</p>
+    </details>
+    <details><summary>What fits in one QR?</summary>
+      <p>Every model uses QR Model 2, error correction M. Version 1 has 21 × 21 modules and version 20 has 97 × 97, excluding the white border. Most models store raw bytes. Compact four-way classifiers use QR alphanumeric mode, which packs pairs of characters into 11 bits.</p>
+      <p>The code carries labels, model parameters and the settings needed for prediction. This page supplies the camera, QR decoder, feature extraction and inference code. All processing stays on your device. Each chart selection loads a classifier from the generated code.</p>
+    </details>
+    <details><summary>Source code and credits</summary>
+      <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/docs/research">Research code and model data</a> · <a href="assets/tiny-curry.txt">Tiny CNN license</a> · <a href="https://x.com/mattn_jp/status/2138089947425091821">Original inspiration</a></p>
+      <p>Sample photos are <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. <a href="https://commons.wikimedia.org/wiki/File:Bunch_of_bananas.JPG">Bunch of bananas</a> by Pdpics.com and <a href="https://commons.wikimedia.org/wiki/File:Nice_banana.jpg">single banana</a> by ProjectManhattan. See <a href="playground.html#photo-credits">Playground credits</a> for the other photos.</p>
+    </details>
+  </section>
+</main>
+<footer class="wrap"><span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Lock"/></svg>Photos stay on your device</span><p data-offline-status>Preparing offline access…</p><a href="playground.html">Playground</a><a href="./">TensorQR</a></footer>
+<dialog id="enlarged" aria-label="Enlarged model QR"><img alt="Enlarged model QR"><button class="btn secondary">Close</button></dialog>
+</body>
+</html>

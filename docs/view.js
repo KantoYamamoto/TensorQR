@@ -92,6 +92,7 @@ document.body.insertAdjacentHTML("beforeend", `
 <footer class="wrap">
   <span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Lock"/></svg>Photos stay on your device</span>
   <p class="inspiration">Inspired by <a href="https://x.com/mattn_jp/status/2138089947425091821" target="_blank" rel="noopener noreferrer">@mattn_jp</a> and <a href="https://x.com/divamgupta/status/2137780964273316250" target="_blank" rel="noopener noreferrer">@divamgupta</a> on X</p>
+  <a href="research.html">Research</a>
   <button id="help-open" aria-haspopup="dialog">How it works</button>
 </footer>
 
@@ -177,6 +178,7 @@ document.body.insertAdjacentHTML("beforeend", `
     <p><strong>Four classes.</strong> The label with the highest score wins. Try Food &amp; drink, then tap the score to compare all four labels.</p>
     <p><strong>Switch by QR.</strong> Hold a TensorQR code in the camera view. The model changes automatically. You can also use Open photo for pictures and QR images, or choose More (…) → Paste code.</p>
     <p><strong>Sample photos.</strong> Try the selected model on 12 photos without camera access. Switching between Camera and Sample photos keeps your model and Maybe setting.</p>
+    <p><strong><a href="research.html">Research</a>.</strong> Compare accuracy across QR sizes and try the experimental models in the Research reader.</p>
     <p><strong><a href="playground.html">Playground</a>.</strong> Scan a model QR code with your phone or select Try model to test it on this device.</p>
     <p><strong>Create QR.</strong> Open More (…) → Create QR and choose Single target or Four classes. Enter your labels and trained weights or load an example. Choose Model data for a QR without a URL. Web link includes the same model and can open the app in a browser. The gallery needs a connection.</p>
     <details class="qr-format" hidden></details>

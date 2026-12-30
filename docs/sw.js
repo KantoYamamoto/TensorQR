@@ -1,6 +1,6 @@
 // Only cache this project's static resources. Gallery data is never cached here.
 const prefix = "tensorqr-web:";
-const cacheName = prefix + "23";
+const cacheName = prefix + "24";
 const files = [
   "./", "index.html", "demo.html", "playground.html", "credits.html", "style.css", "creator.css", "manifest.webmanifest",
   "playground.css", "playground.js", "assets/hotdogs.jpg", "assets/nigiri.jpg",
@@ -12,7 +12,17 @@ const files = [
   "assets/sample-03.jpg", "assets/sample-04.jpg", "assets/sample-05c.jpg", "assets/sample-07.jpg",
   "assets/sample-10.jpg", "assets/sample-13.jpg", "assets/hotdog.jpg", "assets/sushi.jpg", "assets/tiny-curry.txt",
   "examples/tensorqr.png", "examples/curry.png", "examples/hotdog.png", "examples/hotdog-maybe.png", "examples/sushi.png",
-  "examples/cat.png", "examples/mug.png", "examples/food.png"
+  "examples/cat.png", "examples/mug.png", "examples/food.png",
+  "research.html", "research/app.js", "research/banana.png",
+  "research/banana2.png", "research/catalog.js", "research/legacy/hotdog/alt/vote.js",
+  "research/legacy/hotdog/cnn/model.js", "research/legacy/hotdog/detail.js", "research/legacy/hotdog/features.js",
+  "research/legacy/hotdog/fine/features.js", "research/legacy/hotdog/fine/texture.js", "research/legacy/hotdog/model.js",
+  "research/legacy/hotdog/texture.js", "research/legacy/lab/linear.js", "research/legacy/lab/pack.js",
+  "research/legacy/lab/runtime.js", "research/legacy/lab/views.js", "research/legacy/model.js",
+  "research/objects/legacy.js", "research/objects/model.js", "research/objects/representation.js",
+  "research/objects/shape.js", "research/objects/spatial.js", "research/qr/common.js",
+  "research/qr/read.js", "research/qr/write.js", "research/reader.js",
+  "research/resize.js", "research/results.json", "research/style.css"
 ];
 const assets = new Set(files.map(path => new URL(path, self.registration.scope).href));
 

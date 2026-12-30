@@ -1,6 +1,6 @@
 # TensorQR
 
-[Open camera](https://kantoyamamoto.github.io/TensorQR/) · [Playground](https://kantoyamamoto.github.io/TensorQR/playground.html) · [Sample photos](https://kantoyamamoto.github.io/TensorQR/demo.html) · [Training the models](training/README.md)
+[Open camera](https://kantoyamamoto.github.io/TensorQR/) · [Playground](https://kantoyamamoto.github.io/TensorQR/playground.html) · [Research](https://kantoyamamoto.github.io/TensorQR/research.html) · [Sample photos](https://kantoyamamoto.github.io/TensorQR/demo.html) · [Training the models](training/README.md)
 
 Point your camera at an object for a live prediction. Point it at a TensorQR code to switch models, then keep classifying with the same camera. The code holds the model’s name, labels, weights and settings. Predictions run on your device. Your photos stay there.
 
@@ -13,6 +13,14 @@ The Tiny CNN runs in plain JavaScript. Each model QR includes every trained weig
 - **Scan inside TensorQR.** A phone's standard QR scanner may show the raw model text. TensorQR understands the code directly. The full app bundles jsQR for scanning and QR Code Generator for creation. Neither performs classification.
 
 Legacy single-target, four-class and color codes still work. The retired `TQR4:` codes depended on a separate feature extractor and cannot run on their own. They are not converted into Tiny CNN weights.
+
+## TensorQR Research
+
+[Compare QR size and test accuracy](https://kantoyamamoto.github.io/TensorQR/research.html) for Banana, Mug, Hot dog and Food & drink. Choose a bar or experiment to run its model on the same photo. The page includes the original results, lossless compression, revised fits, training controls and robustness checks. Download all 237 measurements as CSV or save individual QR images.
+
+Use **Start camera** or **Read QR image** on the Research page for experimental codes. The Research reader implements its own QR writer and scanner for versions 1–20 at error correction M. Wait for offline setup on the first visit. The main camera and standalone reader support a different set of formats.
+
+[Research measurements and model payloads](docs/research/results.json) contain no training photos. See the [methods and findings](https://kantoyamamoto.github.io/TensorQR/research.html#lessons) for data sources, sampling limitations and cross-dataset checks.
 
 ## Try a model
 
