@@ -44,8 +44,8 @@ function draw(canvas, source, x, y, width, height, outWidth, outHeight) {
 }
 
 export function pixels(source) {
-  const width = source.videoWidth ?? source.naturalWidth;
-  const height = source.videoHeight ?? source.naturalHeight;
+  const width = source.videoWidth ?? source.naturalWidth ?? source.width;
+  const height = source.videoHeight ?? source.naturalHeight ?? source.height;
   const side = Math.min(width, height);
   if (!side || source.readyState < 2) throw new Error("The image isn’t ready yet. Try again in a moment.");
 
@@ -93,6 +93,65 @@ export function scanQR(source) {
   }
 }
 
+// Scan only the square visible in the preview. One frame at a time keeps slow
+// decoders from building up a queue of stale frames while the camera moves.
+export function createLiveScanner(onCode) {
+  let worker, pending, closed = false;
+
+  function fallback(event) {
+    event?.preventDefault();
+    worker?.terminate();
+    worker = null;
+    const video = pending;
+    pending = null;
+    if (video) scan(video);
+  }
+
+  try {
+    worker = new Worker(new URL("./qr-worker.js", import.meta.url));
+    worker.onmessage = event => {
+      if (!pending) return;
+      pending = null;
+      onCode(event.data);
+    };
+    worker.onerror = worker.onmessageerror = fallback;
+  } catch {
+    fallback();
+  }
+
+  function scan(video) {
+    if (closed || pending) return;
+    const { videoWidth: width, videoHeight: height } = video;
+    const side = Math.min(width, height);
+    if (video.readyState < 2 || side < 21) return onCode(null);
+    const size = Math.min(side, worker ? 720 : 540);
+    let value = null;
+    try {
+      qrCanvas ??= document.createElement("canvas");
+      const rgba = draw(qrCanvas, video, (width - side) / 2, (height - side) / 2, side, side, size, size);
+      if (worker) {
+        pending = video;
+        worker.postMessage({ rgba, size }, [rgba.buffer]);
+        return;
+      }
+      value = window.jsQR(rgba, size, size)?.data ?? null;
+    } catch {
+      // A failed transfer can be retried locally. A bad frame can be skipped.
+      if (pending) return fallback();
+    }
+    onCode(value);
+  }
+
+  return {
+    scan,
+    close() {
+      closed = true;
+      pending = null;
+      worker?.terminate();
+    }
+  };
+}
+
 export function stopCamera(video) {
   video.srcObject?.getTracks().forEach(track => track.stop());
   video.pause();
@@ -115,7 +174,7 @@ export async function startCamera(video, isCurrent = () => true) {
       audio: false,
       video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
     });
-    // The permission prompt may outlive a closed scanner or a backgrounded tab.
+    // The permission prompt may outlive the camera session.
     if (!isCurrent()) {
       stream.getTracks().forEach(track => track.stop());
       return null;

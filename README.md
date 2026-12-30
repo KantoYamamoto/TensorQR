@@ -1,10 +1,16 @@
 # TensorQR
 
-[Open TensorQR](https://kantoyamamoto.github.io/TensorQR/) · [Samples & credits](https://kantoyamamoto.github.io/TensorQR/credits.html) · [Training the models](training/README.md)
+[Open camera](https://kantoyamamoto.github.io/TensorQR/) · [Demo](https://kantoyamamoto.github.io/TensorQR/demo.html) · [Samples & credits](https://kantoyamamoto.github.io/TensorQR/credits.html) · [Training the models](training/README.md)
 
-Scan a QR code to load an image classifier in your browser. The code holds the model’s name, labels, weights and settings. Predictions run on your device. Your photos stay there.
+Point your camera at an object for a live prediction. Point it at a TensorQR code to switch models, then keep classifying with the same camera. The code holds the model’s name, labels, weights and settings. Predictions run on your device. Your photos stay there.
 
 ## Try a model
+
+- **Camera** starts live predictions as soon as you allow access. Use **Stop camera** and **Start camera** to control it. The app prefers the rear camera and requires HTTPS or localhost for camera access.
+- **Demo** lets you try eight sample photos without camera access. Select the model name to switch models. Try **Sushi** with the sushi platter and curry rice photos. Select **Camera** to return to live predictions.
+- **Open photo** classifies a photo from your device or loads a model from a saved QR image. If you have a model link or code as text, choose **More (…) → Paste code**.
+
+The **32 × 32** preview beside the prediction shows the exact pixels the model receives. Tap the score for details. Scores don’t measure probability. After the app finishes downloading, you can classify images offline in the same browser. Browsing or publishing to the gallery requires a connection.
 
 **[Food & drink](docs/examples/food.png)** compares four dishes in a single five-layer CNN. Try the curry rice, beef bowl, cappuccino and ramen samples. Tap the score to see all four outputs. The model always picks one of these labels, even on unrelated images. [Training and evaluation](training/README.md#food--drink)
 
@@ -17,16 +23,11 @@ The three single-target models answer a yes/no question. Each one can optionally
 | [<img src="docs/examples/curry.png" width="270" alt="Curry QR code">](docs/examples/curry.png) | [<img src="docs/examples/hotdog.png" width="270" alt="Hot dog QR code">](docs/examples/hotdog.png) | [<img src="docs/examples/sushi.png" width="270" alt="Sushi QR code">](docs/examples/sushi.png) |
 | Uses the weights from [mattn/tiny-curry](https://github.com/mattn/tiny-curry). | Trained from scratch with the architecture of [Divam Gupta’s original](https://x.com/divamgupta/status/2137780964273316250). | Trained on sushi and 100 other food categories from [Food-101](https://data.vision.ee.ethz.ch/cvl/datasets_extra/food-101/). |
 
-Scan a code with your phone’s camera. On the same device, save the image and choose **Scan QR → Open QR image**. You can also open the app and select the model name to switch models. Try **Sushi** with the sushi platter and curry rice photos.
-
-- **Use camera** starts live predictions. The app prefers the rear camera and requires HTTPS or localhost and camera permission. **Open photo** works without camera access.
-- **32 × 32** shows the pixels that go into the model. Select the score for details. Scores don't measure probability. Even an unrelated photo can match a label.
-- Try the [Hot dog QR with Maybe](docs/examples/hotdog-maybe.png) and select the cappuccino photo. The switch beside **Prediction** lets you compare the two outcomes.
-- After the first successful download, you can classify photos offline in the same browser. Browsing or publishing to the gallery requires a connection.
+Load the [Hot dog QR with Maybe](docs/examples/hotdog-maybe.png), open **Demo** and select the cappuccino photo. Toggle **Maybe** beside **Prediction** to compare the two outcomes.
 
 ## Create and share a QR code
 
-1. Open **Create QR** and choose **Single target** or **Four classes**. Enter your trained weights or load the matching example. For a single target, enter a name and threshold, with an optional lower threshold for Maybe. For four classes, enter a model name and four distinct labels in output order. Opening Create QR with a four-class model active fills in its labels and weights.
+1. Open **More (…) → Create QR** and choose **Single target** or **Four classes**. Enter your trained weights or load the matching example. For a single target, enter a name and threshold, with an optional lower threshold for Maybe. For four classes, enter a model name and four distinct labels in output order. Opening Create QR with a four-class model active fills in its labels and weights.
 2. Choose **Create QR** to see your code. Save the PNG or copy its link before closing the preview. For single-target web codes, you can change **Include Maybe** and its threshold for recipients without changing your current view. The QR preview updates immediately. This choice applies to the PNG, copied link, native share sheet and gallery post. The **iPhone app** format keeps the original two labels for conv9 models. Four-class CNNs use web links and work in the browser on iPhone.
 3. To list the model publicly, select **Publish to gallery → Open GitHub draft**. Review the draft, keep the generated title and model URL, and submit the issue with your GitHub account.
 

@@ -12,11 +12,15 @@
 <body>
 <header class="masthead"><div class="wrap topbar">
   <a href="./" class="brand"><img width="38" height="38" src="assets/logo.svg" alt="">TensorQR</a>
-  <a class="btn secondary" href="./">Back to app</a>
+  <nav aria-label="Try TensorQR">
+    <a class="btn" href="demo.html">Demo</a>
+    <a class="btn secondary" href="./">Camera</a>
+  </nav>
 </div></header>
 <main class="wrap credits">
   <h1>Samples &amp; credits</h1>
-  <p>Scan a code with your phone’s camera, or download it and open it in <strong>Scan QR</strong>. Each code contains everything the model needs to classify a photo.</p>
+  <p>Try the eight sample photos in <a href="demo.html">Demo</a> without camera access. Tap the model name to switch classifiers.</p>
+  <p>For live predictions, open <a href="./">Camera</a> and allow access. Point it at a TensorQR code to switch models, then at an object to classify it. On the same device, download a QR image and choose <strong>Open photo</strong> to load it.</p>
   <section id="curry">
     <div><h2>Curry</h2>
       <p><a href="https://x.com/mattn_jp/status/2138089947425091821">mattn</a> adapted <a href="https://x.com/divamgupta/status/2137780964273316250">Divam Gupta’s hot dog model</a> to recognize curry. This version uses the 225 bytes of weights from <a href="https://github.com/mattn/tiny-curry">tiny-curry</a> and predicts “Curry” for scores above 0.1.</p>
@@ -29,7 +33,7 @@
       <p>This model uses the architecture of <a href="https://x.com/divamgupta/status/2137780964273316250">Divam Gupta’s 398-byte original</a>. We trained the weights from scratch for TensorQR.</p>
       <p>We used the <a href="https://github.com/mattn/tiny-curry/tree/main/train">tiny-curry trainer</a> with 2,000 training images from <a href="https://d2l.ai/chapter_computer-vision/fine-tuning.html#hot-dog-recognition">Dive into Deep Learning</a> and 249 photos of other foods from <a href="https://www.kaggle.com/datasets/dansbecker/hot-dog-not-hot-dog">Dan Becker’s dataset</a>.</p>
       <p>At a threshold of −0.01, the model classified 680 of 800 test images correctly in Python. The test used a 480 × 480 center crop before resizing. Camera conditions and browser resizing can affect results. For example, the model can mistake curry and rice for a hot dog.</p>
-      <p><a href="examples/hotdog-maybe.png" download>Download QR with Maybe</a> to try a lower threshold of −0.11. Open the cappuccino sample to see “maybe Hot dog”.</p>
+      <p><a href="examples/hotdog-maybe.png" download>Download QR with Maybe</a> to try a lower threshold of −0.11. Load the code, then select the cappuccino photo in Demo to see “maybe Hot dog”.</p>
       <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training">Training and evaluation steps</a></p></div>
     <a download href="examples/hotdog.png"><img src="examples/hotdog.png" alt="Hot dog model QR code">Download QR</a>
   </section>
@@ -51,7 +55,7 @@
   </section>
   <section id="format">
     <div><h2>How it works</h2>
-      <p>TensorQR crops the center of each photo to a square, resizes it to 480 × 480 pixels and averages each 15 × 15 block to make a 32 × 32 RGB image.</p>
+      <p>The 32 × 32 preview beside the prediction shows what the model sees. TensorQR crops the center of each camera frame or photo to a square, resizes it to 480 × 480 pixels and averages each 15 × 15 block into one RGB pixel.</p>
       <p>Each sample uses a five-layer convolutional neural network (CNN). Single-target models use 450 weights. Food &amp; drink uses 504 weights to produce four scores. Each weight has nine possible values. Scores don’t measure accuracy or probability.</p>
       <p>For a single target, scores above the main threshold show the target in green. With Include Maybe on, scores above the lower threshold and at or below the main threshold show “maybe” and the target in amber. All lower scores show “not” and the target in red. Four-class CNNs use web QR codes and have no thresholds.</p>
       <p>Web links store the model after the <code>#</code>. Your browser leaves this part out when it requests the page. QR codes for the iPhone app contain only the model data. Neither format includes photos.</p>

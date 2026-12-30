@@ -7,7 +7,7 @@ import { curry, hotdog, sushi, food } from "../docs/samples.js";
 const browser = await chromium.launch({channel: "chrome"});
 try {
   const page = await browser.newPage({serviceWorkers: "block"});
-  await page.goto(process.env.LOCAL_URL || "http://127.0.0.1:8080/");
+  await page.goto(new URL("demo.html", process.env.LOCAL_URL || "http://127.0.0.1:8080/").href);
   mkdirSync("docs/examples", { recursive: true });
   for (const [id, model] of Object.entries({curry, hotdog, sushi, food, "hotdog-maybe": { ...hotdog, maybeThreshold: -0.11 }})) {
     const url = modelURL(model, "https://kantoyamamoto.github.io/TensorQR/");

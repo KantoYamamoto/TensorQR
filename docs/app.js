@@ -1,7 +1,9 @@
+import { demo } from "./view.js";
+import "./qr-format.js";
 import { curry, hotdog, sushi, food } from "./samples.js";
 import { predict, defaultMaybeThreshold, encodeForIPhone, encodeModel, decodeModel } from "./model.js";
 import { modelURL, modelFromText, renderQR } from "./qr.js";
-import { pixels, loadImage, startCamera, stopCamera, scanQR } from "./media.js";
+import { pixels, loadImage, startCamera, stopCamera, scanQR, createLiveScanner } from "./media.js";
 import { setupCreator } from "./creator.js";
 import { fetchGallery, submissionURL, issuesURL } from "./gallery.js";
 
@@ -31,7 +33,7 @@ try {
   }
 } catch { /* The app also works without local storage. */ }
 
-let current, latestRGB, latestResult, live, scanner, lastStill, toastTimer;
+let current, latestRGB, latestResult, live, toastTimer;
 // A different display option does not make a second copy of the same classifier.
 const same = (a, b) => encodeModel({ ...a, maybeThreshold: undefined }) === encodeModel({ ...b, maybeThreshold: undefined });
 const builtin = model => builtins.find(item => same(item.model, model));
@@ -57,7 +59,8 @@ function message(selector, value = "") {
   text(selector, value);
   $(selector).hidden = !value;
 }
-function toast(value) {
+function toast(value, success = false) {
+  $("#toast").classList.toggle("success", success);
   const target = $("dialog[open]") || document.body;
   target.append($("#toast"));
   message("#toast", value);
@@ -65,8 +68,32 @@ function toast(value) {
   toastTimer = setTimeout(() => message("#toast"), 3000);
 }
 
+const more = $("#more");
+const menuButton = $("#more-open");
+function toggleMenu(open) {
+  more.hidden = !open;
+  menuButton.setAttribute("aria-expanded", String(open));
+}
+menuButton.onclick = () => toggleMenu(more.hidden);
+document.addEventListener("click", event => {
+  if (!more.hidden && !menuButton.contains(event.target)) toggleMenu(false);
+});
+document.addEventListener("focusin", event => {
+  if (!more.contains(event.target) && event.target !== menuButton) toggleMenu(false);
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !more.hidden) {
+    toggleMenu(false);
+    menuButton.focus();
+  }
+});
+
 function openDialog(dialog) {
-  if (dialog !== $("#models")) endLive();
+  if (!more.hidden) {
+    toggleMenu(false);
+    menuButton.focus();
+  }
+  if (dialog === $("#creator") || dialog === $("#gallery") || dialog === $("#saved")) endLive();
   dialog.showModal();
   dialog.scrollTop = 0;
 }
@@ -160,7 +187,8 @@ function drawOptions() {
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   all(".current-name").forEach(n => n.textContent = displayName(current));
-  $("title").textContent = current.name + " | TensorQR";
+  $("title").textContent = current.name + (demo ? " · Demo" : "") + " | TensorQR";
+  $("#demo-link").href = (demo ? "./" : "demo.html") + "#" + encodeModel(current);
   $("#model-open .model-art").replaceChildren(source ? icon(source.id, "food") : icon("Boxes"));
 }
 
@@ -177,7 +205,7 @@ function activate(model, { save = false, updateURL = true } = {}) {
     $("#maybe-option").title = hint;
   }
   if (save) remember(model);
-  if (updateURL) history.replaceState(null, "", modelURL(model));
+  if (updateURL) history.replaceState(null, "", "#" + encodeModel(model));
   drawOptions();
   if (latestRGB) classify(latestRGB);
 }
@@ -218,23 +246,17 @@ function classify(rgb) {
     : index === null ? "maybe" : index === 1 ? "positive" : "negative";
   target.classList.toggle("long", [...label].length > 14);
   text("#score", score.toFixed(3));
-  if (!$("#pixels").hidden) drawPixels(rgb);
+  $("#score-open").disabled = false;
+  drawPixels(rgb);
 }
 
 maybe.onchange = () => {
   current = { ...current, maybeThreshold: maybe.checked ? previewThreshold : undefined };
-  history.replaceState(null, "", modelURL(current));
+  history.replaceState(null, "", "#" + encodeModel(current));
   drawOptions();
   if (latestRGB) classify(latestRGB);
 };
 
-$("#toggle-pixels").onclick = () => {
-  const on = $("#pixels").hidden;
-  $("#pixels").hidden = !on;
-  $("#toggle-pixels").setAttribute("aria-pressed", on);
-  text("#toggle-pixels span", on ? "Original" : "32 × 32");
-  if (on && latestRGB) drawPixels(latestRGB);
-};
 $("#score-open").onclick = () => {
   if (!latestResult) return;
   const four = current.kind === "conv4";
@@ -263,182 +285,214 @@ $("#score-open").onclick = () => {
   openDialog($("#score-info"));
 };
 
-// Live classification and QR scanning own different video elements. A late
-// permission response can never reattach a previously dismissed stream.
-function endLive() {
-  if (!live) return;
-  clearTimeout(live.timer);
-  stopCamera(live.video);
-  live = null;
-  $("#live").setAttribute("aria-pressed", "false");
-  $("#live").replaceChildren(icon("Camera"), el("span", "", "Use camera"));
-  $("#image-type").hidden = true;
-  if (lastStill) displayStill(lastStill);
-}
+const source = $("#source");
+let photoRequest = 0;
 
-function displayStill(still) {
-  lastStill = still;
-  $("#source").replaceChildren(still.image);
-  for (const b of all("#photos button")) b.setAttribute("aria-pressed", b.dataset.id === still.sample);
-  classify(still.rgb);
-}
-let loadID = 0;
-async function showPhoto(getImage, sample) {
-  const id = ++loadID;
-  endLive();
-  try {
-    const image = await getImage();
-    if (id !== loadID) return;
-    if (!image.alt && !sample) image.alt = "Selected photo";
-    displayStill({ image, sample, rgb: pixels(image) });
-  } catch (error) {
-    if (id === loadID) toast(error.message);
+function badge(label = "") {
+  message("#image-type", label);
+  $("#image-type").dataset.live = String(label === "Live");
+  if (!demo) {
+    text("#scan-hint", label === "Live" ? "Point at a TensorQR code to switch models"
+      : "Use the camera or open a TensorQR image");
   }
 }
 
-for (const [id, alt] of photos) {
-  const img = new Image();
-  img.alt = alt;
-  img.src = "assets/" + id + ".jpg";
-  const button = el("button");
-  button.dataset.id = id;
-  button.append(img);
-  button.onclick = () => showPhoto(async () => {
-    const display = img.cloneNode();
-    await display.decode();
-    return display;
-  }, id);
-  $("#photos").append(button);
+function emptyView(status, help) {
+  $("#empty").hidden = false;
+  text("#camera-status", status);
+  text("#camera-help", help);
 }
-$("#pick").onclick = () => { endLive(); $("#photo-file").click(); };
+
+function showStill(image, sample) {
+  const rgb = pixels(image);
+  $("#empty").hidden = true;
+  source.replaceChildren(image);
+  badge(sample ? "Demo" : image.tagName === "CANVAS" ? "Paused" : "Photo");
+  for (const b of all("#photos button")) b.setAttribute("aria-pressed", b.dataset.id === sample);
+  classify(rgb);
+}
+
+// Keep the last view in memory when the user stops the camera. The thumbnail
+// and the score are recomputed from the same square shown in the preview.
+function freezeFrame(video) {
+  const side = Math.min(video.videoWidth, video.videoHeight);
+  if (!side || video.readyState < 2) return;
+  const frame = el("canvas");
+  frame.width = frame.height = Math.min(side, 960);
+  frame.getContext("2d").drawImage(video, (video.videoWidth - side) / 2,
+    (video.videoHeight - side) / 2, side, side, 0, 0, frame.width, frame.height);
+  showStill(frame);
+}
+
+function endLive(freeze = true) {
+  if (!live) return;
+  const job = live;
+  live = null;
+  clearTimeout(job.timer);
+  job.scanner?.close();
+  try {
+    if (freeze && job.started) freezeFrame(job.video);
+  } catch { /* A disconnected camera may no longer have a frame. */ }
+  stopCamera(job.video);
+  job.video.remove();
+  $("#live").setAttribute("aria-pressed", "false");
+  $("#live").replaceChildren(icon("Camera"), "Start camera");
+  if (!source.childElementCount) {
+    badge();
+    emptyView("Camera off", "Start the camera or open a photo.");
+    latestRGB = latestResult = null;
+    $("#pixels").getContext("2d").clearRect(0, 0, 32, 32);
+    $("#score-open").disabled = true;
+    text("#score", "—");
+    text("#label", "—");
+    delete $("#label").dataset.outcome;
+  }
+}
+
+function loadCode(value, save) {
+  const model = modelFromText(value);
+  if ($("#reader").open) $("#reader").close();
+  activate(model, { save });
+  toast("Model loaded · " + model.name, true);
+}
+
+// Only TensorQR data can switch a model. Ordinary QR links never navigate.
+function isModelCode(value) {
+  return value && /^(?:https?:\/\/[^#]*#|#?)TQR\d+:/i.test(value.trim());
+}
+
+function busy() {
+  return !!$("dialog[open]") || !$("#more").hidden;
+}
+
+async function beginLive() {
+  if (live || demo || document.hidden) return;
+  photoRequest++;
+  const job = live = { video: el("video") };
+  $("#live").setAttribute("aria-pressed", "true");
+  $("#live").replaceChildren(icon("CircleStop"), "Stop camera");
+  if (!source.childElementCount) emptyView("Starting camera…", "Allow camera access to start classifying.");
+  source.append(job.video);
+  try {
+    const stream = await startCamera(job.video, () => job === live);
+    if (!stream || job !== live) return stopCamera(job.video);
+    stream.getVideoTracks()[0].onended = () => { if (live === job) endLive(); };
+    job.started = true;
+    $("#empty").hidden = true;
+    source.replaceChildren(job.video);
+    badge("Live");
+
+    // A code held in view mustn't undo a manual model switch or Maybe change.
+    let lastCode, missed = 0;
+    job.scanner = createLiveScanner(value => {
+      if (job !== live || busy()) return;
+      if (!isModelCode(value)) {
+        if (++missed >= 3) lastCode = null;
+        return;
+      }
+      missed = 0;
+      if (value === lastCode) return;
+      lastCode = value;
+      try { loadCode(value, false); }
+      catch { toast("Invalid TensorQR code. Your model hasn’t changed."); }
+    });
+
+    let nextScan = 0;
+    function next() {
+      if (job !== live) return;
+      try {
+        if (job.video.readyState >= 2) {
+          classify(pixels(job.video));
+          const now = performance.now();
+          if (now >= nextScan && !busy()) {
+            nextScan = now + 450;
+            job.scanner.scan(job.video);
+          }
+        }
+        job.timer = setTimeout(next, 150);
+      } catch (error) {
+        endLive(false);
+        emptyView("Camera interrupted", error.message);
+      }
+    }
+    next();
+  } catch (error) {
+    if (job !== live) return;
+    endLive(false);
+    if (source.childElementCount) toast(error.message);
+    else emptyView("Camera unavailable", error.message);
+  }
+}
+
+async function showPhoto(getImage, sample) {
+  const request = ++photoRequest;
+  try {
+    const image = await getImage();
+    if (request !== photoRequest) return;
+    if (!sample) {
+      const value = scanQR(image);
+      if (isModelCode(value)) {
+        loadCode(value, true);
+        return;
+      }
+      image.alt = "Selected photo";
+    }
+    endLive(false);
+    showStill(image, sample);
+  } catch (error) {
+    if (request === photoRequest) toast(error.message);
+  }
+}
+
+$("#pick").onclick = () => $("#photo-file").click();
 $("#photo-file").onchange = event => {
   const file = event.target.files[0];
   event.target.value = "";
   if (file) showPhoto(() => loadImage(file));
 };
-$("#live").onclick = async () => {
-  if (live) return endLive();
-  loadID++;
-  message("#error");
-  const job = live = { video: el("video") };
-  $("#live").setAttribute("aria-pressed", "true");
-  $("#live").replaceChildren(icon("CircleStop"), el("span", "", "Stop camera"));
-  $("#image-type").hidden = false;
-  text("#image-type", "Starting…");
-  try {
-    const stream = await startCamera(job.video, () => live === job);
-    if (!stream || job !== live) return stopCamera(job.video);
-    stream.getVideoTracks()[0].onended = endLive;
-    $("#source").replaceChildren(job.video);
-    text("#image-type", "Live");
-    all("#photos button").forEach(button => button.setAttribute("aria-pressed", false));
-    function next() {
-      if (job !== live) return;
-      try {
-        if (job.video.readyState >= 2) classify(pixels(job.video));
-        job.timer = setTimeout(next, 160);
-      } catch (error) {
-        endLive();
-        message("#error", error.message);
-      }
-    }
-    next();
-  } catch (error) {
-    if (job === live) {
-      endLive();
-      message("#error", error.message);
-    }
-  }
-};
 
 const reader = $("#reader");
-function stopScanning() {
-  if (!scanner) return;
-  clearTimeout(scanner.timer);
-  stopCamera(scanner.video);
-  scanner = null;
-  $("#scan-view").replaceChildren();
-  $("#scan-view").hidden = true;
-  $("#scan-start").replaceChildren(icon("ScanLine"), "Use camera");
-}
-
-function stopAll() {
-  endLive();
-  stopScanning();
-}
-document.addEventListener("visibilitychange", () => { if (document.hidden) stopAll(); });
-window.addEventListener("pagehide", stopAll);
-let qrLoadID = 0;
-reader.addEventListener("close", () => {
-  stopScanning();
-  qrLoadID++;
-  $("#code-input").value = "";
-  $("#paste").open = false;
-});
 $("#read-open").onclick = () => {
   message("#scan-error");
+  $("#code-input").value = "";
   openDialog(reader);
+  $("#code-input").focus();
 };
-function acceptQR(value) {
-  stopScanning();
+$("#paste").onsubmit = event => {
+  event.preventDefault();
   try {
-    const model = modelFromText(value);
-    activate(model, {save:true});
-    reader.close();
-    toast("Loaded " + model.name);
+    loadCode($("#code-input").value, true);
   } catch (error) {
     message("#scan-error", error.message);
-  }
-}
-$("#paste-load").onclick = () => acceptQR($("#code-input").value);
-$("#scan-start").onclick = async () => {
-  if (scanner) return stopScanning();
-  qrLoadID++;
-  const job = scanner = { video: el("video") };
-  message("#scan-error");
-  $("#scan-view").replaceChildren(job.video);
-  $("#scan-view").hidden = false;
-  $("#scan-start").replaceChildren(icon("CircleStop"), "Stop camera");
-  function failed(error) {
-    if (scanner !== job) return;
-    stopScanning();
-    message("#scan-error", error.message);
-  }
-  try {
-    const stream = await startCamera(job.video, () => scanner === job);
-    if (!stream || job !== scanner) return stopCamera(job.video);
-    stream.getVideoTracks()[0].onended = stopScanning;
-    function readFrame() {
-      if (job !== scanner) return;
-      try {
-        const value = scanQR(job.video);
-        if (value) acceptQR(value);
-        else job.timer = setTimeout(readFrame, 260);
-      } catch (error) { failed(error); }
-    }
-    readFrame();
-  } catch (error) { failed(error); }
-};
-$("#scan-pick").onclick = () => { stopScanning(); $("#qr-file").click(); };
-$("#qr-file").onchange = async event => {
-  const file = event.target.files[0];
-  if (!file) return;
-  event.target.value = "";
-  const id = ++qrLoadID;
-  try {
-    const image = await loadImage(file);
-    if (id !== qrLoadID) return;
-    const value = scanQR(image);
-    if (!value) throw new Error("No QR code found. Choose a clear image that includes the full code and its border.");
-    acceptQR(value);
-  } catch (error) {
-    if (id === qrLoadID) message("#scan-error", error.message);
   }
 };
 
 loadHash();
-const initialPhoto = builtin(current)?.photo ?? "sample-03";
-$('#photos [data-id="' + initialPhoto + '"]').click();
+if (demo) {
+  for (const [id, alt] of photos) {
+    const img = new Image();
+    img.alt = alt;
+    img.src = "assets/" + id + ".jpg";
+    const button = el("button");
+    button.dataset.id = id;
+    button.append(img);
+    button.onclick = () => showPhoto(async () => {
+      const display = img.cloneNode();
+      await display.decode();
+      return display;
+    }, id);
+    $("#photos").append(button);
+  }
+  const initialPhoto = builtin(current)?.photo ?? "sample-03";
+  $('#photos [data-id="' + initialPhoto + '"]').click();
+} else {
+  $("#live").onclick = () => live ? endLive() : beginLive();
+  // A background tab must not request camera access until it is first seen.
+  if (document.hidden) document.addEventListener("visibilitychange", beginLive, { once: true });
+  else beginLive();
+  document.addEventListener("visibilitychange", () => { if (document.hidden) endLive(); });
+  window.addEventListener("pagehide", () => endLive());
+}
 
 // All share actions use the configuration shown in the QR preview.
 let share;
