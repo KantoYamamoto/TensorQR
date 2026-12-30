@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild the five TensorQR Embedded classifiers for the browser."""
+"""Rebuild the TensorQR Embedded classifiers for the browser."""
 
 import argparse
 from pathlib import Path
@@ -12,7 +12,8 @@ from measure import find_linker
 
 HERE = Path(__file__).resolve().parent
 OUTPUT = HERE.parent / "docs" / "embedded"
-MODELS = ("current", "unary", "packed", "folded", "tiny")
+MODELS = ("current", "unary", "packed", "folded", "tiny",
+          "banana-web", "banana-linear", "banana-int", "banana-one")
 
 
 def build(output):
@@ -29,7 +30,7 @@ def build(output):
             subprocess.run([*linker, "--no-entry", "--export=tq_predict", "--export=__heap_base",
                             "--strip-all", "-o", folder / (name + ".wasm"), obj], check=True)
 
-        # Keep the deployed set intact until all five builds have succeeded.
+        # Keep the deployed set intact until all builds have succeeded.
         output.mkdir(parents=True, exist_ok=True)
         for name in MODELS:
             module = name + ".wasm"

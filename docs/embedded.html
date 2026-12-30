@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Compare Flash, stack use, QR size and accuracy for five Cortex-M4F image classifiers. Test them on photos or live video offline.">
+  <meta name="description" content="Compare Flash, stack use, QR size and accuracy for Cortex-M4F classifiers. Choose Food &amp; drink or Banana. Test them on photos or live video offline.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>TensorQR Embedded</title>
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -23,10 +23,14 @@
 </div></header>
 <main class="wrap embedded">
   <h1>TensorQR Embedded</h1>
-  <p class="intro">Compare five Cortex-M4F classifiers. Select a row to try it on the same photo.</p>
+  <p class="intro">Compare Cortex-M4F classifiers. Select a row to try it on the same photo.</p>
   <noscript>Enable JavaScript to compare the classifiers.</noscript>
   <p id="loading" role="status">Loading classifiers…</p>
   <div id="lab" hidden>
+    <div id="targets" role="group" aria-label="Classification task">
+      <button data-target="food"><span aria-hidden="true">🍽️</span>Food &amp; drink</button>
+      <button data-target="banana"><span aria-hidden="true">🍌</span>Banana</button>
+    </div>
     <section aria-labelledby="flash">
       <div class="toolbar">
         <h2 id="flash">Flash usage</h2>
@@ -63,7 +67,7 @@
             <input id="file" type="file" accept="image/*" hidden>
           </div>
         </div>
-        <p class="hint">Scan a QR from this page to switch classifiers, then point the camera at a dish.</p>
+        <p class="hint">Scan a QR from either task to switch classifiers, then center the subject in the frame.</p>
       </section>
       <section aria-labelledby="format">
         <h2 id="format"></h2>
@@ -80,7 +84,10 @@
             <input id="read" type="file" accept="image/*" hidden>
           </div>
         </div>
-        <p class="hint">This page reads all five codes. Only F5 also works in <a href="./">TensorQR</a>.</p>
+        <p class="hint">
+          <span data-task="food">All five codes work here. F5 also works in <a href="./">TensorQR</a>.</span>
+          <span data-task="banana" hidden>All four codes work here. R also works in <a id="use-web" href="./">TensorQR</a> and O1 in <a href="research.html#banana/first/20">Research</a>.</span>
+        </p>
       </section>
     </div>
     <p id="msg" role="alert"></p>
@@ -88,17 +95,26 @@
   <section class="notes" aria-label="Experiment details">
     <details>
       <summary>How we measured Flash and RAM</summary>
-      <p>Flash includes one copy of the inference code and constants, plus the selected number of equally sized, decoded models. Actual sizes vary with labels and weights. Each QR carries one model. All five use error correction M.</p>
+      <p>Flash includes one copy of the inference code and constants, plus the selected number of equally sized, decoded models. Actual sizes vary with labels and weights. Each QR carries one model and uses error correction M.</p>
       <p>RAM includes a 3,072 B image (32 × 32 RGB) and the estimated peak inference stack. The classifiers use no static RAM or heap. To keep one model in RAM instead of Flash, move its byte count from Flash to RAM.</p>
       <p>We compiled each implementation for Cortex-M4F with Clang <code>-Oz</code> and measured its linked size. Stack estimates use compiler reports. These numbers exclude startup, interrupts, camera capture, resizing, QR decoding and storage alignment. We haven’t measured runtime or energy use on a board.</p>
-      <p>F5 uses 120 characters on the QR. Decoding its Base44 text on the device adds 217 B of code. The four experimental formats use binary QR data. The browser runs the bundled C implementations as WebAssembly. Scanning only selects a known model.</p>
+      <p>F5 and R use Base44 text in the QR. The table starts with decoded model bytes and excludes the text decoder. For F5 this decoder adds 217 B of code. The other formats use binary QR data. The browser runs the bundled C implementations as WebAssembly. Scanning only selects a known model.</p>
       <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/embedded">C source and build instructions</a></p>
     </details>
     <details>
       <summary>Test photos and accuracy</summary>
-      <p>Each classifier picks Curry, Beef bowl, Cappuccino or Ramen, even for an unrelated image. Accuracy is the share of correct predictions on the same 140 test photos. The cappuccino photos came from a different dataset, which may make them easier to distinguish.</p>
-      <p>U and P3 preserve the F5 weights. All three agreed on 972 training, validation and test photos. B8 matched F5 on the test set but changed three training predictions and one demo prediction.</p>
-      <p><a href="https://github.com/KantoYamamoto/TensorQR/blob/main/training/compact.md#food-and-drink">Dataset and methodology</a> · <a href="embedded/models.json">Results and confusion matrices</a> · <a href="playground.html#photo-credits">Photo credits</a></p>
+      <div data-task="banana" hidden>
+        <p>All four Banana classifiers use the same 256 <a href="https://storage.googleapis.com/openimages/web/download_v7.html">Open Images</a> test crops as <a href="research.html#banana">Research</a>. Half contain a banana. The other half cover 32 categories with four images each. The models use 32 × 32 RGB input.</p>
+        <p id="breakdown"></p>
+        <p>Keep the banana centered and large in the frame. Color matters, so yellow objects may give false positives and unripe bananas may be missed.</p>
+        <p>The CC0 samples include <a href="https://commons.wikimedia.org/wiki/File:Bunch_of_bananas.JPG">Bunch of bananas</a> by Pdpics.com and <a href="https://commons.wikimedia.org/wiki/File:Nice_banana.jpg">single banana</a> by ProjectManhattan.</p>
+      </div>
+      <div data-task="food">
+        <p>Each classifier picks Curry, Beef bowl, Cappuccino or Ramen, even for an unrelated image. Accuracy is the share of correct predictions on the same 140 test photos. The cappuccino photos came from a different dataset, which may make them easier to distinguish.</p>
+        <p>U and P3 preserve the F5 weights. All three agreed on 972 training, validation and test photos. B8 matched F5 on the test set but changed three training predictions and one demo prediction.</p>
+        <p><a href="https://github.com/KantoYamamoto/TensorQR/blob/main/training/compact.md#food-and-drink">Dataset and methodology</a></p>
+      </div>
+      <p><a href="embedded/models.json">Results and confusion matrices</a> · <a href="playground.html#photo-credits">Photo credits</a></p>
     </details>
   </section>
 </main>

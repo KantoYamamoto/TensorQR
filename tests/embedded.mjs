@@ -7,7 +7,8 @@ const base = new URL(process.env.LOCAL_URL || "http://127.0.0.1:8080/");
 const url = new URL("embedded.html", base).href;
 const asset = path => fileURLToPath(new URL("../docs/" + path, import.meta.url));
 const models = JSON.parse(readFileSync(asset("embedded/models.json"), "utf8"));
-const ids = ["current", "unary", "packed", "folded", "tiny"];
+const ids = ["current", "unary", "packed", "folded", "tiny",
+  "banana-web", "banana-linear", "banana-one", "banana-int"];
 assert.deepEqual(models.map(row => row.id).sort(), ids.toSorted());
 
 for (const engine of [chromium, webkit]) {
@@ -41,7 +42,7 @@ for (const engine of [chromium, webkit]) {
     await prediction("Curry");
     assert.equal(await page.title(), "TensorQR Embedded");
     assert.equal(await page.innerText("h1"), "TensorQR Embedded");
-    assert.equal(await page.locator("#rows button[data-model]").count(), ids.length);
+    assert.equal(await page.locator("#rows button[data-model]").count(), 5);
     await selected("unary");
     assert.deepEqual(await page.locator("#copies option").evaluateAll(options =>
       options.map(option => Number(option.value))), [1, 2, 3, 4, 5, 6, 7, 8]);
@@ -73,21 +74,58 @@ for (const engine of [chromium, webkit]) {
     await page.waitForFunction(() => document.querySelector("#msg")?.textContent.trim());
     await selected("unary");
 
-    for (const { id, model } of models) {
+    const task = name => page.click(`#targets button[data-target="${name}"]`);
+    await task("banana");
+    await selected("banana-web");
+    assert.equal(await page.locator("#rows button[data-model]").count(), 4);
+    assert.ok(page.url().endsWith("#banana"));
+    await prediction("Banana");
+    assert.match(await page.innerText("#stats"), /712 B Flash/);
+    assert.match(await page.innerText("#stats"), /210\/256 correct/);
+    await page.selectOption("#copies", "5");
+    assert.match(await page.innerText("#stats"), /936 B Flash/);
+    await page.selectOption("#copies", "1");
+    await page.reload();
+    await prediction("Banana");
+    await selected("banana-web");
+    assert.equal(await page.getAttribute("#pick", "data-outcome"), "positive");
+    await page.locator("#sample button").last().click();
+    await prediction("not Banana");
+    assert.equal(await page.getAttribute("#pick", "data-outcome"), "negative");
+    await task("food");
+    await prediction("Curry");
+    assert.equal(await page.getAttribute("#pick", "data-outcome"), null);
+    await task("banana");
+    await prediction("not Banana");
+    await page.setInputFiles("#file", asset("research/banana.png"));
+    await prediction("Banana");
+
+    let bananaQR;
+    for (const { id, task: category, model } of models) {
+      await task(category);
       await row(id).click();
       await selected(id);
       const png = await download("#download", ".png");
-      // Force the reader to switch models even when the prediction stays the same.
-      const other = id === "unary" ? "current" : "unary";
-      await row(other).click();
-      await selected(other);
+      if (id === "banana-web") bananaQR = png;
+      // Scan from the other task, keeping the uploaded photo in view.
+      await task(category === "food" ? "banana" : "food");
       await page.setInputFiles("#read", { name: "model.png", mimeType: "image/png", buffer: png });
       await selected(id);
       assert.equal((await page.textContent("#msg")).trim(), "");
+      assert.equal(await page.getAttribute("#view img", "alt"), "Your photo");
+      if (category === "banana") await prediction("Banana");
       assert.deepEqual(await download("#raw", ".bin"), Buffer.from(model, "base64"), id);
     }
+    await page.click("#use-web");
+    await page.waitForFunction(() => document.querySelector("#model-open .current-name")?.textContent === "Banana");
+    await page.goto(base.href);
+    await page.waitForFunction(() => document.querySelector("#model-open .current-name")?.textContent === "Curry");
+    await page.setInputFiles("#photo-file", { name: "banana.png", mimeType: "image/png", buffer: bananaQR });
+    await page.waitForFunction(() => document.querySelector("#model-open .current-name")?.textContent === "Banana");
+    await page.setInputFiles("#photo-file", asset("research/banana2.png"));
+    await page.waitForFunction(() => document.querySelector("#label")?.textContent === "Banana");
     assert.deepEqual(errors, []);
-    console.log(engine.name(), "Embedded · offline reload, layout, Flash totals, photos and five QR round trips OK");
+    console.log(engine.name(), "Embedded · offline reload, layout, Flash totals, photos, nine QR round trips and Banana in the main app OK");
   } finally {
     await browser.close();
   }

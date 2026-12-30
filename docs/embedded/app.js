@@ -5,13 +5,30 @@ import {createLiveByteScanner, loadImage, pixels, scanQRBytes, startCamera, stop
 
 const $ = selector => document.querySelector(selector);
 const bytes = n => n.toLocaleString("en-US") + " B";
-const labels = ["Curry", "Beef bowl", "Cappuccino", "Ramen"];
+const tasks = {
+  food: {
+    title: "Food & drink", initial: "unary",
+    labels: ["Curry", "Beef bowl", "Cappuccino", "Ramen"],
+    photos: [["assets/sample-03.jpg", "Curry"], ["assets/sample-07.jpg", "Beef bowl"],
+      ["assets/sample-13.jpg", "Cappuccino"], ["assets/sample-10.jpg", "Ramen"]]
+  },
+  banana: {
+    title: "Banana", initial: "banana-web",
+    labels: ["not Banana", "Banana"],
+    photos: [["research/banana.png", "Bunch of bananas"], ["research/banana2.png", "Single banana"],
+      ["assets/mug.jpg", "Mug"], ["assets/cat.jpg", "Tabby cat"]]
+  }
+};
 const formats = {
   current: ["F5 · Web", "The main app’s classifier. Its compact weights take more code to unpack."],
   unary: ["U · Unary", "Short codes for common weights keep the QR at V5 and save 303 B of inference code over F5."],
   packed: ["P3 · Fixed", "Three bits per weight make decoding simpler. The model needs a V6 code."],
   folded: ["B8 · Folded", "Precomputing the color and crop transforms saves code and stack space at the cost of a larger QR."],
-  tiny: ["I · Integer", "Nine features and integer arithmetic give the smallest footprint, with lower accuracy."]
+  tiny: ["I · Integer", "Nine features and integer arithmetic give the smallest footprint, with lower accuracy."],
+  "banana-web": ["R · Web", "The main app can read this QR. It compares color distributions across the full image and the center."],
+  "banana-linear": ["H · Edges", "This model combines color and edge patterns in the center and the surrounding area."],
+  "banana-one": ["O1 · Single", "The 13 B Research model uses one feature. It counts pixels in a single color band near the center."],
+  "banana-int": ["J · Color", "One integer filter scores colors in the central 16 × 16 pixels. A yellow object can fool it."]
 };
 
 let models, active, photo, live, request = 0;
@@ -22,16 +39,17 @@ async function fetchAsset(path) {
   return response;
 }
 
-// Only instantiate packaged modules. A scanned QR is matched against the five
-// payloads below and can never provide executable code or a URL.
+// Only instantiate packaged modules. Scans can select a known model but
+// never provide executable code or a URL.
 async function prepare(row) {
-  const {id, version, matrix} = row;
-  if (!Object.hasOwn(formats, id)) throw new Error("Unknown format.");
+  const {id, task, version, matrix} = row;
+  if (!Object.hasOwn(formats, id) || !Object.hasOwn(tasks, task)) throw new Error("Unknown format.");
   const [name, explanation] = formats[id];
   const data = Uint8Array.from(atob(row.model), c => c.charCodeAt(0));
-  const alpha = id === "current";
-  const payload = alpha ? new TextEncoder().encode("TQV:" + encodeBase44(data)) : data;
-  const qr = makeImage(payload, version, alpha);
+  const alpha = id === "current" || id === "banana-web";
+  const text = alpha ? "TQV:" + encodeBase44(data) : "";
+  const qr = makeImage(alpha ? new TextEncoder().encode(text) : data, version, alpha);
+  if (id === "banana-web") $("#use-web").href = "./#" + text.replaceAll("%", "%25");
   const wasm = await fetchAsset(id + ".wasm");
   const {instance} = await WebAssembly.instantiate(await wasm.arrayBuffer());
   const {memory, __heap_base, tq_predict} = instance.exports;
@@ -41,7 +59,7 @@ async function prepare(row) {
   ram.set(data, address);
   function predict(rgb) {
     ram.set(rgb, input);
-    return labels[tq_predict(address, data.length, input)] ?? "—";
+    return tq_predict(address, data.length, input);
   }
 
   const hits = matrix.reduce((sum, line, i) => sum + line[i], 0);
@@ -61,8 +79,9 @@ async function prepare(row) {
 function updateChart() {
   const n = Number($("#copies").value);
   const total = row => row.code + n * row.data.length;
-  const max = Math.max(...models.map(total));
-  for (const row of models) {
+  const rows = tasks[active.task].rows;
+  const max = Math.max(...rows.map(total));
+  for (const row of rows) {
     const {button, code, data, stack, version, name, accuracy} = row;
     const [program, weights] = button.querySelectorAll("i");
     program.style.width = 100 * code / max + "%";
@@ -86,12 +105,41 @@ function updateChart() {
 }
 
 function classify(image) {
-  const label = active.predict(pixels(image));
-  if ($("#pick").textContent !== label) $("#pick").textContent = label;
+  const index = active.predict(pixels(image));
+  const label = tasks[active.task].labels[index] ?? "—";
+  const pick = $("#pick");
+  if (pick.textContent !== label) pick.textContent = label;
+  if (active.task === "banana") pick.dataset.outcome = index === 1 ? "positive" : "negative";
+  else delete pick.dataset.outcome;
+}
+
+function changeTask(key) {
+  const task = tasks[key];
+  $("#test").textContent = task.title;
+  for (const button of $("#targets").children) {
+    button.setAttribute("aria-pressed", button.dataset.target === key);
+  }
+  for (const note of document.querySelectorAll("[data-task]")) note.hidden = note.dataset.task !== key;
+  $("#rows").replaceChildren(...task.rows.map(row => row.button));
+  $("#sample").replaceChildren(...task.samples);
+  // Keep the user's photo or live stream when switching tasks. Only replace
+  // bundled samples, which belong to a specific task.
+  if (!photo || photo.dataset.sample) photo = task.photo;
+  displayPhoto();
+  const hash = key === "banana" ? "#banana" : "";
+  if (location.hash !== hash) history.replaceState(null, "", location.pathname + location.search + hash);
 }
 
 function select(row) {
+  const previous = active?.task;
   active = row;
+  tasks[row.task].selected = row;
+  if (previous !== row.task) changeTask(row.task);
+  if (row.task === "banana") {
+    const [[tn, fp], [fn, tp]] = row.matrix;
+    $("#breakdown").textContent = row.name + " recognized " + tp + " of " + (tp + fn) +
+      " banana photos and correctly rejected " + tn + " of " + (tn + fp) + " other photos.";
+  }
   $("#msg").textContent = "";
   updateChart();
   $("#prediction").textContent = row.name + " prediction";
@@ -99,12 +147,12 @@ function select(row) {
   $("#size").textContent = "V" + row.version + "-M · " + bytes(row.data.length) + " model";
   $("#explain").textContent = row.explanation;
   $("#qr").src = $("#enlarged img").src = row.qr.src;
-  const filename = "tensorqr-food-" + row.id;
+  const filename = "tensorqr-" + (row.task === "food" ? "food-" : "") + row.id;
   $("#download").href = row.qr.src;
   $("#download").download = filename + ".png";
   $("#raw").href = "data:application/octet-stream;base64," + row.model;
   $("#raw").download = filename + ".bin";
-  if (live?.video.readyState >= 2) classify(live.video);
+  if (live?.video.readyState >= 2 && live.video.videoWidth && live.video.videoHeight) classify(live.video);
   else if (photo) classify(photo);
 }
 
@@ -116,9 +164,14 @@ function recognize(payload) {
 function showPhoto(image) {
   classify(image);
   photo = image;
-  $("#view").replaceChildren(photo);
+  if (image.dataset.sample) tasks[active.task].photo = image;
+  displayPhoto();
+}
+
+function displayPhoto() {
+  if (!live) $("#view").replaceChildren(photo);
   for (const button of $("#sample").children) {
-    button.setAttribute("aria-pressed", button.firstChild.src === image.src);
+    button.setAttribute("aria-pressed", !live && button.firstChild.src === photo.src);
   }
 }
 
@@ -135,8 +188,7 @@ function endLive() {
   stopCamera(live.video);
   live = null;
   cameraState(false);
-  if (photo) showPhoto(photo);
-  else $("#view").replaceChildren();
+  showPhoto(photo);
 }
 
 async function toggleCamera() {
@@ -151,7 +203,7 @@ async function toggleCamera() {
     if (!stream || job !== live) return stopCamera(video);
     stream.getVideoTracks()[0].onended = () => { if (live === job) endLive(); };
     $("#view").replaceChildren(video);
-    for (const button of $("#sample").children) button.setAttribute("aria-pressed", false);
+    displayPhoto();
     let last, misses = 0, nextScan = 0;
     job.scanner = createLiveByteScanner(payload => {
       if (job !== live) return;
@@ -193,14 +245,8 @@ async function openImage(source, isQR = false) {
   const current = ++request;
   $("#msg").textContent = "";
   try {
-    let image;
-    if (source instanceof File) {
-      image = await loadImage(source);
-      image.alt = "Your photo";
-    } else {
-      image = source.cloneNode();
-      await image.decode();
-    }
+    const image = await loadImage(source);
+    image.alt = "Your photo";
     if (current !== request) return;
     if (isQR) {
       const row = recognize(scanQRBytes(image));
@@ -218,21 +264,35 @@ async function openImage(source, isQR = false) {
 async function init() {
   const response = await fetchAsset("models.json");
   models = await Promise.all((await response.json()).map(prepare));
-  for (const row of models) {
-    row.button.onclick = () => select(row);
-    $("#rows").append(row.button);
+  for (const row of models) row.button.onclick = () => select(row);
+  await Promise.all(Object.entries(tasks).map(async ([key, task]) => {
+    task.rows = models.filter(row => row.task === key);
+    task.selected = task.rows.find(row => row.id === task.initial);
+    task.samples = await Promise.all(task.photos.map(async ([src, label], i) => {
+      const image = new Image();
+      image.alt = label;
+      image.src = src;
+      image.dataset.sample = key;
+      await image.decode();
+      if (i === 0) task.photo = image;
+      const button = document.createElement("button");
+      button.append(image.cloneNode());
+      button.onclick = () => {
+        request++;
+        $("#msg").textContent = "";
+        endLive();
+        showPhoto(image);
+      };
+      return button;
+    }));
+  }));
+  for (const button of $("#targets").children) {
+    button.onclick = () => select(tasks[button.dataset.target].selected);
   }
+  const fromHash = () => select((location.hash === "#banana" ? tasks.banana : tasks.food).selected);
+  window.addEventListener("hashchange", fromHash);
+  fromHash();
   $("#copies").onchange = updateChart;
-  select(models.find(row => row.id === "unary"));
-  ["03", "07", "13", "10"].forEach((id, i) => {
-    const image = new Image();
-    image.alt = labels[i];
-    image.src = "assets/sample-" + id + ".jpg";
-    const button = document.createElement("button");
-    button.append(image);
-    button.onclick = () => openImage(image);
-    $("#sample").append(button);
-  });
   for (const [trigger, input] of [["#photo", "#file"], ["#scan", "#read"]]) {
     const picker = $(input);
     $(trigger).onclick = () => picker.click();
@@ -247,7 +307,6 @@ async function init() {
   const dialog = $("#enlarged");
   $("#zoom").onclick = () => dialog.showModal();
   dialog.onclick = event => { if (event.target !== dialog.querySelector("img")) dialog.close(); };
-  await openImage($("#sample img"));
   $("#lab").hidden = false;
   $("#loading").hidden = true;
 }

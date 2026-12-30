@@ -52,7 +52,7 @@ The models were retrained, so individual predictions can change. On the same 140
 
 ## TensorQR Embedded
 
-[Compare five implementations](https://kantoyamamoto.github.io/TensorQR/embedded.html) of the Food & drink classifier. Change the number of stored models to see how code and model data share Flash. Select a row to try the classifier on a photo, download the model or save its QR. Use the Embedded page to scan the experimental codes. Only F5 also loads in the main app.
+Compare five [Food & drink](https://kantoyamamoto.github.io/TensorQR/embedded.html) classifiers and four [Banana](https://kantoyamamoto.github.io/TensorQR/embedded.html#banana) classifiers. Change the number of stored models to see how code and model data share Flash. Select a row to try the classifier on a photo, download the model or save its QR. Use the Embedded page to scan the experimental codes. F5 and R also load in the main app. O1 uses the original V1 Banana code from Research.
 
 The page runs the [C implementations](embedded/README.md) as WebAssembly on your device. The Flash and stack figures come from separate Cortex-M4F builds. They exclude the camera and QR reader.
 

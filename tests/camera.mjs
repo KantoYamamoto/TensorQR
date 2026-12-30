@@ -182,6 +182,9 @@ try {
   // Embedded's experimental codes contain raw bytes. Exercise the live
   // scanner offline, with a held code, then switch back to the sample.
   await page.goto(new URL("embedded.html", base).href);
+  await click('[data-target="banana"]');
+  const bananaCode = await page.getAttribute("#qr", "src");
+  await click('[data-target="food"]');
   await click('[data-model="folded"]');
   const binaryCode = await page.getAttribute("#qr", "src");
   await click('[data-model="unary"]');
@@ -192,6 +195,13 @@ try {
   await click('[data-model="packed"]');
   await pointAt("assets/sample-10.jpg");
   await page.waitForFunction(() => document.querySelector("#pick").textContent === "Ramen");
+  await pointAt(bananaCode);
+  await page.waitForSelector('[data-model="banana-web"][aria-pressed=true]');
+  await pointAt("research/banana.png");
+  await page.waitForFunction(() => document.querySelector("#pick").textContent === "Banana");
+  await pointAt("assets/mug.jpg");
+  await page.waitForFunction(() => document.querySelector("#pick").textContent === "not Banana");
+  assert.equal(await page.evaluate(() => window.cameraRequests), 1);
   await pointAt("examples/food.png");
   await page.waitForSelector('[data-model="current"][aria-pressed=true]');
   await click("#camera");

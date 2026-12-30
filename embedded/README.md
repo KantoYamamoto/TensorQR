@@ -2,11 +2,13 @@
 
 [Compare the classifiers](https://kantoyamamoto.github.io/TensorQR/embedded.html) · [Model bytes and test results](../docs/embedded/models.json) · [Dataset and limitations](../training/compact.md#food-and-drink)
 
-These five C implementations classify a 32 × 32 photo as Curry, Beef bowl, Cappuccino or Ramen. Each QR holds a model. The device supplies the corresponding inference code. The browser runs the same C code compiled to WebAssembly.
+Choose [Food & drink](https://kantoyamamoto.github.io/TensorQR/embedded.html) for four-way classification or [Banana](https://kantoyamamoto.github.io/TensorQR/embedded.html#banana) for a yes/no decision. Both use 32 × 32 RGB images. Each QR holds a model. The device supplies the corresponding inference code. The browser runs the same C code compiled to WebAssembly.
 
-## Choosing a format
+## Comparing memory and accuracy
 
 All sizes are in bytes. Flash includes the linked Cortex-M4F code, constants and **one decoded model** stored contiguously. All QR codes use error correction M.
+
+### Food & drink
 
 | Format | QR | Model | Code | Flash | Stack | Correct |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -22,6 +24,31 @@ All sizes are in bytes. Flash includes the linked Cortex-M4F code, constants and
 
 The test photos cover only four categories. Cappuccinos came from a different source than the other dishes. The classifiers always pick one label for a valid input, including unrelated photos. The matrices in [models.json](../docs/embedded/models.json) use actual labels as rows and predictions as columns.
 
+### Banana
+
+| Format | QR | Model | Code | Flash | Stack | Banana | Other | Correct |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [R · Web](banana-web/predict.c) | V4 | 56 | 656 | 712 | 112 | 108/128 | 102/128 | 210/256 |
+| [H · Edges](banana-linear/predict.c) | V5 | 82 | 644 | 726 | 220 | 100/128 | 104/128 | 204/256 |
+| [O1 · Single](banana-one/predict.c) | V1 | 13 | 210 | 223 | 20 | 108/128 | 98/128 | 206/256 |
+| [J · Color](banana-int/predict.c) | V1 | 13 | 170 | 183 | 36 | 96/128 | 105/128 | 201/256 |
+
+- **R** uses 22 histogram counts from the [main app’s feature bank](../docs/research/legacy/hotdog/alt/vote.js) and 4-bit weights. This C implementation supports the subset of R used by this model. The QR also loads in the main app.
+- **H** combines hue, brightness and edge statistics from the center and perimeter with 72 signed byte weights.
+- **O1** reuses the [V1 Banana model from Research](https://kantoyamamoto.github.io/TensorQR/research.html#banana/first/20) byte for byte. It counts pixels in one color band within the center 18 × 18 square.
+- **J** sums positive responses from one integer color filter over the center 16 × 16 square.
+
+All four use the same [Open Images](https://storage.googleapis.com/openimages/web/download_v7.html) crops as the original Research experiment. We used 420 positive and 420 negative training images, 64 of each for validation and 128 of each for testing. Test negatives cover 32 categories equally. The results describe centered objects. Yellow backgrounds or objects can trigger false positives. The matrix order is `not Banana`, `Banana`. Model selection and threshold fitting used only training and validation images.
+
+To refit the three new models, supply balanced `train32.bin` and `val32.bin` files in a directory named `crops`. Each record contains a single label byte (0 for other, 1 for banana) followed by 3,072 RGB bytes. Run the commands below from the repository root. The photos are not bundled. The published models can be used directly without training.
+
+```sh
+node embedded/banana-web/train.mjs crops banana-web.bin
+node embedded/banana-int/fit.mjs crops banana-int.bin
+cc -O2 embedded/banana-linear/train.c -lm -o fit-edges
+./fit-edges crops/train32.bin crops/val32.bin > banana-linear.bin
+```
+
 ## Use the C interface
 
 Compile one implementation at a time. Each exports the same entry point.
@@ -30,9 +57,9 @@ Compile one implementation at a time. Each exports the same entry point.
 int tq_predict(const unsigned char *model, unsigned length, const unsigned char *rgb);
 ```
 
-Pass the decoded `model` bytes from the matching entry in [models.json](../docs/embedded/models.json), where they are stored in Base64. Pass the byte count and 3,072 interleaved RGB bytes in row order. The result is 0–3 in the label order above, with ties going to the first label. A rejected input returns −1. The caller must supply the full image buffer.
+Pass the decoded `model` bytes from the matching entry in [models.json](../docs/embedded/models.json), where they are stored in Base64. Pass the byte count and 3,072 interleaved RGB bytes in row order. Food & drink returns 0–3 for Curry, Beef bowl, Cappuccino and Ramen, with ties going to the first label. Banana returns 1 above the threshold and 0 otherwise. A rejected input returns −1. The caller must supply the full image buffer.
 
-The main TensorQR app reads F5 as `TQV:` followed by Base44. To accept that exact QR text, compile [transport.c](transport.c) by itself and pass the text length without a trailing NUL. This build uses 1,456 bytes of code and constants and 704 bytes of stack. Storing the 120-character code takes the Flash total to 1,576 bytes. U, P3, B8 and I use raw QR byte segments that can contain zeros.
+The main TensorQR app reads F5 and R as `TQV:` followed by Base44. To accept the F5 QR text directly, compile [transport.c](transport.c) by itself and pass the text length without a trailing NUL. This build uses 1,456 bytes of code and constants and 704 bytes of stack. Storing the 120-character code takes the Flash total to 1,576 bytes. For R, decode the [Base44 text](../docs/base44.js) first. U, P3, B8, I, H, O1 and J use raw QR byte segments that can contain zeros.
 
 ## Measure Cortex-M4F size
 
@@ -44,7 +71,7 @@ for src in embedded/current.c embedded/*/predict.c embedded/transport.c; do
 done
 ```
 
-[measure.py](measure.py) reports the linked Flash span including alignment gaps, excluding the model. Check `linked` and `unresolved` before comparing. If linking fails, the script estimates the footprint from object sections. It estimates stack use by summing compiler frame sizes along the longest direct call chain. All five builds use zero static RAM and allocate no heap memory.
+[measure.py](measure.py) reports the linked Flash span including alignment gaps, excluding the model. Check `linked` and `unresolved` before comparing. If linking fails, the script estimates the footprint from object sections. It estimates stack use by summing compiler frame sizes along the longest direct call chain. All nine builds use zero static RAM and allocate no heap memory.
 
 Add 3,072 bytes of RAM for a buffered image. If the model lives in RAM, add its size there and count only the code in Flash. For U that gives 3,444 bytes of RAM and 936 bytes of Flash. Budget separately for camera and QR handling, resizing, startup, callers, interrupts and device-specific storage alignment. These figures describe compiled code and estimated stack use. Runtime and energy consumption on hardware remain unmeasured.
 
@@ -56,7 +83,7 @@ Use Clang with the `wasm32` target and `wasm-ld` or LLD with WebAssembly support
 python3 -B embedded/wasm.py
 ```
 
-This writes `current.wasm`, `unary.wasm`, `packed.wasm`, `folded.wasm` and `tiny.wasm` under `docs/embedded/`. Use `--out DIRECTORY` for a separate build. WebAssembly file sizes differ from the Arm Flash measurements.
+This writes one `.wasm` file per model ID under `docs/embedded/`. Use `--out DIRECTORY` for a separate build. WebAssembly file sizes differ from the Arm Flash measurements.
 
 ## Check a local prediction
 

@@ -4,8 +4,15 @@ main.embedded { margin-block: 0 auto; padding-block: 16px 44px; font-variant-num
 .embedded p { color: var(--muted); }
 .intro { margin-top: 10px; font-size: 17px; }
 #loading { margin-top: 32px; }
+#targets { display: flex; gap: clamp(16px, 3vw, 35px); border-bottom: 1px solid var(--line); margin-top: 18px; }
+#targets button {
+  display: flex; align-items: center; gap: 8px; padding: 10px 4px; margin-bottom: -1px;
+  color: var(--muted); border-bottom: 3px solid transparent; font-size: 16px; font-weight: 600;
+}
+#targets span { font: 24px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+#targets [aria-pressed=true] { color: var(--accent); border-bottom-color: currentColor; }
 .toolbar, .key, .toolbar label, .key span, #stats, .save { display: flex; align-items: center; }
-.toolbar { gap: 12px 22px; margin: 28px 0 12px; }
+.toolbar { gap: 12px 22px; margin: 18px 0 12px; }
 .key, .toolbar label { gap: 10px; font-size: 14px; color: var(--muted); }
 .toolbar label { margin-left: auto; }
 #copies {
@@ -79,6 +86,9 @@ main.embedded { margin-block: 0 auto; padding-block: 16px 44px; font-variant-num
 @media (max-width: 600px) {
   main.embedded { padding-top: 12px; }
   .intro { font-size: 15px; }
+  #targets { margin-top: 10px; }
+  #targets button { font-size: 14px; gap: 6px; }
+  #targets span { font-size: 21px; }
   .toolbar { flex-wrap: wrap; margin-block: 18px 8px; gap: 8px; }
   .key { order: 1; width: 100%; }
   .key, .toolbar label { font-size: 13px; }

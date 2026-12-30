@@ -1,6 +1,6 @@
 // Only cache this project's static resources. Gallery data is never cached here.
 const prefix = "tensorqr-web:";
-const cacheName = prefix + "26";
+const cacheName = prefix + "27";
 const files = [
   "./", "index.html", "demo.html", "playground.html", "credits.html", "style.css", "creator.css", "manifest.webmanifest",
   "playground.css", "playground.js", "assets/hotdogs.jpg", "assets/nigiri.jpg",
@@ -15,6 +15,7 @@ const files = [
   "examples/cat.png", "examples/mug.png", "examples/food.png",
   "embedded.html", "embedded/app.js", "embedded/style.css", "embedded/models.json",
   "embedded/current.wasm", "embedded/unary.wasm", "embedded/packed.wasm", "embedded/folded.wasm", "embedded/tiny.wasm",
+  "embedded/banana-web.wasm", "embedded/banana-linear.wasm", "embedded/banana-one.wasm", "embedded/banana-int.wasm",
   "research/qr/image.js", "research.html", "research/app.js", "research/banana.png",
   "research/banana2.png", "research/catalog.js", "research/legacy/hotdog/alt/vote.js",
   "research/legacy/hotdog/cnn/model.js", "research/legacy/hotdog/detail.js", "research/legacy/hotdog/features.js",
