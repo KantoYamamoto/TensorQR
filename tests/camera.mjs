@@ -46,6 +46,16 @@ try {
   const pointAt = src => page.evaluate(src => window.pointAt(src), src);
   const result = label => page.waitForFunction(expected => document.querySelector("#label")?.textContent === expected, label);
   const thumbnail = () => page.locator("#pixels").evaluate(canvas => canvas.toDataURL());
+  async function assertCameraCleared() {
+    assert.ok(await page.evaluate(() => window.stopped()));
+    assert.equal(await page.locator("#source > *").count(), 0);
+    assert.equal(await page.innerText("#camera-status"), "Camera off");
+    assert.equal(await page.innerText("#label"), "—");
+    assert.equal(await page.innerText("#score"), "—");
+    assert.ok(await page.isDisabled("#score-open"));
+    assert.ok(await page.locator("#pixels").evaluate(canvas =>
+      canvas.getContext("2d").getImageData(0, 0, 32, 32).data.every(byte => byte === 0)));
+  }
 
   await page.goto(base);
   await result("Curry");
@@ -78,17 +88,7 @@ try {
   await click("#options .model-row:first-child");
   await result("not Curry");
   await click("#live");
-  assert.ok(await page.evaluate(() => window.stopped()));
-  assert.ok(await page.isVisible("#source canvas"));
-  assert.equal(await page.innerText("#image-type"), "Paused");
-
-  // Thumbnail values must be the actual RGB model input for the paused frame.
-  assert.ok(await page.evaluate(async () => {
-    const { pixels } = await import("./media.js");
-    const rgb = pixels(document.querySelector("#source canvas"));
-    const rgba = document.querySelector("#pixels").getContext("2d").getImageData(0, 0, 32, 32).data;
-    return rgb.every((value, i) => rgba[i + Math.floor(i/3)] === value);
-  }));
+  await assertCameraCleared();
 
   await click("#live");
   await result("Curry");
@@ -100,6 +100,13 @@ try {
   await result("Sushi");
   assert.ok(await page.evaluate(() => window.stopped()));
   assert.equal(await page.innerText("#live"), "Start camera");
+  // Opening a photo replaces the camera frame and shows its own model input.
+  assert.ok(await page.evaluate(async () => {
+    const { pixels } = await import("./media.js");
+    const rgb = pixels(document.querySelector("#source img"));
+    const rgba = document.querySelector("#pixels").getContext("2d").getImageData(0, 0, 32, 32).data;
+    return rgb.every((value, i) => rgba[i + Math.floor(i/3)] === value);
+  }));
 
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await page.context().setOffline(true);
@@ -142,7 +149,7 @@ try {
   await page.waitForURL(modelURL(sushi, base));
   await click("#more-open");
   await click("#create-open");
-  assert.ok(await page.evaluate(() => window.stopped()));
+  await assertCameraCleared();
   assert.deepEqual(errors, []);
   console.log("PASS · live QR switching, thumbnail, camera controls, photo import, offline navigation, permissions");
 } finally {

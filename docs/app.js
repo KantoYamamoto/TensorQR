@@ -307,44 +307,32 @@ function showStill(image, sample) {
   const rgb = pixels(image);
   $("#empty").hidden = true;
   source.replaceChildren(image);
-  badge(sample ? "Demo" : image.tagName === "CANVAS" ? "Paused" : "Photo");
+  badge(sample ? "Demo" : "Photo");
   for (const b of all("#photos button")) b.setAttribute("aria-pressed", b.dataset.id === sample);
   classify(rgb);
 }
 
-// Keep the last view in memory when the user stops the camera. The thumbnail
-// and the score are recomputed from the same square shown in the preview.
-function freezeFrame(video) {
-  const side = Math.min(video.videoWidth, video.videoHeight);
-  if (!side || video.readyState < 2) return;
-  const frame = el("canvas");
-  frame.width = frame.height = Math.min(side, 960);
-  frame.getContext("2d").drawImage(video, (video.videoWidth - side) / 2,
-    (video.videoHeight - side) / 2, side, side, 0, 0, frame.width, frame.height);
-  showStill(frame);
-}
-
-function endLive(freeze = true) {
+function endLive() {
   if (!live) return;
   const job = live;
   live = null;
   clearTimeout(job.timer);
   job.scanner?.close();
-  try {
-    if (freeze && job.started) freezeFrame(job.video);
-  } catch { /* A disconnected camera may no longer have a frame. */ }
   stopCamera(job.video);
   job.video.remove();
   $("#live").setAttribute("aria-pressed", "false");
   $("#live").replaceChildren(icon("Camera"), "Start camera");
+  // A cancelled camera request can leave a user-selected photo in place.
   if (!source.childElementCount) {
     badge();
     emptyView("Camera off", "Start the camera or open a photo.");
     latestRGB = latestResult = null;
     $("#pixels").getContext("2d").clearRect(0, 0, 32, 32);
+    $("#score-info").close();
     $("#score-open").disabled = true;
     text("#score", "—");
     text("#label", "—");
+    $("#label").classList.remove("long");
     delete $("#label").dataset.outcome;
   }
 }
@@ -377,7 +365,6 @@ async function beginLive() {
     const stream = await startCamera(job.video, () => job === live);
     if (!stream || job !== live) return stopCamera(job.video);
     stream.getVideoTracks()[0].onended = () => { if (live === job) endLive(); };
-    job.started = true;
     $("#empty").hidden = true;
     source.replaceChildren(job.video);
     badge("Live");
@@ -411,14 +398,14 @@ async function beginLive() {
         }
         job.timer = setTimeout(next, 150);
       } catch (error) {
-        endLive(false);
+        endLive();
         emptyView("Camera interrupted", error.message);
       }
     }
     next();
   } catch (error) {
     if (job !== live) return;
-    endLive(false);
+    endLive();
     if (source.childElementCount) toast(error.message);
     else emptyView("Camera unavailable", error.message);
   }
@@ -437,7 +424,7 @@ async function showPhoto(getImage, sample) {
       }
       image.alt = "Selected photo";
     }
-    endLive(false);
+    endLive();
     showStill(image, sample);
   } catch (error) {
     if (request === photoRequest) toast(error.message);

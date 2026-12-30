@@ -1,6 +1,6 @@
 // Only cache this project's static resources. Gallery data is never cached here.
 const prefix = "tensorqr-web:";
-const cacheName = prefix + "9";
+const cacheName = prefix + "10";
 const files = [
   "./", "index.html", "demo.html", "credits.html", "style.css", "creator.css", "manifest.webmanifest",
   "app.js", "view.js", "qr-worker.js", "creator.js", "media.js", "gallery.js", "qr.js", "qr-format.js", "model.js", "samples.js",

@@ -156,6 +156,9 @@ export function stopCamera(video) {
   video.srcObject?.getTracks().forEach(track => track.stop());
   video.pause();
   video.srcObject = null;
+  // Discard the last frame in the classification and QR processing buffers.
+  if (photoCanvas) photoCanvas.width = 0;
+  if (qrCanvas) qrCanvas.width = 0;
 }
 
 export async function startCamera(video, isCurrent = () => true) {
