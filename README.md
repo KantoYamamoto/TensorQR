@@ -6,6 +6,12 @@ Scan a QR code to load an image classifier in your browser. The code holds the m
 
 ## Try a model
 
+**[Food & drink](docs/examples/food.png)** compares four dishes in a single five-layer CNN. Try the curry rice, beef bowl, cappuccino and ramen samples. Tap the score to see all four outputs. The model always picks one of these labels, even on unrelated images. [Training and evaluation](training/README.md#food--drink)
+
+<a href="docs/examples/food.png"><img src="docs/examples/food.png" width="270" alt="Food and drink four-class CNN QR code"></a>
+
+The three single-target models answer a yes/no question. Each one can optionally show Maybe.
+
 | Curry | Hot dog | Sushi |
 | --- | --- | --- |
 | [<img src="docs/examples/curry.png" width="270" alt="Curry QR code">](docs/examples/curry.png) | [<img src="docs/examples/hotdog.png" width="270" alt="Hot dog QR code">](docs/examples/hotdog.png) | [<img src="docs/examples/sushi.png" width="270" alt="Sushi QR code">](docs/examples/sushi.png) |
@@ -20,8 +26,8 @@ Scan a code with your phone’s camera. On the same device, save the image and c
 
 ## Create and share a QR code
 
-1. Choose **Create QR**. Enter the target, a threshold and trained weights for the five-layer `conv9` network. **Load Curry example** fills in a working example. Enable **Include Maybe** to add a second, lower threshold.
-2. Choose **Create QR** to see your code. Save the PNG or copy its link before closing the preview. For web codes, you can change **Include Maybe** and its threshold for recipients without changing your current view. The QR preview updates immediately. This choice applies to the PNG, copied link, native share sheet and gallery post. The **iPhone app** format keeps the original two labels for conv9 models.
+1. Open **Create QR** and choose **Single target** or **Four classes**. Enter your trained weights or load the matching example. For a single target, enter a name and threshold, with an optional lower threshold for Maybe. For four classes, enter a model name and four distinct labels in output order. Opening Create QR with a four-class model active fills in its labels and weights.
+2. Choose **Create QR** to see your code. Save the PNG or copy its link before closing the preview. For single-target web codes, you can change **Include Maybe** and its threshold for recipients without changing your current view. The QR preview updates immediately. This choice applies to the PNG, copied link, native share sheet and gallery post. The **iPhone app** format keeps the original two labels for conv9 models. Four-class CNNs use web links and work in the browser on iPhone.
 3. To list the model publicly, select **Publish to gallery → Open GitHub draft**. Review the draft, keep the generated title and model URL, and submit the issue with your GitHub account.
 
 The model is encoded after the `#` in the web link. The browser omits this part when requesting the page. Anyone who receives the link or QR can read the model. Only share data you have permission to distribute.
@@ -30,7 +36,19 @@ To browse submissions, select the model name and open **Gallery**. The gallery c
 
 ## Model format
 
-New web models use `TQR2:` followed by standard Base64 of UTF-8 JSON, up to 1,500 bytes in total. Older `TQR1:` codes, including custom label pairs and color models, remain readable. The iPhone app export uses `TQR1:` and omits the Maybe threshold.
+Web models use a version prefix followed by standard Base64 of UTF-8 JSON, up to 1,500 bytes including the prefix. Older `TQR1:` codes, including custom label pairs and color models, remain readable. The iPhone app export uses `TQR1:` and omits the Maybe threshold. Open **How it works → QR format before Base64** in the app for both JSON examples.
+
+### Four classes (`TQR3:`)
+
+| Field | Meaning |
+| --- | --- |
+| `name` | Model name, up to 60 UTF-8 bytes |
+| `labels` | Array of four distinct labels in output order, up to 36 UTF-8 bytes each |
+| `weights` | 252 packed ASCII characters representing 504 weights |
+
+The label with the highest score wins. Ties go to the first matching label. This format has no threshold or Maybe setting.
+
+### Single target (`TQR2:`)
 
 | Field | Meaning |
 | --- | --- |
@@ -50,7 +68,8 @@ For the Hot dog example, the main threshold is −0.01 and the optional lower th
 The scanner reads model data without following links or executing code. Only the operations defined in [model.js](docs/model.js) are supported.
 
 - **conv9** takes a 32 × 32 RGB center crop. The input channels repeat twice to form six channels. Each layer uses a horizontal 1 × 3 convolution, max pooling, sine and transposition. The successive output channel counts are 6, 6, 6, 6 and 1. Supply a JSON array of 450 weights from −0.5 to 0.5 in steps of 0.125, or 225 packed ASCII characters. Weights run in layer, output channel, input channel and left-to-right order.
-- **palette** remains readable for existing QR codes and saved models. It stores a normalized color histogram in 64 bytes per label and picks the highest cosine similarity. All built-in samples and the web creator use conv9.
+- **conv4** uses the same first four layers and weight order. Its final layer has four outputs. The first 432 weights are shared, followed by four groups of 18 weights in label order. Supply 504 quantized values or 252 packed ASCII characters.
+- **palette** remains readable for existing QR codes and saved models. It stores a normalized color histogram in 64 bytes per label and picks the highest cosine similarity. All built-in samples and the web creator use CNNs.
 
 ## Development
 

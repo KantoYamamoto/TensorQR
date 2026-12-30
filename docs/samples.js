@@ -31,3 +31,15 @@ export const sushi = {
   "threshold": 0.57,
   "weights": "PVXQMH0?YpgbYN[!nPXPdgQPK]Rl>Y\\*WHIhIW@;YZ*;ciMQMQPHY$QC([kKP-TO:L$.W\\+co((;Ic(a>mK%NL-UVY&?B?FpPl(YQP)a90< PL1CPbL$pmWcMc]511o&dQS:EdSljJZ_GOEOR$ ^'e3(PHL'5j$d2(m]m4D#ML'^gJ?$LG^o06-9A6&1 V1'LZ#]0oLdnU;gTLHn,?E1Ao(p-m]`eTNQ9"
 };
+
+export const food = {
+  "kind": "conv4",
+  "labels": [
+    "Curry",
+    "Beef bowl",
+    "Cappuccino",
+    "Ramen"
+  ],
+  "name": "Food & drink",
+  "weights": "-;bchYM6RYHKUlEb-e>Zc(`KgTSQ4WN;U?P2:YH3[$>VCH'Qn>5-`hji7%KE'OPdVl=U&ogZoi7HXO#1$e2CJKHko'?AP<T_FlV(ml >';cei3N5SU,m+QRlj^ARe-1nXEbJlbFd+fVIGp<*mj=URK__KEL0-E>QRU&-SQdZ[$YRX'X?KYMg9?+cjckNdQ1OK<h91,\\lZ-ed;XfhM6i2(L6'o!47:Lo#YEkEdemGHclQQ5ZdldQOKmoh RQn"
+};

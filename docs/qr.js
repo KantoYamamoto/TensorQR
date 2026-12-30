@@ -10,19 +10,17 @@ export function modelURL(model, base = location.href) {
 
 // A scanned link only supplies a payload. Never follow a URL from the scanner.
 export function modelFromText(input) {
-  const text = input.trim();
+  let text = input.trim();
   const invalid = "Scan a TensorQR code or paste a model link.";
-  if (/^TQR[12]:/.test(text)) return decodeModel(text);
-  if (/^#TQR[12]:/.test(text)) return decodeModel(text.slice(1));
+  if (/^TQR[123]:/.test(text)) return decodeModel(text);
   if (/^https?:\/\//i.test(text)) {
-    let hash;
     try {
-      hash = new URL(text).hash;
+      text = new URL(text).hash;
     } catch {
       throw new Error(invalid);
     }
-    if (/^#TQR[12]:/.test(hash)) return decodeModel(hash.slice(1));
   }
+  if (/^#TQR[123]:/.test(text)) return decodeModel(text.slice(1));
   throw new Error(invalid);
 }
 

@@ -26,4 +26,14 @@
  <path d="M15 29q1-6 7-12m4 10q1-6 6-11m5 11q1-5 5-9m5 11q1-4 4-6" fill="none" stroke="#ffe0b8" stroke-width="3"/>
  <path d="M4 30c2-12 12-16 28-16s26 4 28 16" fill="none"/>
  </g></symbol>
+<symbol id="food" viewBox="0 0 64 64">
+ <g stroke="#392e22" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+ <ellipse cx="31" cy="46" rx="25" ry="8" fill="#b5dcd2"/>
+ <path d="M47 27c15-6 15 14-4 14v-6c10 0 11-7 4-4z" fill="#fff"/>
+ <path d="M10 24c0 18 10 24 20 24s19-6 20-24" fill="#fffdf4"/>
+ <ellipse cx="30" cy="24" rx="20" ry="7.5" fill="white"/>
+ <ellipse cx="30" cy="25.5" rx="16" ry="5.5" fill="#ab5e2c"/>
+ <path d="M29 29c-1-1-11-3-6-5 3-2 6 0 7 1 2-3 9-3 8-1-1 2-5 4-9 5" fill="#fff3cf" stroke="none"/>
+ <path d="M14 34c3 8 11 10 14 10M23 13c-4-4 4-5 0-9m8 9c-4-4 4-5 1-9m7 10c-3-4 4-4 1-7" stroke="#649888" fill="none"/>
+ </g></symbol>
 </svg>

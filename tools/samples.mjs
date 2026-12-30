@@ -2,14 +2,14 @@
 import { chromium } from "playwright";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { modelURL } from "../docs/qr.js";
-import { curry, hotdog, sushi } from "../docs/samples.js";
+import { curry, hotdog, sushi, food } from "../docs/samples.js";
 
 const browser = await chromium.launch({channel: "chrome"});
 try {
   const page = await browser.newPage({serviceWorkers: "block"});
   await page.goto(process.env.LOCAL_URL || "http://127.0.0.1:8080/");
   mkdirSync("docs/examples", { recursive: true });
-  for (const [id, model] of Object.entries({curry, hotdog, sushi, "hotdog-maybe": { ...hotdog, maybeThreshold: -0.11 }})) {
+  for (const [id, model] of Object.entries({curry, hotdog, sushi, food, "hotdog-maybe": { ...hotdog, maybeThreshold: -0.11 }})) {
     const url = modelURL(model, "https://kantoyamamoto.github.io/TensorQR/");
     const png = await page.evaluate(async value => {
       const { renderQR } = await import("./qr.js");

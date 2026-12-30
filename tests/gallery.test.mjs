@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fetchGallery, issuesURL, submissionURL } from "../docs/gallery.js";
-import { createTarget, encodeForIPhone } from "../docs/model.js";
+import { createFour, createTarget, encodeForIPhone } from "../docs/model.js";
 import { modelURL } from "../docs/qr.js";
 import { curry, hotdog } from "../docs/samples.js";
 import { dishes } from "./legacy-dishes.mjs";
@@ -49,6 +49,15 @@ test("gallery drafts round-trip the same target with and without a Maybe thresho
   t.mock.method(globalThis, "fetch", async () => Response.json(issues));
   const items = await fetchGallery();
   assert.deepEqual(items.map(item => item.model), models);
+});
+
+test("the gallery keeps four-class CNNs distinct from older palette models with the same name", async t => {
+  const model = createFour(dishes.name, dishes.labels, curry.weights + hotdog.weights.slice(-27));
+  const draft = Object.fromEntries(new URL(submissionURL(model)).searchParams);
+  assert.ok(draft.body.startsWith(pages + "#TQR3:"));
+  const post = { ...issue(7), ...draft };
+  t.mock.method(globalThis, "fetch", async () => Response.json([post, issue(6, dishes)]));
+  assert.deepEqual((await fetchGallery()).map(item => item.model), [model, dishes]);
 });
 
 test("previously published TQR1 label pairs still open after compact encoding", async t => {

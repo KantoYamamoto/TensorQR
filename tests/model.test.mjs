@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
-import { classifyScore, createTarget, decodeModel, defaultMaybeThreshold, encodeModel, predict } from "../docs/model.js";
+import { classifyScore, createFour, createTarget, decodeModel, defaultMaybeThreshold, encodeModel, predict } from "../docs/model.js";
 import { curry } from "../docs/samples.js";
 import { dishes } from "./legacy-dishes.mjs";
 
@@ -95,6 +95,49 @@ test("packing conv9 preserves weight order and the strict threshold comparison",
     assert.throws(() => createTarget("X", 0, [...values.slice(1), invalid]));
   }
   assert.throws(() => createTarget("X", 0, values.slice(1)));
+});
+
+test("four-class scores match four individual CNNs with the same first four layers", () => {
+  const trunk = curry.weights.slice(0, 216);
+  const heads = [0, 9, 18, 216].map(start => curry.weights.slice(start, start + 9));
+  const packed = trunk + heads.join("");
+  const model = createFour("Classes", ["A", "B", "C", "D"], packed);
+  const values = [...packed].flatMap(char => {
+    const pair = char.charCodeAt(0) % 81;
+    return [Math.floor(pair / 9) / 8 - 0.5, pair % 9 / 8 - 0.5];
+  });
+  assert.equal(values.length, 504);
+  assert.deepEqual(createFour(model.name, model.labels, values), model);
+  for (const rgb of [red, blue, Uint8Array.from({ length: 3072 }, (_, i) => i * 57)]) {
+    const scores = heads.map(head => predict({ ...curry, weights: trunk + head }, rgb).score);
+    const score = Math.max(...scores);
+    const index = scores.indexOf(score);
+    assert.deepEqual(predict(model, rgb), { label: model.labels[index], index, score, scores });
+  }
+  const tied = createFour(model.name, model.labels, new Float32Array(504));
+  assert.deepEqual(predict(tied, red), { label: "A", index: 0, score: 0, scores: [0, 0, 0, 0] });
+});
+
+test("four-class models require four distinct labels, 504 weights and no thresholds", () => {
+  const valid = { name: "Test", labels: ["A", "B", "C", "D"], weights: "(".repeat(252) };
+  const qr = fields => "TQR3:" + Buffer.from(JSON.stringify({ ...valid, ...fields })).toString("base64");
+  const model = createFour(valid.name, valid.labels, valid.weights);
+  assert.deepEqual(model, { kind: "conv4", ...valid });
+  assert.equal(encodeModel(model), qr({}));
+  assert.throws(() => decodeModel(payload(model))); // A TQR1 prefix must never select conv4.
+  assert.throws(() => predict(model, new Uint8Array(3071)));
+  for (const fields of [
+    { labels: ["A", "B", "C"] }, { labels: ["A", "B", "C", "D", "E"] },
+    { labels: ["é", "e\u0301", "C", "D"] }, { labels: ["A", "", "C", "D"] },
+    { name: "色".repeat(21) }, { weights: curry.weights }, { weights: "(".repeat(253) },
+    { weights: "(".repeat(251) + "\n" }, { threshold: 0 }, { maybeThreshold: -0.2 }
+  ]) {
+    assert.throws(() => decodeModel(qr(fields)));
+    assert.throws(() => encodeModel({ ...model, ...fields }));
+  }
+  for (const weights of [new Float32Array(450), new Array(504).fill(0.2), new Array(504).fill(0.625)]) {
+    assert.throws(() => createFour(valid.name, valid.labels, weights), /504/);
+  }
 });
 
 test("existing photo models retain their labels, scores and weights when shared", () => {

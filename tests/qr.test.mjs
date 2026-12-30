@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import jsQR from "jsqr";
-import { createTarget, encodeForIPhone, encodeModel } from "../docs/model.js";
+import { createFour, createTarget, encodeForIPhone, encodeModel } from "../docs/model.js";
 import { modelFromText, modelURL, renderQR } from "../docs/qr.js";
-import { curry, hotdog, sushi } from "../docs/samples.js";
+import { curry, hotdog, sushi, food } from "../docs/samples.js";
 import { dishes } from "./legacy-dishes.mjs";
 
 const pages = "https://kantoyamamoto.github.io/TensorQR/";
@@ -43,10 +43,11 @@ function sixColors() {
   };
 }
 
-for (const model of [curry, hotdog, sushi, dishes, sixColors()]) {
-  test(`${model.name} survives scans of the full link and the model data byte for byte`, () => {
+for (const model of [curry, hotdog, sushi, food, dishes, sixColors()]) {
+  test(`${model.name} (${model.kind}) survives scans of the full link and the model data byte for byte`, () => {
     const raw = encodeModel(model);
-    assert.ok(raw.startsWith(model.kind === "conv9" ? "TQR2:" : "TQR1:"));
+    const prefix = { palette: "TQR1:", conv9: "TQR2:", conv4: "TQR3:" };
+    assert.ok(raw.startsWith(prefix[model.kind]));
     const link = modelURL(model, pages + "index.html?discard=1#old");
     assert.equal(link, pages + "#" + raw);
     for (const text of [link, raw]) {
@@ -58,6 +59,22 @@ for (const model of [curry, hotdog, sushi, dishes, sixColors()]) {
     }
   });
 }
+
+test("four-class web QR codes preserve UTF-8 labels, order and packed weights", () => {
+  const model = createFour("料理と飲み物", ["カレー", "牛丼", "カプチーノ", "ラーメン"],
+    " " + curry.weights + "\\".repeat(25) + " ");
+  const { name, labels, weights } = model;
+  const raw = "TQR3:" + Buffer.from(JSON.stringify({ name, labels, weights })).toString("base64");
+  assert.equal(encodeModel(model), raw);
+  assert.equal(modelURL(model, pages), pages + "#" + raw);
+  assert.deepEqual(modelFromText("#" + raw), model);
+  for (const text of [raw, pages + "#" + raw]) {
+    const scanned = scanRenderedQR(text);
+    assert.equal(scanned, text);
+    assert.deepEqual(modelFromText(scanned), model);
+  }
+  assert.throws(() => encodeForIPhone(model), /web QR code/);
+});
 
 test("web QR codes include the lower threshold only when Maybe is enabled", () => {
   const settings = { target: "Hot dog", threshold: -0.01, weights: hotdog.weights };
@@ -101,6 +118,8 @@ test("ordinary links, unsupported schemes, malformed and oversized codes are rej
     "file:///index.html#" + raw, "javascript:void(0)#" + raw, "//example.org/#" + raw,
     "TQR3:" + raw.slice(5), pages + "#" + raw + "&more",
     "TQR1:" + btoa("{}"), pages + "#TQR1:%%%", pages + "#TQR1:" + "A".repeat(1496),
-    "TQR2:" + btoa("{}"), pages + "#TQR2:%%%", pages + "#TQR2:" + "A".repeat(1496)
+    "TQR2:" + btoa("{}"), pages + "#TQR2:%%%", pages + "#TQR2:" + "A".repeat(1496),
+    "TQR3:" + btoa("{}"), pages + "#TQR3:%%%", pages + "#TQR3:" + "A".repeat(1496),
+    "TQR4:" + raw.slice(5)
   ]) assert.throws(() => modelFromText(input));
 });

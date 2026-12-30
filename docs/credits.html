@@ -41,11 +41,19 @@
       <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training#sushi">Training and evaluation steps</a></p></div>
     <a download href="examples/sushi.png"><img src="examples/sushi.png" alt="Sushi model QR code">Download QR</a>
   </section>
+  <section id="food">
+    <div><h2>Food &amp; drink</h2>
+      <p>Choose a photo of curry, a beef bowl, a cappuccino or ramen. Tap the score to compare the four predictions. The highest score wins, even if the photo shows something else.</p>
+      <p>We trained a five-layer CNN on food photos from <a href="https://www.kaggle.com/datasets/coderlaviru/uecfood256">UEC FOOD 256</a> and cappuccino photos from <a href="https://commons.wikimedia.org/wiki/Category:Cups_of_cappuccino">Wikimedia Commons</a>.</p>
+      <p>We selected a model that recognized all six relevant samples. It classified 92 of 140 separate test photos correctly (65.7%). Beef bowls were the hardest to recognize, with 15 correct out of 29.</p>
+      <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training#food--drink">Training, evaluation and photo credits</a></p></div>
+    <a download href="examples/food.png"><img src="examples/food.png" alt="Food and drink four-class CNN QR code">Download QR</a>
+  </section>
   <section id="format">
     <div><h2>How it works</h2>
       <p>TensorQR crops the center of each photo to a square, resizes it to 480 × 480 pixels and averages each 15 × 15 block to make a 32 × 32 RGB image.</p>
-      <p>All three samples use a convolutional neural network (CNN) with five layers and 450 weights. Each weight has nine possible values. Scores don’t measure accuracy or probability.</p>
-      <p>Scores above the main threshold show the target in green. With Include Maybe on, scores above the lower threshold and at or below the main threshold show “maybe” and the target in amber. All lower scores show “not” and the target in red. The iPhone app uses two labels.</p>
+      <p>Each sample uses a five-layer convolutional neural network (CNN). Single-target models use 450 weights. Food &amp; drink uses 504 weights to produce four scores. Each weight has nine possible values. Scores don’t measure accuracy or probability.</p>
+      <p>For a single target, scores above the main threshold show the target in green. With Include Maybe on, scores above the lower threshold and at or below the main threshold show “maybe” and the target in amber. All lower scores show “not” and the target in red. Four-class CNNs use web QR codes and have no thresholds.</p>
       <p>Web links store the model after the <code>#</code>. Your browser leaves this part out when it requests the page. QR codes for the iPhone app contain only the model data. Neither format includes photos.</p>
       <details class="qr-format" hidden></details>
       <p>The Gallery loads public posts from GitHub. When you publish, your GitHub username, model name, labels and weights become public. Shared links and QR codes keep working after you close the issue.</p></div>

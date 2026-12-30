@@ -159,6 +159,10 @@ label { font-size: 14px; font-weight: 600; }
 #error { margin-top: 15px; }
 #toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: #19382f; color: white; font-weight: 600; box-shadow: 0 5px 20px #14342824; z-index: 20; width: max-content; max-width: 85%; text-align: center; }
 .hint { font-size: 14px; color: var(--muted); }
+#class-scores { margin: 0; }
+#class-scores > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; }
+#class-scores dd { margin: 0; flex: none; font-variant-numeric: tabular-nums; }
+#class-scores .winner { background: var(--soft); border-radius: 10px; font-weight: 650; }
 #scan-view { background: #142820; border-radius: 12px; overflow: hidden; }
 #scan-view video { width: 100%; display: block; max-height: 44dvh; }
 #qr-preview { width: min(100%, 280px); aspect-ratio: 1; display: grid; place-items: center; }
@@ -180,6 +184,8 @@ details[open] summary::after { content: "−"; }
 #publish p { margin: 10px 0; font-size: 14px; }
 #paste .stack { padding-top: 10px; }
 .qr-format { overflow-wrap: anywhere; }
+.qr-format .choice { margin: 8px 0 12px; }
+.qr-format .choice button { flex: 1; padding-inline: 4px; min-height: 38px; }
 .qr-format pre {
   background: var(--soft); border-radius: 10px; padding: 12px; margin: 12px 0;
   font: 13px/1.5 ui-monospace, monospace; white-space: pre-wrap;

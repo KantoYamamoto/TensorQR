@@ -1,4 +1,4 @@
-import { curry, hotdog, sushi } from "./samples.js";
+import { curry, hotdog, sushi, food } from "./samples.js";
 import { predict, defaultMaybeThreshold, encodeForIPhone, encodeModel, decodeModel } from "./model.js";
 import { modelURL, modelFromText, renderQR } from "./qr.js";
 import { pixels, loadImage, startCamera, stopCamera, scanQR } from "./media.js";
@@ -11,7 +11,8 @@ const text = (selector, value) => { $(selector).textContent = value; };
 const builtins = [
   { model: curry, id: "curry", credit: "mattn / tiny-curry" },
   { model: hotdog, id: "hotdog", photo: "hotdog", credit: "Based on Divam Gupta’s model" },
-  { model: sushi, id: "sushi", photo: "sushi", credit: "Trained for TensorQR" }
+  { model: sushi, id: "sushi", photo: "sushi", credit: "Trained for TensorQR" },
+  { model: food, id: "food", photo: "sample-03", credit: "Trained for TensorQR" }
 ];
 const photos = [
   ["sample-03", "Curry rice"], ["hotdog", "Hot dog"], ["sushi", "Sushi"], ["sample-07", "Beef bowl"],
@@ -71,16 +72,21 @@ function openDialog(dialog) {
 }
 all(".close").forEach(button => button.onclick = () => button.closest("dialog").close());
 $("#help-open").onclick = () => openDialog($("#help"));
-$("#create-open").onclick = () => openDialog($("#creator"));
-setupCreator($("#creator"), model => {
+const prepareCreator = setupCreator($("#creator"), model => {
   activate(model, { save: true });
-  text("#share-labels", "Threshold " + model.threshold);
+  const four = model.kind === "conv4";
+  text("#share-labels", four ? model.labels.join(" / ") : "Threshold " + model.threshold);
+  $("#qr-choice").hidden = four;
   shareMaybe.checked = maybe.checked;
-  shareThreshold.value = previewThreshold;
+  shareThreshold.value = four ? "" : previewThreshold;
   $("#publish").open = false;
   updateQR("web");
   openDialog($("#sharing"));
 });
+$("#create-open").onclick = () => {
+  prepareCreator(current);
+  openDialog($("#creator"));
+};
 
 function storeSaved() {
   try {
@@ -148,7 +154,7 @@ function drawOptions() {
   $("#remember").hidden = !!source || saved.some(m => same(m, current));
   $("#manage").hidden = !saved.length;
   const link = $("#attribution");
-  const weightSize = current.kind === "conv9" ? 225 : current.labels.length * 64;
+  const weightSize = current.kind === "palette" ? current.labels.length * 64 : current.weights.length;
   link.replaceChildren((source?.credit || "Model format") + "  ·  " + weightSize + " B", icon("ExternalLink"));
   link.href = "credits.html#" + (source?.id || "format");
   link.target = "_blank";
@@ -161,6 +167,7 @@ function drawOptions() {
 function activate(model, { save = false, updateURL = true } = {}) {
   message("#error");
   current = model;
+  text("#prediction-title", model.kind === "conv4" ? "Best of 4" : "Prediction");
   maybe.checked = model.maybeThreshold !== undefined;
   $("#maybe-option").hidden = model.kind !== "conv9" || Math.fround(model.threshold) === -1;
   if (model.kind === "conv9") {
@@ -207,7 +214,7 @@ function classify(rgb) {
   const { label, index, score } = latestResult;
   const target = $("#label");
   if (target.textContent !== label) target.textContent = label;
-  target.dataset.outcome = current.kind === "palette" ? "neutral"
+  target.dataset.outcome = current.kind !== "conv9" ? "neutral"
     : index === null ? "maybe" : index === 1 ? "positive" : "negative";
   target.classList.toggle("long", [...label].length > 14);
   text("#score", score.toFixed(3));
@@ -230,9 +237,20 @@ $("#toggle-pixels").onclick = () => {
 };
 $("#score-open").onclick = () => {
   if (!latestResult) return;
-  text("#score-result", latestResult.label + " · " + latestResult.score.toFixed(5));
+  const four = current.kind === "conv4";
+  text("#score-result", four ? latestResult.label : latestResult.label + " · " + latestResult.score.toFixed(5));
   $("#score-result").dataset.outcome = $("#label").dataset.outcome;
-  if (current.kind === "conv9") {
+  const scores = $("#class-scores");
+  scores.hidden = !four;
+  $("#sample-note").hidden = four;
+  if (four) {
+    scores.replaceChildren(...current.labels.map((label, i) => {
+      const row = el("div", i === latestResult.index ? "winner" : "");
+      row.append(el("dt", "", label), el("dd", "", latestResult.scores[i].toFixed(5)));
+      return row;
+    }));
+    text("#how", "The model always picks the highest of four scores, even if none of the labels fit. Scores range from −1 to 1 and don’t measure probability.");
+  } else if (current.kind === "conv9") {
     const [low, high] = current.labels;
     const rule = `Scores above ${current.threshold} give “${high}”. ` + (maybe.checked
       ? `Scores above ${current.maybeThreshold} up to and including ${current.threshold} give “maybe ${high}”. `
@@ -431,7 +449,8 @@ function updateQR(mode) {
   $("#share-maybe-option").hidden = !canIncludeMaybe;
   $("#share-threshold-field").hidden = !includeMaybe;
   shareThreshold.disabled = !includeMaybe;
-  const model = { ...current, maybeThreshold: includeMaybe ? shareThreshold.valueAsNumber : undefined };
+  const model = current.kind === "conv4" ? current
+    : { ...current, maybeThreshold: includeMaybe ? shareThreshold.valueAsNumber : undefined };
   $("#submit-link").href = "#";
   for (const button of all("[data-mode]")) button.setAttribute("aria-pressed", button.dataset.mode === mode);
   $("#share-native").hidden = !web || !navigator.share;

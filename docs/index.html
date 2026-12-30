@@ -131,7 +131,7 @@
       <p>Review the draft and submit it with your GitHub account. The issue will show your username and model publicly. Closing it removes the listing, but shared copies still work.</p>
       <a id="submit-link" href="#" class="btn primary" target="_blank" rel="noopener noreferrer">Open GitHub draft<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ExternalLink"/></svg></a>
     </details>
-    <p class="hint">Anyone with the code can read the model’s target, settings and weights. Photos stay private.</p>
+    <p class="hint">Anyone with the code can read the model’s labels, settings and weights. Photos stay private.</p>
   </div>
 </dialog>
 <dialog id="gallery" aria-labelledby="gallery-title">
@@ -145,7 +145,9 @@
 <dialog id="score-info" aria-labelledby="info-title">
   <div class="dialog-head"><h2 id="info-title">Prediction details</h2><button class="icon-btn close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#X"/></svg></button></div>
   <div class="dialog-body stack">
-    <h3 id="score-result"></h3><p id="how"></p>
+    <h3 id="score-result"></h3>
+    <dl id="class-scores" hidden></dl>
+    <p id="how"></p>
     <p id="sample-note" class="hint"></p>
     <p>TensorQR crops the center of your photo to a square and reduces it to 32 × 32 pixels. Even an unrelated photo can match a label.</p>
     <a id="attribution" class="inline-link" href="credits.html"></a>
@@ -156,9 +158,10 @@
   <div class="dialog-body stack">
     <p>Each TensorQR code holds a complete image classifier. Your browser runs it on your device.</p>
     <p><strong>Try a model.</strong> Select its name to switch models or browse the gallery. Choose a sample, open a photo or use your camera for live predictions. Tap the score for details.</p>
-    <p><strong>Maybe.</strong> Turn on Maybe to flag scores between two thresholds. You can set the lower threshold when creating a QR code.</p>
+    <p><strong>Single target.</strong> Scores above the threshold count as a match. Turn on Maybe to flag scores between two thresholds.</p>
+    <p><strong>Four classes.</strong> The label with the highest score wins. Try Food &amp; drink, then tap the score to compare all four labels.</p>
     <p><strong>Scan QR.</strong> A web QR code opens from your phone’s camera. The built-in scanner also reads codes from the TensorQR iPhone app.</p>
-    <p><strong>Create QR.</strong> Enter a target, a threshold and trained weights, or load the curry example. Once your code appears, save it, copy its link or publish it to the gallery.</p>
+    <p><strong>Create QR.</strong> Choose Single target or Four classes. Enter your labels and trained weights or load an example. Save the QR code, copy its link or publish it to the gallery.</p>
     <details class="qr-format" hidden></details>
     <p class="hint">This browser can store up to 30 models. TensorQR never saves your photos.</p>
     <a class="inline-link" href="credits.html">Samples &amp; credits<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ExternalLink"/></svg></a>

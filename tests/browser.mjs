@@ -1,6 +1,6 @@
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
-import { curry, hotdog, sushi } from "../docs/samples.js";
+import { curry, hotdog, sushi, food } from "../docs/samples.js";
 import { dishes } from "./legacy-dishes.mjs";
 import { modelURL } from "../docs/qr.js";
 import { createTarget, encodeModel, encodeForIPhone, decodeModel } from "../docs/model.js";
@@ -61,6 +61,10 @@ try {
   const example = await readQRExample("#help");
   assert.equal("TQR2:" + Buffer.from(JSON.stringify(example)).toString("base64"),
     encodeModel({ ...hotdog, maybeThreshold: -0.11 }));
+  await click("#help [data-format=four]");
+  const fourExample = JSON.parse(await page.textContent("#help .qr-format pre code"));
+  assert.equal("TQR3:" + Buffer.from(JSON.stringify(fourExample)).toString("base64"), encodeModel(food));
+  assert.equal(await page.textContent("#help .qr-format .prefix"), "#TQR3:");
   await close();
   await click("#score-open");
   assert.match(await page.innerText("#how"), /Scores above 0.1/);
@@ -149,7 +153,7 @@ try {
   await page.setInputFiles("#qr-file", {name:"maybe.png", mimeType:"image/png", buffer:readFile(withMaybePath)});
   await result("maybe Hot dog");
   assert.equal(page.url(), sharedLink);
-  assert.deepEqual(await page.locator("#options .model-row strong").allTextContents(), ["Curry", "Hot dog", "Sushi"]);
+  assert.deepEqual(await page.locator("#options .model-row strong").allTextContents(), ["Curry", "Hot dog", "Sushi", "Food & drink"]);
   assert.ok(await page.isHidden("#sharing"));
   assert.ok(await page.isChecked("#maybe"));
   await click("#read-open");
@@ -168,6 +172,69 @@ try {
   await page.waitForSelector("#scan-error");
   assert.equal(page.url(),modelURL(sushi,base));
   await close();
+
+  // Four classes share one CNN and use the label order supplied in Create QR.
+  await click("#create-open");
+  await click("#creator [data-kind=conv4]");
+  assert.ok(await page.isHidden("[name=includeMaybe]"));
+  assert.ok(await page.isHidden("[name=threshold]"));
+  await click("#creator [data-example]");
+  const labels = page.locator("#creator [name=label]");
+  assert.equal(await page.inputValue("[name=modelName]"), food.name);
+  assert.deepEqual(await labels.evaluateAll(inputs => inputs.map(input => input.value)), food.labels);
+  await labels.nth(1).fill(food.labels[0]);
+  await click("#creator [type=submit]");
+  assert.match(await page.innerText("#creator .error"), /different name/);
+  await labels.nth(1).fill(food.labels[1]);
+  await page.fill("[name=weights]", "[1, 2]");
+  await click("#creator [type=submit]");
+  assert.match(await page.innerText("#creator .error"), /504 weights/);
+  await click("#creator [data-example]");
+  await click("#creator [type=submit]");
+  await page.waitForSelector("#sharing");
+  const foodLink = modelURL(food, base);
+  assert.equal(page.url(), foodLink);
+  assert.ok(foodLink.includes("#TQR3:"));
+  assert.equal(await page.innerText("#share-labels"), food.labels.join(" / "));
+  assert.ok(await page.isHidden("#share-maybe"));
+  assert.ok(await page.isHidden("#qr-choice"));
+  await click("#sharing .copy");
+  await click("#share-native");
+  assert.deepEqual(await page.evaluate(() => [window.copied, window.shared]), [foodLink, foodLink]);
+  await click("#publish summary");
+  await click("#submit-link");
+  assert.equal(await page.getAttribute("#submit-link", "href"), submissionURL(food));
+  const foodDownload = page.waitForEvent("download");
+  await click("#download");
+  const foodPath = await (await foodDownload).path();
+  await close();
+  await click("#model-open");
+  await click("#options .model-row:first-child");
+  await click("#read-open");
+  await page.setInputFiles("#qr-file", {name:"food.png", mimeType:"image/png", buffer:readFile(foodPath)});
+  await page.waitForSelector("#reader", {state:"hidden"});
+  assert.equal(page.url(), foodLink);
+  assert.ok(await page.isHidden("#maybe"));
+  assert.equal(await page.innerText("#prediction-title"), "Best of 4");
+  await click("#score-open");
+  assert.deepEqual(await page.locator("#class-scores > div dt").allTextContents(), food.labels);
+  const scores = (await page.locator("#class-scores > div dd").allTextContents()).map(Number);
+  assert.equal(scores.length, 4);
+  assert.ok(scores.every(score => score >= -1 && score <= 1));
+  const winner = await page.innerText("#class-scores .winner dt");
+  assert.equal(winner, await page.innerText("#label"));
+  assert.equal(scores[food.labels.indexOf(winner)], Math.max(...scores));
+  await close();
+  for (const [id, name] of [["03", "Curry"], ["04", "Curry"], ["05c", "Curry"],
+    ["07", "Beef bowl"], ["13", "Cappuccino"], ["10", "Ramen"]]) {
+    await click("#photos [data-id='sample-" + id + "']");
+    await page.waitForSelector("#photos [data-id='sample-" + id + "'][aria-pressed=true]");
+    await result(name);
+  }
+  await click("#create-open");
+  assert.equal(await page.getAttribute("#creator [data-kind=conv4]", "aria-pressed"), "true");
+  assert.equal(await page.inputValue("[name=weights]"), food.weights);
+  await click("#creator [data-close]");
 
   for (const [key, model] of Object.entries({curry, hotdog})) {
     await click("#read-open");
@@ -266,7 +333,7 @@ try {
   // Select a gallery entry while another model is active.
   await click("#model-open");
   await click("#options .model-row:last-child");
-  assert.equal(page.url(), modelURL(sushi,base));
+  assert.equal(page.url(), foodLink);
   const mock = new URL(submissionURL(legacy)).searchParams;
   await page.evaluate(issue => {
     const realFetch = window.fetch.bind(window);
@@ -301,17 +368,26 @@ try {
   await page.reload();
   await result("Sushi");
   assert.equal(await page.getAttribute("#photos [aria-pressed=true]", "data-id"), "sushi");
+  assert.equal(await page.innerText("#prediction-title"), "Prediction");
   assert.equal(await page.isChecked("#maybe"), false);
   assert.equal(await page.getAttribute("#attribution", "href"), "credits.html#sushi");
   await click("#photos [data-id='sample-03']");
   await result("not Sushi");
+  await click("#read-open");
+  await page.setInputFiles("#qr-file", "docs/examples/food.png");
+  await page.waitForSelector("#reader", {state:"hidden"});
+  assert.equal(page.url(), foodLink);
+  assert.equal(await page.getAttribute("#attribution", "href"), "credits.html#food");
 
   await page.goto(new URL("credits.html", base).href);
   assert.equal(await page.getAttribute("html", "lang"), "en");
-  assert.equal(await page.locator(".credits a[download]").count(), 4);
+  assert.equal(await page.locator(".credits a[download]").count(), 5);
   assert.equal(await page.locator("#dishes").count(), 0);
   assert.equal(await page.getAttribute("#sushi a[download]", "href"), "examples/sushi.png");
+  assert.equal(await page.getAttribute("#food a[download]", "href"), "examples/food.png");
   assert.deepEqual(await readQRExample("#format"), example);
+  await click("#format [data-format=four]");
+  assert.deepEqual(JSON.parse(await page.textContent("#format .qr-format pre code")), fourExample);
   assert.deepEqual(errors,[]);
   console.log("PASS · samples, PNG and camera imports, live inference, creation, sharing, gallery, offline reload");
 } finally {
