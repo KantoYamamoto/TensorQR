@@ -1,8 +1,5 @@
 #creator form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 #creator .choice button { flex: 1; min-height: 38px; padding-inline: 5px; }
-#creator .choice [data-engine=mobile] { flex-grow: 1.45; }
-#creator [data-types] { margin-top: -6px; }
-#creator [data-types][hidden] + .creator-caption { margin-top: -12px; }
 #creator fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 12px; }
 .creator-caption { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 8px; margin-bottom: -10px; }
 .creator-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -13,7 +10,7 @@
 #creator .hint { margin: 0; line-height: 1.5; }
 @media (max-width: 480px) {
   .creator-pair { gap: 8px; }
-  #creator label:not(.switch), #creator .choice button, .creator-caption .inline-link, .creator-caption .hint { font-size: 13px; }
+  #creator label:not(.switch), .creator-caption .inline-link, .creator-caption .hint { font-size: 13px; }
 }
 @media (max-width: 350px) {
   #creator-single .creator-pair { grid-template-columns: 1fr; }

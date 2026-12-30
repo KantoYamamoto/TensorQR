@@ -1,5 +1,5 @@
-import { createTarget, createFour, defaultMaybeThreshold, encodeModel, decodeModel } from "./model.js";
-import { curry, food, mobileFood } from "./samples.js";
+import { createTarget, createFour, defaultMaybeThreshold } from "./model.js";
+import { curry, food } from "./samples.js";
 
 function parseWeights(text, count) {
   // Spaces at either end of a packed tensor are valid coefficients.
@@ -14,17 +14,6 @@ function parseWeights(text, count) {
   return values;
 }
 
-function parseMobile(text) {
-  let model;
-  try {
-    model = JSON.parse(text);
-  } catch {
-    throw new Error("Enter valid JSON from the MobileNetV3 training script.");
-  }
-  if (model?.kind !== "mobile") throw new Error("Choose a TensorQR MobileNetV3 model with 2-bit weights.");
-  return decodeModel(encodeModel(model));
-}
-
 export function setupCreator(dialog, onCreated) {
   dialog.setAttribute("aria-labelledby", "creator-title");
   dialog.innerHTML = `
@@ -35,33 +24,16 @@ export function setupCreator(dialog, onCreated) {
       </button>
     </div>
     <form class="dialog-body" autocomplete="off">
-      <div class="choice" role="group" aria-label="Model architecture">
-        <button type="button" data-engine="tiny" aria-pressed="true">Tiny CNN</button>
-        <button type="button" data-engine="mobile" data-kind="mobile" aria-pressed="false">MobileNetV3 · 2-bit</button>
-      </div>
       <div>
-        <div class="choice" role="group" aria-label="Classification type" data-types>
+        <div class="choice" role="group" aria-label="Classification type">
           <button type="button" data-kind="conv9" aria-pressed="true">Single target</button>
           <button type="button" data-kind="conv4" aria-pressed="false">Four classes</button>
         </div>
         <div class="creator-caption">
-          <span class="hint" data-tiny>5-layer CNN</span>
-          <a class="inline-link" data-guide hidden href="https://github.com/KantoYamamoto/TensorQR/tree/main/training#mobilenetv3-small" target="_blank" rel="noopener noreferrer">Training guide
-            <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowUpRight"/></svg>
-          </a>
+          <span class="hint">5-layer CNN</span>
           <button type="button" class="inline-link" data-example autofocus>Load Curry example</button>
-          <button type="button" class="inline-link" data-replace hidden>Replace model</button>
         </div>
       </div>
-      <fieldset id="creator-import" aria-label="Import a trained model" hidden disabled>
-        <button type="button" class="btn secondary" data-load>
-          <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Folder"/></svg>Open JSON file
-        </button>
-        <label>Or paste model JSON
-          <textarea name="mobileJSON" rows="4" spellcheck="false" required maxlength="65536"
-            autocapitalize="off" autocorrect="off" placeholder='{"kind":"mobile", …}'></textarea>
-        </label>
-      </fieldset>
       <fieldset id="creator-single" aria-label="Single target">
         <div class="creator-pair">
           <label>Target<input name="target" placeholder="Hot dog" required></label>
@@ -80,7 +52,7 @@ export function setupCreator(dialog, onCreated) {
           </div>
         </div>
       </fieldset>
-      <fieldset id="creator-four" aria-label="Classes" hidden disabled>
+      <fieldset id="creator-four" aria-label="Four classes" hidden disabled>
         <label>Model name<input name="modelName" placeholder="Food &amp; drink" required></label>
         <div class="creator-pair">
           <label>Class 1<input name="label" placeholder="Curry" required></label>
@@ -88,15 +60,14 @@ export function setupCreator(dialog, onCreated) {
           <label>Class 3<input name="label" placeholder="Cappuccino" required></label>
           <label>Class 4<input name="label" placeholder="Ramen" required></label>
         </div>
-        <p class="hint">Keep the labels in training order. The highest score wins.</p>
+        <p class="hint">Enter labels in the order of the four CNN outputs. The highest score wins.</p>
       </fieldset>
-      <div class="creator-field" data-weights>
+      <div class="creator-field">
         <label for="creator-weights">Trained weights</label>
         <textarea id="creator-weights" name="weights" required rows="4" aria-describedby="weights-help" spellcheck="false"
           autocapitalize="off" autocorrect="off" placeholder="[-0.5, 0.125, 0, …]"></textarea>
         <p class="hint" id="weights-help"></p>
       </div>
-      <p class="hint" data-mobile hidden>The QR stores the 2-bit classifier. The first prediction loads MobileNetV3 Small and its runtime (about 15.5 MB before compression).</p>
       <p class="error" role="alert" hidden></p>
       <button class="btn primary" type="submit">
         <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#QrCode"/></svg>Create QR
@@ -105,18 +76,17 @@ export function setupCreator(dialog, onCreated) {
 
   const form = dialog.querySelector("form");
   const error = form.querySelector(".error");
-  const { target, threshold, includeMaybe, maybeThreshold, weights, modelName, mobileJSON } = form.elements;
+  const { target, threshold, includeMaybe, maybeThreshold, weights, modelName } = form.elements;
   const labels = Array.from(form.querySelectorAll('[name="label"]'));
   const single = form.querySelector("#creator-single");
-  const multiple = form.querySelector("#creator-four");
-  const picker = form.querySelector("#creator-import");
-  const tiny = form.querySelector("[data-engine=tiny]");
+  const four = form.querySelector("#creator-four");
   const choices = form.querySelectorAll("[data-kind]");
   const example = form.querySelector("[data-example]");
-  const replace = form.querySelector("[data-replace]");
   const maybeField = form.querySelector("#creator-maybe");
+  let customMaybe = false;
+  let kind = "conv9";
   const weightCount = { conv9: 450, conv4: 504 };
-  let kind, tinyKind, mobileModel, customMaybe, drafts;
+  const drafts = { conv9: "", conv4: "" };
 
   function showError(message = "") {
     error.textContent = message;
@@ -128,82 +98,36 @@ export function setupCreator(dialog, onCreated) {
     maybeField.hidden = maybeThreshold.disabled = !includeMaybe.checked;
     if (!includeMaybe.checked || customMaybe) return;
     const cutoff = threshold.valueAsNumber;
-    const valid = Number.isFinite(cutoff) && (kind === "mobile" || (cutoff > -1 && cutoff < 1));
-    maybeThreshold.value = valid ? defaultMaybeThreshold(cutoff, kind) : "";
-  }
-
-  function render() {
-    const mobile = kind === "mobile";
-    const binary = kind === "conv9" || (mobile && mobileModel?.threshold !== undefined);
-    const importing = mobile && !mobileModel;
-    tiny.setAttribute("aria-pressed", !mobile);
-    for (const choice of choices) choice.setAttribute("aria-pressed", choice.dataset.kind === kind);
-    form.querySelector("[data-types]").hidden = form.querySelector("[data-tiny]").hidden = mobile;
-    form.querySelector("[data-guide]").hidden = form.querySelector("[data-mobile]").hidden = !mobile;
-    picker.hidden = picker.disabled = !importing;
-    single.hidden = single.disabled = !binary;
-    multiple.hidden = multiple.disabled = binary || importing;
-    threshold.min = maybeThreshold.min = mobile ? "" : "-1";
-    labels.forEach((input, index) => {
-      input.disabled = input.parentElement.hidden = mobile && index >= (mobileModel?.labels.length ?? 0);
-    });
-    weights.disabled = form.querySelector("[data-weights]").hidden = mobile;
-    example.hidden = mobile && !importing;
-    replace.hidden = !example.hidden;
-    example.textContent = mobile ? "Load example" : kind === "conv9" ? "Load Curry example" : "Load Food & drink example";
-    if (!mobile) {
-      const count = weightCount[kind];
-      form.querySelector("#weights-help").textContent =
-        `Paste a JSON array of ${count} values from −0.5 to 0.5 in steps of 0.125, or ${count / 2} packed ASCII characters.`;
-    }
-    updateMaybe();
-    showError();
+    maybeThreshold.value = cutoff > -1 && cutoff < 1 ? defaultMaybeThreshold(cutoff) : "";
   }
 
   function selectKind(next) {
-    if (kind === next) return;
-    // The engines share label and threshold controls. Keep their edits separate.
-    const fields = [target, threshold, maybeThreshold, modelName, ...labels, weights];
-    if (kind) drafts[kind] = { values: fields.map(input => input.value), maybe: includeMaybe.checked, customMaybe };
+    drafts[kind] = weights.value;
     kind = next;
-    if (kind !== "mobile") tinyKind = kind;
-    const draft = drafts[kind];
-    fields.forEach((input, index) => { input.value = draft?.values[index] ?? input.defaultValue; });
-    includeMaybe.checked = draft?.maybe ?? false;
-    customMaybe = draft?.customMaybe ?? false;
-    render();
+    weights.value = drafts[kind];
+    const multiple = kind === "conv4";
+    single.disabled = single.hidden = multiple;
+    four.disabled = four.hidden = !multiple;
+    for (const choice of choices) choice.setAttribute("aria-pressed", choice.dataset.kind === kind);
+    example.textContent = multiple ? "Load Food & drink example" : "Load Curry example";
+    const count = weightCount[kind];
+    form.querySelector("#weights-help").textContent =
+      `Paste a JSON array of ${count} values from −0.5 to 0.5 in steps of 0.125, or ${count / 2} packed ASCII characters.`;
+    showError();
   }
 
-  function fillLabels(model) {
+  function fillFour(model) {
     modelName.value = model.name;
-    labels.forEach((input, index) => { input.value = model.labels[index] ?? ""; });
-    if (model.kind === "conv4") weights.value = model.weights;
+    labels.forEach((input, index) => { input.value = model.labels[index]; });
+    weights.value = model.weights;
   }
 
-  function loadMobile(model) {
-    mobileModel = model;
-    mobileJSON.value = "";
-    if (model.threshold !== undefined) {
-      target.value = model.name;
-      threshold.value = model.threshold;
-      customMaybe = includeMaybe.checked = model.maybeThreshold !== undefined;
-      maybeThreshold.value = model.maybeThreshold ?? "";
-    } else {
-      fillLabels(model);
-    }
-    render();
-    if (dialog.open) replace.focus();
-  }
-
-  tiny.onclick = () => selectKind(tinyKind);
   for (const choice of choices) choice.onclick = () => selectKind(choice.dataset.kind);
   includeMaybe.onchange = threshold.oninput = updateMaybe;
   maybeThreshold.oninput = () => { customMaybe = true; };
   example.onclick = () => {
-    if (kind === "mobile") {
-      loadMobile(mobileFood);
-    } else if (kind === "conv4") {
-      fillLabels(food);
+    if (kind === "conv4") {
+      fillFour(food);
     } else {
       target.value = curry.name;
       threshold.value = curry.threshold;
@@ -213,56 +137,19 @@ export function setupCreator(dialog, onCreated) {
     }
     showError();
   };
-  replace.onclick = () => {
-    mobileModel = null;
-    render();
-    form.querySelector("[data-load]").focus();
-  };
-  form.querySelector("[data-load]").onclick = () => {
-    const file = document.createElement("input");
-    file.type = "file";
-    file.accept = ".json,application/json";
-    file.onchange = async () => {
-      const selected = file.files[0];
-      if (!selected) return;
-      try {
-        if (selected.size > mobileJSON.maxLength) throw new Error("Choose a TensorQR model JSON file under 64 KB.");
-        const text = await selected.text();
-        if (dialog.open && !picker.hidden) loadMobile(parseMobile(text));
-      } catch (e) {
-        showError(e.message);
-      }
-    };
-    file.click();
-  };
-  form.oninput = event => {
-    showError();
-    if (event.target === mobileJSON && mobileJSON.value.trim()) {
-      try {
-        loadMobile(parseMobile(mobileJSON.value));
-      } catch (e) {
-        if (event.inputType === "insertFromPaste") showError(e.message);
-      }
-    }
-  };
+  form.oninput = () => showError();
   form.onsubmit = event => {
     event.preventDefault();
     let model;
     try {
-      const lower = includeMaybe.checked ? maybeThreshold.valueAsNumber : undefined;
-      const names = labels.filter(input => !input.disabled).map(input => input.value.trim());
-      if (kind === "mobile") {
-        if (!mobileModel) return loadMobile(parseMobile(mobileJSON.value));
-        const name = single.hidden ? modelName.value.trim() : target.value.trim();
-        const fields = single.hidden ? { labels: names } : {
-          labels: ["not " + name, name], threshold: threshold.valueAsNumber, maybeThreshold: lower
-        };
-        model = decodeModel(encodeModel({ ...mobileModel, ...fields, name }));
+      const trained = parseWeights(weights.value, weightCount[kind]);
+      if (kind === "conv4") {
+        model = createFour(modelName.value.trim(), labels.map(input => input.value.trim()), trained);
       } else {
-        const trained = parseWeights(weights.value, weightCount[kind]);
-        model = kind === "conv4"
-          ? createFour(modelName.value.trim(), names, trained)
-          : createTarget(target.value.trim(), threshold.valueAsNumber, trained, lower);
+        model = createTarget(
+          target.value.trim(), threshold.valueAsNumber, trained,
+          includeMaybe.checked ? maybeThreshold.valueAsNumber : undefined
+        );
       }
     } catch (e) {
       showError(e.message);
@@ -275,11 +162,10 @@ export function setupCreator(dialog, onCreated) {
   dialog.querySelector("[data-close]").onclick = () => dialog.close();
   return current => {
     form.reset();
-    drafts = {};
-    mobileModel = kind = null;
-    tinyKind = current.kind === "conv4" ? "conv4" : "conv9";
-    selectKind(current.kind === "mobile" ? "mobile" : tinyKind);
-    if (kind === "conv4") fillLabels(current);
-    if (kind === "mobile") loadMobile(current);
+    drafts.conv9 = drafts.conv4 = "";
+    customMaybe = false;
+    updateMaybe();
+    selectKind(current.kind === "conv4" ? "conv4" : "conv9");
+    if (kind === "conv4") fillFour(current);
   };
 }

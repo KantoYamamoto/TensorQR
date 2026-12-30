@@ -1,27 +1,12 @@
 import qrcode from "./vendor/qrcode.js";
-import { encodeModel, decodeModel } from "./model.js";
+import { encodeModel } from "./model.js";
+export { modelFromText } from "./model.js";
 
 // Hash data stays on the client. Resolve against the current directory even on project Pages.
 export function modelURL(model, base = location.href) {
   const url = new URL("./", base);
   url.hash = encodeModel(model);
   return url.href;
-}
-
-// A scanned link only supplies a payload. Never follow a URL from the scanner.
-export function modelFromText(input) {
-  let text = input.trim();
-  const invalid = "Scan a TensorQR code or paste a model link.";
-  if (/^TQR[1234]:/.test(text)) return decodeModel(text);
-  if (/^https?:\/\//i.test(text)) {
-    try {
-      text = new URL(text).hash;
-    } catch {
-      throw new Error(invalid);
-    }
-  }
-  if (/^#TQR[1234]:/.test(text)) return decodeModel(text.slice(1));
-  throw new Error(invalid);
 }
 
 export function qrMatrix(text) {

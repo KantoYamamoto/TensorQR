@@ -198,7 +198,9 @@ label { font-size: 14px; font-weight: 600; }
 #class-scores dd { margin: 0; flex: none; font-variant-numeric: tabular-nums; }
 #class-scores .winner { background: var(--soft); border-radius: 10px; font-weight: 650; }
 #qr-preview { width: min(100%, 280px); aspect-ratio: 1; display: grid; place-items: center; }
-#large-qr { width: 100%; background: white; }
+#large-qr { width: 100%; background: white; image-rendering: pixelated; }
+#qr-choice { width: 100%; }
+#qr-choice button { flex: 1; padding-inline: 4px; min-height: 38px; }
 #share-threshold-field { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px; }
 #share-maybe-threshold { width: 108px; font-weight: 400; padding: 7px 10px; }
 #share-maybe-threshold[aria-invalid=true] { border-color: #c13432; }
@@ -308,15 +310,9 @@ details[open] summary::after { content: "−"; }
   .actions { gap: 8px; }
   #sharing .btn { font-size: 14px; gap: 6px; }
   .dialog-body { padding-inline: 14px; }
+  #qr-choice button { font-size: 13px; }
   .model-row { padding-inline: 9px; gap: 9px; }
   #score-open { font-size: 13px; }
   #label { font-size: 8vw; }
   .inspiration { font-size: 12px; }
 }
-
-.model-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
-.model-engine { color: var(--accent); font-size: 12px; font-weight: 600; }
-#pixels[width="224"] { image-rendering: auto; }
-#mobile-error { margin-top: 12px; }
-#retry-mobile { min-height: 28px; padding-inline: 6px; text-decoration: underline; }
-#large-qr { image-rendering: pixelated; }

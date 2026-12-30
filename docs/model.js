@@ -2,9 +2,6 @@
 const legacyPrefix = "TQR1:";
 const targetPrefix = "TQR2:";
 const fourPrefix = "TQR3:";
-const mobilePrefix = "TQR4:";
-const mobileFeatures = 1024;
-const mobileRowBytes = mobileFeatures / 4;
 // Four shared layers of 6 × 6 × 3 weights, then one 6 × 3 filter per output.
 const targetWeights = 432 + 18;
 const fourWeights = 432 + 4 * 18;
@@ -44,7 +41,6 @@ function checkLabels(labels, kind) {
   const count = Array.isArray(labels) ? labels.length : 0;
   if (kind === "conv4" && count !== 4) throw new Error("Enter four labels.");
   if (kind === "conv9" && count !== 2) throw new Error("Enter two labels.");
-  if (kind === "mobile" && (count < 2 || count > 4)) throw new Error("Enter 2–4 labels.");
   if (kind === "palette" && (count < 2 || count > 6)) throw new Error("Enter 2–6 labels.");
   for (const label of labels) checkText(label, "Each label", 36);
   if (new Set(labels.map(label => label.normalize("NFC"))).size !== labels.length) {
@@ -69,9 +65,8 @@ export function createFour(name, labels, weights) {
   return prepare({ kind: "conv4", name, labels, weights: packed }).model;
 }
 
-export function defaultMaybeThreshold(threshold, kind) {
-  const lower = Number((threshold - 0.1).toFixed(6));
-  return kind === "mobile" ? lower : Math.max(-1, lower);
+export function defaultMaybeThreshold(threshold) {
+  return Math.max(-1, Number((threshold - 0.1).toFixed(6)));
 }
 
 function prepare(input) {
@@ -118,94 +113,12 @@ function prepare(input) {
 }
 
 function payload(prefix, data) {
-  const bytes = data instanceof Uint8Array ? data : utf8.encode(JSON.stringify(data));
-  const text = prefix + base64(bytes);
+  const text = prefix + base64(utf8.encode(JSON.stringify(data)));
   if (text.length > limit) throw new Error(sizeError);
   return text;
 }
 
-function parseJSON(bytes) {
-  try {
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-  } catch {
-    throw new Error(formatError);
-  }
-}
-
-// mp3s1 fixes the feature extractor and preprocessing. Only the linear
-// classifier travels in the QR, with one row per non-reference class.
-function mobileWeights(model) {
-  if (model?.kind !== "mobile") throw new Error(formatError);
-  const { name, labels, weights, scales, biases, threshold, maybeThreshold } = model;
-  checkText(name, "The model name", threshold === undefined ? 60 : 32);
-  checkLabels(labels, "mobile");
-  const finite = value => Number.isFinite(value) && Number.isFinite(f32(value));
-  if (threshold !== undefined &&
-      (labels.length !== 2 || labels[0] !== "not " + name || labels[1] !== name || !finite(threshold))) {
-    throw new Error("Single-target models need matching labels and a finite threshold.");
-  }
-  if (maybeThreshold !== undefined &&
-      (threshold === undefined || !finite(maybeThreshold) || f32(maybeThreshold) >= f32(threshold))) {
-    throw new Error("Set a Maybe threshold lower than the main threshold.");
-  }
-  const rows = labels.length - 1;
-  for (const values of [scales, biases]) {
-    if (!Array.isArray(values) || values.length !== rows || !Array.from(values).every(finite)) {
-      throw new Error("Provide one finite scale and bias per row of weights.");
-    }
-  }
-  if (scales.some(scale => f32(scale) <= 0)) throw new Error("Scales must be positive.");
-  const length = rows * mobileRowBytes;
-  const error = `Enter exactly ${length} bytes of 2-bit weights as Base64.`;
-  if (typeof weights !== "string" || weights.length !== 4 * Math.ceil(length / 3)) throw new Error(error);
-  const packed = unbase64(weights, error);
-  if (packed.length !== length) throw new Error(error);
-  return packed;
-}
-
-function encodeMobile(model) {
-  const packed = mobileWeights(model);
-  const { name, labels, scales, biases, threshold, maybeThreshold } = model;
-  const header = utf8.encode(JSON.stringify({ arch: "mp3s1", bits: 2, name, labels, threshold, maybeThreshold }));
-  // Big-endian: header length (uint16), UTF-8 header, scales then biases
-  // (float32 each), followed by four 2-bit weights per byte, high bits first.
-  const offset = 2 + header.length;
-  const bytes = new Uint8Array(offset + scales.length * 8 + packed.length);
-  const view = new DataView(bytes.buffer);
-  view.setUint16(0, header.length);
-  bytes.set(header, 2);
-  [...scales, ...biases].forEach((value, i) => view.setFloat32(offset + i * 4, value));
-  bytes.set(packed, offset + scales.length * 8);
-  return payload(mobilePrefix, bytes);
-}
-
-function decodeMobile(bytes) {
-  if (bytes.length < 2) throw new Error(formatError);
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const offset = 2 + view.getUint16(0);
-  if (offset > bytes.length) throw new Error(formatError);
-  const header = parseJSON(bytes.subarray(2, offset));
-  const keys = ["arch", "bits", "name", "labels", "threshold", "maybeThreshold"];
-  if (header?.arch !== "mp3s1" || header.bits !== 2 || Object.keys(header).some(key => !keys.includes(key))) {
-    throw new Error(formatError);
-  }
-  const { name, labels, threshold, maybeThreshold } = header;
-  const rows = Array.isArray(labels) ? labels.length - 1 : 0;
-  if (rows < 1 || rows > 3 || bytes.length !== offset + rows * (8 + mobileRowBytes)) throw new Error(formatError);
-  const model = {
-    kind: "mobile", name, labels,
-    scales: Array.from({ length: rows }, (_, i) => view.getFloat32(offset + i * 4)),
-    biases: Array.from({ length: rows }, (_, i) => view.getFloat32(offset + (rows + i) * 4)),
-    weights: base64(bytes.subarray(offset + rows * 8))
-  };
-  if (threshold !== undefined) model.threshold = threshold;
-  if (maybeThreshold !== undefined) model.maybeThreshold = maybeThreshold;
-  mobileWeights(model);
-  return model;
-}
-
 export function encodeModel(input) {
-  if (input?.kind === "mobile") return encodeMobile(input);
   const { model } = prepare(input);
   const { kind, name, labels, threshold, maybeThreshold, weights } = model;
   if (kind === "conv4") return payload(fourPrefix, { name, labels, weights });
@@ -217,7 +130,6 @@ export function encodeModel(input) {
 }
 
 export function encodeForIPhone(input) {
-  if (input?.kind === "mobile") throw new Error("MobileNetV3 models require a web QR code.");
   const { model } = prepare({ ...input, maybeThreshold: undefined });
   if (model.kind === "conv4") throw new Error("Four-class models require a web QR code.");
   return payload(legacyPrefix, model);
@@ -226,11 +138,15 @@ export function encodeForIPhone(input) {
 export function decodeModel(text) {
   if (typeof text !== "string") throw new Error(formatError);
   const prefix = text.slice(0, 5);
-  if (![legacyPrefix, targetPrefix, fourPrefix, mobilePrefix].includes(prefix)) throw new Error(formatError);
+  if (prefix !== legacyPrefix && prefix !== targetPrefix && prefix !== fourPrefix) throw new Error(formatError);
   if (text.length > limit) throw new Error(sizeError);
   const bytes = unbase64(text.slice(prefix.length), formatError);
-  if (prefix === mobilePrefix) return decodeMobile(bytes);
-  let input = parseJSON(bytes);
+  let input;
+  try {
+    input = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch {
+    throw new Error(formatError);
+  }
   if (prefix === targetPrefix) {
     const { target, threshold, weights, maybeThreshold } = input ?? {};
     input = targetFields(target, threshold, weights, maybeThreshold);
@@ -243,6 +159,25 @@ export function decodeModel(text) {
     throw new Error(formatError);
   }
   return prepare(input).model;
+}
+
+// A scanned link only supplies a payload. Never follow a URL from the scanner.
+export function modelFromText(input) {
+  let text = input.trim();
+  const invalid = "Scan a TensorQR code or paste a model link.";
+  if (/^TQR[123]:/.test(text)) return decodeModel(text);
+  if (/^https?:\/\//i.test(text)) {
+    try {
+      text = new URL(text).hash;
+    } catch {
+      throw new Error(invalid);
+    }
+  }
+  if (/^#?TQR4:/.test(text)) {
+    throw new Error("This older code requires a separate model. Use a self-contained TensorQR code.");
+  }
+  if (/^#TQR[123]:/.test(text)) return decodeModel(text.slice(1));
+  throw new Error(invalid);
 }
 
 function packWeights(weights, count) {
@@ -351,35 +286,6 @@ export function classifyScore(model, score) {
     return { label: "maybe " + model.labels[1], score, index: null };
   }
   return { label: model.labels[0], score, index: 0 };
-}
-
-// The caller supplies a 1,024-dimensional L2-normalized MobileNetV3 embedding.
-export function predictMobile(model, embedding) {
-  if ((!Array.isArray(embedding) && !(embedding instanceof Float32Array) && !(embedding instanceof Float64Array)) ||
-      embedding.length !== mobileFeatures) {
-    throw new Error("MobileNetV3 needs 1,024 image features.");
-  }
-  for (const feature of embedding) {
-    if (!Number.isFinite(feature) || Math.abs(feature) > 1) throw new Error("Invalid MobileNetV3 features.");
-  }
-  const packed = mobileWeights(model);
-  const scores = model.scales.map((value, row) => {
-    const scale = f32(value);
-    let score = f32(model.biases[row]);
-    for (let i = 0; i < mobileFeatures; i++) {
-      const byte = packed[row * mobileRowBytes + (i >> 2)];
-      const q = (byte >> (6 - 2 * (i % 4))) & 3;
-      score += (q - 1.5) * scale * embedding[i];
-    }
-    return score;
-  });
-  // Single targets store the positive score. In a choice among classes
-  // each row stores the difference from the last class, whose score is zero.
-  if (model.threshold !== undefined) return classifyScore(model, scores[0]);
-  scores.push(0);
-  const score = Math.max(...scores);
-  const index = scores.indexOf(score);
-  return { label: model.labels[index], score, index, scores };
 }
 
 export function predict(input, rgb) {

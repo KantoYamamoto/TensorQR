@@ -1,3 +1,4 @@
+import "./offline.js";
 import "./qr-format.js";
 import * as models from "./samples.js";
 import { encodeModel } from "./model.js";
@@ -15,9 +16,7 @@ function showSlide(position) {
   const code = source.closest(".sample-code") !== null;
   viewer.querySelector("h2").textContent = code ? models[source.closest(".sample").id].name : source.alt;
   image.classList.toggle("code", code);
-  caption.textContent = code
-    ? source.closest(".sample").querySelector(".sample-engine")?.textContent ?? "Scan to load the model"
-    : `${index + 1} / ${slides.length}`;
+  caption.textContent = code ? "Scan to load the model" : `${index + 1} / ${slides.length}`;
 }
 
 function openViewer(images, position) {
@@ -40,8 +39,7 @@ codes.forEach((code, position) => {
   const model = models[section.id];
   const link = section.querySelector(".try-model");
   link.hash = encodeModel(model);
-  const engine = section.querySelector(".sample-engine")?.textContent;
-  link.setAttribute("aria-label", "Try model: " + model.name + (engine ? " · " + engine : ""));
+  link.setAttribute("aria-label", "Try model: " + model.name);
   section.querySelector(".sample-code").onclick = () => openViewer(codes, position);
 });
 
