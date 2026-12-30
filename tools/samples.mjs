@@ -9,7 +9,7 @@ try {
   const page = await browser.newPage({serviceWorkers: "block"});
   await page.goto(process.env.LOCAL_URL || "http://127.0.0.1:8080/");
   mkdirSync("docs/examples", { recursive: true });
-  for (const [id, model] of Object.entries({curry, hotdog, dishes})) {
+  for (const [id, model] of Object.entries({curry, hotdog, dishes, "hotdog-maybe": { ...hotdog, maybeThreshold: -0.11 }})) {
     const url = modelURL(model, "https://kantoyamamoto.github.io/TensorQR/");
     const png = await page.evaluate(async value => {
       const { renderQR } = await import("./qr.js");

@@ -1,5 +1,5 @@
 import { curry, hotdog, dishes } from "./samples.js";
-import { predict, encodeModel, decodeModel } from "./model.js";
+import { predict, defaultMaybeThreshold, encodeForIPhone, encodeModel, decodeModel } from "./model.js";
 import { modelURL, modelFromText, renderQR } from "./qr.js";
 import { pixels, loadImage, startCamera, stopCamera, scanQR } from "./media.js";
 import { setupCreator } from "./creator.js";
@@ -19,6 +19,10 @@ const photos = [
   ["sample-05c", "Curry with cabbage"]
 ];
 const storedKey = "TensorQR.saved.v1";
+const maybe = $("#maybe");
+const shareMaybe = $("#share-maybe");
+const shareThreshold = $("#share-maybe-threshold");
+let previewThreshold;
 let saved = [];
 try {
   const list = JSON.parse(localStorage.getItem(storedKey) || "[]");
@@ -27,8 +31,9 @@ try {
   }
 } catch { /* The app also works without local storage. */ }
 
-let current, currentCode, latestRGB, live, scanner, lastStill, toastTimer;
-const same = (a, b) => encodeModel(a) === encodeModel(b);
+let current, latestRGB, latestResult, live, scanner, lastStill, toastTimer;
+// A different display option does not make a second copy of the same classifier.
+const same = (a, b) => encodeModel({ ...a, maybeThreshold: undefined }) === encodeModel({ ...b, maybeThreshold: undefined });
 const builtin = model => builtins.find(item => same(item.model, model));
 const el = (tag, className, value) => {
   const node = document.createElement(tag);
@@ -82,7 +87,15 @@ function storeSaved() {
 }
 
 function remember(model) {
-  if (builtin(model) || saved.some(m => same(model, m))) return;
+  if (builtin(model)) return;
+  const index = saved.findIndex(m => same(model, m));
+  if (index >= 0) {
+    if (saved[index].maybeThreshold !== model.maybeThreshold) {
+      saved[index] = model;
+      storeSaved();
+    }
+    return;
+  }
   if (saved.length >= 30) {
     message("#error", "You have 30 saved models. Keep the link or remove a model to save this one.");
     return;
@@ -99,13 +112,18 @@ function displayName(model) {
   return versions.length > 1 ? model.name + " (" + (index + 1) + ")" : model.name;
 }
 
+function predictionLabels(model) {
+  const [low, high] = model.labels;
+  return model.maybeThreshold === undefined ? model.labels : [low, "maybe " + high, high];
+}
+
 function rowFor(model, details) {
   const row = el("button", "model-row");
   const info = builtin(model);
   const art = el("span", "model-art");
   art.append(info ? icon(info.id, "food") : icon("Boxes"));
   const copy = el("span", "row-copy");
-  copy.append(el("strong", "", details ? model.name : displayName(model)), el("small", "", details || model.labels.join(" / ")));
+  copy.append(el("strong", "", details ? model.name : displayName(model)), el("small", "", details || predictionLabels(model).join(" / ")));
   const radio = el("span", "indicator");
   radio.append(icon("Check"));
   row.append(art, copy, radio);
@@ -120,7 +138,7 @@ function rowFor(model, details) {
 function drawOptions() {
   const options = $("#options");
   const source = builtin(current);
-  const rows = builtins.map(({model}) => rowFor(model));
+  const rows = builtins.map(item => rowFor(item === source ? current : item.model));
   if (!source) rows.unshift(rowFor(current));
   options.replaceChildren(...rows);
   $("#remember").hidden = !!source || saved.some(m => same(m, current));
@@ -138,8 +156,15 @@ function drawOptions() {
 
 function activate(model, { save = false, updateURL = true } = {}) {
   message("#error");
-  currentCode = encodeModel(model);
   current = model;
+  maybe.checked = model.maybeThreshold !== undefined;
+  $("#maybe-option").hidden = model.kind !== "conv9" || Math.fround(model.threshold) === -1;
+  if (model.kind === "conv9") {
+    previewThreshold = model.maybeThreshold ?? defaultMaybeThreshold(model.threshold);
+    const hint = `Show maybe ${model.labels[1]} for scores above ${previewThreshold} up to ${model.threshold}.`;
+    text("#maybe-description", hint);
+    $("#maybe-option").title = hint;
+  }
   if (save) remember(model);
   if (updateURL) history.replaceState(null, "", modelURL(model));
   drawOptions();
@@ -174,12 +199,24 @@ function drawPixels(rgb) {
 
 function classify(rgb) {
   latestRGB = rgb;
-  const result = predict(current, rgb);
-  if ($("#label").textContent !== result.label) text("#label", result.label);
-  $("#label").classList.toggle("long", [...result.label].length > 14);
-  text("#score", result.score.toFixed(3));
+  latestResult = predict(current, rgb);
+  const { label, index, score } = latestResult;
+  const target = $("#label");
+  if (target.textContent !== label) target.textContent = label;
+  target.dataset.outcome = current.kind === "palette" ? "neutral"
+    : index === null ? "maybe" : index === 1 ? "positive" : "negative";
+  target.classList.toggle("long", [...label].length > 14);
+  text("#score", score.toFixed(3));
   if (!$("#pixels").hidden) drawPixels(rgb);
 }
+
+maybe.onchange = () => {
+  current = { ...current, maybeThreshold: maybe.checked ? previewThreshold : undefined };
+  history.replaceState(null, "", modelURL(current));
+  drawOptions();
+  if (latestRGB) classify(latestRGB);
+};
+
 $("#toggle-pixels").onclick = () => {
   const on = $("#pixels").hidden;
   $("#pixels").hidden = !on;
@@ -188,14 +225,19 @@ $("#toggle-pixels").onclick = () => {
   if (on && latestRGB) drawPixels(latestRGB);
 };
 $("#score-open").onclick = () => {
-  if (!latestRGB) return;
-  const { label, score } = predict(current, latestRGB);
-  text("#score-result", label + " · " + score.toFixed(5));
-  const [low, high] = current.labels;
-  text("#how", current.kind === "conv9"
-    ? "Scores above " + current.threshold + " give “" + high + "”. All other scores give “" + low + "”. Scores range from −1 to 1 and don’t measure probability."
-    : "The closest color match wins. A score near 1 means the colors are similar. This model ignores shapes.");
-  text("#sample-note", current.name + " · " + current.labels.join(" / "));
+  if (!latestResult) return;
+  text("#score-result", latestResult.label + " · " + latestResult.score.toFixed(5));
+  $("#score-result").dataset.outcome = $("#label").dataset.outcome;
+  if (current.kind === "conv9") {
+    const [low, high] = current.labels;
+    const rule = `Scores above ${current.threshold} give “${high}”. ` + (maybe.checked
+      ? `Scores above ${current.maybeThreshold} up to and including ${current.threshold} give “maybe ${high}”. `
+      : "") + `All other scores give “${low}”.`;
+    text("#how", rule + " Scores range from −1 to 1. The colors show which label the model chose. They don’t tell you whether it was right.");
+  } else {
+    text("#how", "The closest color match wins. A score near 1 means the colors are similar. This model ignores shapes.");
+  }
+  text("#sample-note", current.name + " · " + predictionLabels(current).join(" / "));
   openDialog($("#score-info"));
 };
 
@@ -376,20 +418,48 @@ loadHash();
 const initialPhoto = same(current, hotdog) ? "hotdog" : "sample-03";
 $('#photos [data-id="' + initialPhoto + '"]').click();
 
+// All share actions use the configuration shown in the QR preview.
+let share;
 function updateQR(mode) {
   const web = mode === "web";
-  const payload = web ? modelURL(current) : currentCode;
+  const canIncludeMaybe = web && !$("#maybe-option").hidden;
+  const includeMaybe = canIncludeMaybe && shareMaybe.checked;
+  $("#share-maybe-option").hidden = !canIncludeMaybe;
+  $("#share-threshold-field").hidden = !includeMaybe;
+  shareThreshold.disabled = !includeMaybe;
+  const model = { ...current, maybeThreshold: includeMaybe ? shareThreshold.valueAsNumber : undefined };
+  $("#submit-link").href = "#";
   for (const button of all("[data-mode]")) button.setAttribute("aria-pressed", button.dataset.mode === mode);
-  renderQR($("#large-qr"), payload);
-  text("#qr-note", (web ? "Scan with your phone’s camera" : "Scan in the TensorQR app") + " · " + payload.length + " bytes");
-  text("#sharing .copy span", web ? "Copy link" : "Copy data");
   $("#share-native").hidden = !web || !navigator.share;
-  $("#publish").hidden = !web;
+  text("#sharing .copy span", web ? "Copy link" : "Copy data");
+  // While editing a number, never leave an outdated QR or link available.
+  let payload;
+  try {
+    payload = web ? modelURL(model) : encodeForIPhone(model);
+    message("#share-error");
+  } catch (error) {
+    message("#share-error", error.message);
+  }
+  shareThreshold.setAttribute("aria-invalid", String(!payload));
+  $("#download").disabled = $(".copy").disabled = $("#share-native").disabled = !payload;
+  $("#publish").hidden = !web || !payload;
+  $("#large-qr").hidden = !payload;
+  $("#qr-note").hidden = !payload;
+  if (!payload) {
+    share = null;
+    return;
+  }
+  share = { web, model, payload };
+  renderQR($("#large-qr"), payload);
+  const note = web ? "Scan with your phone’s camera"
+    : current.kind === "conv9" ? "iPhone app · Two labels only" : "Scan in the TensorQR app";
+  text("#qr-note", note + " · " + payload.length + " bytes");
 }
 
 function showShare(expand = false) {
-  text("#share-labels", current.labels.join(" / "));
-  $("#submit-link").href = "#";
+  text("#share-labels", current.kind === "conv9" ? "Threshold " + current.threshold : current.labels.join(" / "));
+  shareMaybe.checked = maybe.checked;
+  shareThreshold.value = current.kind === "conv9" ? previewThreshold : "";
   $("#publish").open = expand;
   updateQR("web");
   openDialog($("#sharing"));
@@ -398,29 +468,29 @@ function showShare(expand = false) {
 
 all("[data-mode]").forEach(button => button.onclick = () => updateQR(button.dataset.mode));
 $("#share-open").onclick = () => showShare();
-const rawMode = () => $('#qr-choice [aria-pressed="true"]').dataset.mode === "raw";
+shareMaybe.onchange = shareThreshold.oninput = () => updateQR("web");
 $("#download").onclick = () => {
   const save = document.createElement("a");
-  save.download = "TensorQR-" + current.name.replace(/[\\/:*?"<>|]/g, "_") + (rawMode() ? "-iOS" : "") + ".png";
+  const suffix = share.model.maybeThreshold !== undefined ? "-Maybe" : share.web ? "" : "-iOS";
+  save.download = "TensorQR-" + current.name.replace(/[\\/:*?"<>|]/g, "_") + suffix + ".png";
   save.href = $("#large-qr").toDataURL("image/png");
   save.click();
 };
 $(".copy").onclick = async () => {
-  const raw = rawMode();
-  const value = raw ? currentCode : modelURL(current);
+  const { web, payload } = share;
   try {
-    await navigator.clipboard.writeText(value);
-    toast(raw ? "Data copied" : "Link copied");
+    await navigator.clipboard.writeText(payload);
+    toast(web ? "Link copied" : "Data copied");
   } catch {
-    window.prompt("Select and copy", value);
+    window.prompt("Select and copy", payload);
   }
 };
 $("#share-native").onclick = async () => {
-  try { await navigator.share({ title: current.name + " | TensorQR", url: modelURL(current) }); }
+  try { await navigator.share({ title: current.name + " | TensorQR", url: share.payload }); }
   catch (error) { if (error.name !== "AbortError") toast("Couldn’t share. Try copying the link."); }
 };
 $("#submit-link").onclick = event => {
-  try { event.currentTarget.href = submissionURL(current); }
+  try { event.currentTarget.href = submissionURL(share.model); }
   catch (error) {
     event.preventDefault();
     toast(error.message);
@@ -470,7 +540,7 @@ $("#gallery-open").onclick = async () => {
     list.textContent = items.length ? "" : "No models yet. You can publish yours here.";
     for (const {model, author, issueURL} of items) {
       const item = el("div", "gallery-item");
-      const row = rowFor(model, "@" + author + " · " + model.labels.join(" / "));
+      const row = rowFor(model, "@" + author + " · " + predictionLabels(model).join(" / "));
       row.onclick = () => { activate(model, {save:true}); $("#gallery").close(); };
       const link = el("a", "", "Post");
       link.href = issueURL;

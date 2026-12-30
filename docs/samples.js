@@ -2,7 +2,7 @@
 export const curry = {
   "kind": "conv9",
   "labels": [
-    "Not curry",
+    "not Curry",
     "Curry"
   ],
   "name": "Curry",
@@ -26,7 +26,7 @@ export const hotdog = {
   "kind": "conv9",
   "name": "Hot dog",
   "labels": [
-    "Not a hot dog",
+    "not Hot dog",
     "Hot dog"
   ],
   "threshold": -0.01,

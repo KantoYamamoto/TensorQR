@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
-import { decodeModel, encodeModel, packConv, predict } from "../docs/model.js";
+import { classifyScore, createTarget, decodeModel, defaultMaybeThreshold, encodeModel, predict } from "../docs/model.js";
 import { curry, dishes } from "../docs/samples.js";
 
 function payload(fields) {
@@ -35,7 +35,7 @@ test("built-in weights with the original Japanese names and labels reproduce iOS
 
 test("asymmetric RGB inputs give English labels with the same indices and scores as Swift", () => {
   for (const [seed, model, label, index, score] of [
-    [0, curry, "Not curry", 0, -0.21773404],
+    [0, curry, "not Curry", 0, -0.21773404],
     [2, curry, "Curry", 1, 0.21677728],
     [0, dishes, "Cappuccino", 2, 0.5174433],
     [3, dishes, "Ramen", 3, 0.51458585],
@@ -53,19 +53,47 @@ test("asymmetric RGB inputs give English labels with the same indices and scores
   }
 });
 
+test("Maybe is a lower threshold and does not shift the positive boundary", () => {
+  const model = createTarget("toast", 0.1, curry.weights, -0.2);
+  for (const [score, label, index] of [
+    [-0.20001, "not toast", 0], [-0.2, "not toast", 0],
+    [-0.19999, "maybe toast", null], [0.1, "maybe toast", null],
+    [0.10001, "toast", 1]
+  ]) {
+    const input = Math.fround(score);
+    assert.deepEqual(classifyScore(model, input), { label, score: input, index });
+  }
+  assert.equal(defaultMaybeThreshold(0.1), 0);
+  assert.equal(defaultMaybeThreshold(-0.01), -0.11);
+  assert.equal(defaultMaybeThreshold(-0.99), -1);
+  const noMaybe = { ...model, maybeThreshold: undefined };
+  assert.equal(classifyScore(noMaybe, Math.fround(0.1)).label, "not toast");
+});
+
+test("invalid targets and overlapping thresholds are rejected, including at float precision", () => {
+  const data = { target: "カレー", weights: curry.weights, threshold: 0.1 };
+  const qr = fields => "TQR2:" + Buffer.from(JSON.stringify({ ...data, ...fields })).toString("base64");
+  for (const maybeThreshold of [-1.1, null, "0.01", 0.1, 0.2, 0.09999999999]) {
+    assert.throws(() => decodeModel(qr({maybeThreshold})));
+  }
+  for (const target of ["", " ", "x".repeat(33), null]) assert.throws(() => decodeModel(qr({target})));
+  assert.throws(() => encodeModel({ ...dishes, maybeThreshold: 0.01 }));
+  assert.equal(decodeModel(qr({maybeThreshold: 0})).maybeThreshold, 0);
+});
+
 test("packing conv9 preserves weight order and the strict threshold comparison", () => {
   const values = [...curry.weights].flatMap(char => {
     const pair = char.charCodeAt(0) % 81;
     return [Math.floor(pair / 9) / 8 - 0.5, pair % 9 / 8 - 0.5];
   });
-  assert.deepEqual(packConv(curry.name, curry.labels, values, curry.threshold), curry);
-  const zero = packConv("テスト", ["以下", "超"], new Float32Array(450), 0);
-  assert.deepEqual(predict(zero, red), { label: "以下", score: 0, index: 0 });
+  assert.deepEqual(createTarget(curry.name, curry.threshold, values), curry);
+  const zero = createTarget("テスト", 0, new Float32Array(450));
+  assert.deepEqual(predict(zero, red), { label: "not テスト", score: 0, index: 0 });
   assert.equal(predict({ ...zero, threshold: -1 }, red).index, 1);
   for (const invalid of [0.2, -0.625, 0.625, NaN, Infinity, "0"]) {
-    assert.throws(() => packConv("X", ["A", "B"], [...values.slice(1), invalid], 0));
+    assert.throws(() => createTarget("X", 0, [...values.slice(1), invalid]));
   }
-  assert.throws(() => packConv("X", ["A", "B"], values.slice(1), 0));
+  assert.throws(() => createTarget("X", 0, values.slice(1)));
 });
 
 test("existing photo models retain their labels, scores and weights when shared", () => {

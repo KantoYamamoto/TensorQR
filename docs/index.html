@@ -45,7 +45,14 @@
       <button id="toggle-pixels" aria-pressed="false" aria-label="Show 32 by 32 pixel model input"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Grid3x3"/></svg><span>32 × 32</span></button>
     </div>
     <section class="prediction" aria-labelledby="prediction-title">
-      <h2 id="prediction-title" class="eyebrow">Prediction</h2>
+      <div class="prediction-head">
+        <h2 id="prediction-title" class="eyebrow">Prediction</h2>
+        <label id="maybe-option" class="switch" hidden>
+          Maybe
+          <input id="maybe" type="checkbox" role="switch" autocomplete="off" aria-describedby="maybe-description">
+        </label>
+        <span id="maybe-description" class="sr-only"></span>
+      </div>
       <strong id="label" aria-live="polite">Loading…</strong>
       <button id="score-open" aria-haspopup="dialog">Score <span id="score">—</span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Info"/></svg></button>
     </section>
@@ -62,6 +69,7 @@
 </main>
 <footer class="wrap">
   <span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Lock"/></svg>Photos stay on your device</span>
+  <p class="inspiration">Inspired by <a href="https://x.com/mattn_jp/status/2138089947425091821" target="_blank" rel="noopener noreferrer">@mattn_jp</a> and <a href="https://x.com/divamgupta/status/2137780964273316250" target="_blank" rel="noopener noreferrer">@divamgupta</a> on X</p>
   <button id="help-open" aria-haspopup="dialog">How it works</button>
   <a href="credits.html">Samples &amp; credits</a>
 </footer>
@@ -88,7 +96,7 @@
     <details id="paste">
       <summary>Paste a model link or code</summary>
       <div class="stack">
-        <textarea id="code-input" rows="2" spellcheck="false" autocapitalize="off" aria-label="Model link or code" placeholder="TensorQR link or TQR1:…"></textarea>
+        <textarea id="code-input" rows="2" spellcheck="false" autocapitalize="off" aria-label="Model link or code" placeholder="TensorQR link or code"></textarea>
         <button id="paste-load" class="btn secondary">Load model</button>
       </div>
     </details>
@@ -99,12 +107,20 @@
   <div class="dialog-head"><h2 id="share-title">Share QR</h2><button class="icon-btn close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#X"/></svg></button></div>
   <div class="dialog-body stack center">
     <div><h3 class="current-name"></h3><p class="hint" id="share-labels"></p></div>
-    <canvas id="large-qr" aria-label="Model QR code"></canvas>
+    <div id="qr-preview"><canvas id="large-qr" aria-label="Model QR code"></canvas><p id="share-error" class="error" role="alert" hidden></p></div>
     <div class="choice" id="qr-choice" role="group" aria-label="QR format">
       <button data-mode="web" aria-pressed="true">Web</button>
       <button data-mode="raw" aria-pressed="false">iPhone app</button>
     </div>
     <p class="hint" id="qr-note"></p>
+    <label id="share-maybe-option" class="switch" hidden>
+      Include Maybe
+      <input id="share-maybe" type="checkbox" role="switch" autocomplete="off" aria-controls="share-threshold-field">
+    </label>
+    <label id="share-threshold-field" hidden>
+      Maybe threshold
+      <input type="number" id="share-maybe-threshold" aria-describedby="share-error" min="-1" step="any" autocomplete="off" required>
+    </label>
     <div class="actions">
       <button id="download" class="btn primary"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Save QR</button>
       <button class="btn secondary copy"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Copy"/></svg><span>Copy link</span></button>
@@ -115,7 +131,7 @@
       <p>Review the draft and submit it with your GitHub account. The issue will show your username and model publicly. Closing it removes the listing, but shared copies still work.</p>
       <a id="submit-link" href="#" class="btn primary" target="_blank" rel="noopener noreferrer">Open GitHub draft<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ExternalLink"/></svg></a>
     </details>
-    <p class="hint">Anyone with the code can read the model’s name, labels and weights. Photos stay private.</p>
+    <p class="hint">Anyone with the code can read the model’s target, settings and weights. Photos stay private.</p>
   </div>
 </dialog>
 <dialog id="gallery" aria-labelledby="gallery-title">
@@ -132,7 +148,7 @@
   <div class="dialog-body stack">
     <h3 id="score-result"></h3><p id="how"></p>
     <p id="sample-note" class="hint"></p>
-    <p>TensorQR crops the center of your photo to a square and reduces it to 32 × 32 pixels. The model always picks one of its labels, even for unrelated photos.</p>
+    <p>TensorQR crops the center of your photo to a square and reduces it to 32 × 32 pixels. Even an unrelated photo can match a label.</p>
     <a id="attribution" class="inline-link" href="credits.html"></a>
   </div>
 </dialog>
@@ -141,8 +157,9 @@
   <div class="dialog-body stack">
     <p>Each TensorQR code holds a complete image classifier. Your browser runs it on your device.</p>
     <p><strong>Try a model.</strong> Select its name to switch models or browse the gallery. Choose a sample, open a photo or use your camera for live predictions. Tap the score for details.</p>
+    <p><strong>Maybe.</strong> Turn on Maybe for scores above a second, lower threshold. In Share QR, you can set this threshold for the people who open your code or link.</p>
     <p><strong>Scan QR.</strong> A web QR code opens from your phone’s camera. The built-in scanner also reads codes from the TensorQR iPhone app.</p>
-    <p><strong>Create a model.</strong> Enter trained weights and two labels, or load the curry example. Choose Share QR to save a code, copy a link or publish to the gallery.</p>
+    <p><strong>Create a model.</strong> Enter a target, a threshold and trained weights, or load the curry example. Choose Share QR to save a code, copy a link or publish to the gallery.</p>
     <p class="hint">This browser can store up to 30 models. TensorQR never saves your photos.</p>
     <a class="inline-link" href="credits.html">Samples &amp; credits<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ExternalLink"/></svg></a>
   </div>

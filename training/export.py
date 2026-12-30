@@ -27,7 +27,7 @@ packed = "".join(chr(c + 81 if c < 32 or c == 34 else c) for c in a * 9 + b)
 model = {
     "kind": "conv9",
     "name": "Hot dog",
-    "labels": ["Not a hot dog", "Hot dog"],
+    "labels": ["not Hot dog", "Hot dog"],
     "threshold": threshold,
     "weights": packed,
 }

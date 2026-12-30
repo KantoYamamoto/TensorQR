@@ -1,6 +1,6 @@
 // Only cache this project's static resources. Gallery data is never cached here.
 const prefix = "tensorqr-web:";
-const cacheName = prefix + "2";
+const cacheName = prefix + "3";
 const files = [
   "./", "index.html", "credits.html", "style.css", "creator.css", "manifest.webmanifest",
   "app.js", "creator.js", "media.js", "gallery.js", "qr.js", "model.js", "samples.js",
@@ -8,7 +8,7 @@ const files = [
   "vendor/lucide-LICENSE.txt", "assets/logo.svg", "assets/icons.svg", "assets/food.svg",
   "assets/sample-03.jpg", "assets/sample-04.jpg", "assets/sample-05c.jpg", "assets/sample-07.jpg",
   "assets/sample-10.jpg", "assets/sample-13.jpg", "assets/hotdog.jpg", "assets/tiny-curry.txt",
-  "examples/curry.png", "examples/hotdog.png", "examples/dishes.png"
+  "examples/curry.png", "examples/hotdog.png", "examples/hotdog-maybe.png", "examples/dishes.png"
 ];
 const assets = new Set(files.map(path => new URL(path, self.registration.scope).href));
 

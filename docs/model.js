@@ -1,5 +1,6 @@
-// TensorQR v1. The QR contains data for fixed classifiers, never executable code.
-const prefix = "TQR1:";
+// QR codes hold data for fixed classifiers, never executable code.
+const legacyPrefix = "TQR1:";
+const targetPrefix = "TQR2:";
 const limit = 1500;
 const bins = 64;
 const utf8 = new TextEncoder();
@@ -43,13 +44,28 @@ function checkLabels(labels, max) {
   }
 }
 
+// New target models have one user-supplied name. Keep the label pair internally
+// so older saved models can retain both of their original labels.
+function targetFields(target, threshold, weights, maybeThreshold) {
+  checkText(target, "The target", 32);
+  return { kind: "conv9", name: target, labels: ["not " + target, target], threshold, maybeThreshold, weights };
+}
+
+export function createTarget(target, threshold, weights, maybeThreshold) {
+  const packed = typeof weights === "string" ? weights : packWeights(weights);
+  return prepare(targetFields(target, threshold, packed, maybeThreshold)).model;
+}
+
+export function defaultMaybeThreshold(threshold) {
+  return Math.max(-1, Number((threshold - 0.1).toFixed(6)));
+}
+
 function prepare(input) {
-  const { kind, labels, name, threshold, weights } = input ?? {};
+  const { kind, labels, name, threshold, weights, maybeThreshold } = input ?? {};
   if (kind !== "conv9" && kind !== "palette") throw new Error(formatError);
   checkText(name, "The model name", 60);
   checkLabels(labels, kind === "conv9" ? 2 : 6);
 
-  // Keep only known fields in the key order used by the iOS app.
   const model = { kind, labels: [...labels], name };
   const rows = [];
   if (kind === "conv9") {
@@ -59,9 +75,15 @@ function prepare(input) {
     if (typeof weights !== "string" || weights.length !== 225 || /[^ -~]/.test(weights)) {
       throw new Error("Packed weights must contain exactly 225 printable ASCII characters.");
     }
+    if (maybeThreshold !== undefined) {
+      if (!Number.isFinite(maybeThreshold) || maybeThreshold < -1 || f32(maybeThreshold) >= f32(threshold)) {
+        throw new Error("Maybe threshold must be at least −1 and lower than " + threshold + ".");
+      }
+      model.maybeThreshold = maybeThreshold;
+    }
     model.threshold = threshold;
   } else {
-    if (threshold != null || typeof weights !== "string" || weights.length > 512) {
+    if (threshold != null || maybeThreshold !== undefined || typeof weights !== "string" || weights.length > 512) {
       throw new Error(paletteError);
     }
     const bytes = unbase64(weights, paletteError);
@@ -73,17 +95,34 @@ function prepare(input) {
     }
   }
   model.weights = weights;
-  const text = prefix + base64(utf8.encode(JSON.stringify(model)));
-  if (text.length > limit) throw new Error(sizeError);
-  return { model, rows, text };
+  return { model, rows };
 }
 
-export function encodeModel(model) {
-  return prepare(model).text;
+function payload(prefix, data) {
+  const text = prefix + base64(utf8.encode(JSON.stringify(data)));
+  if (text.length > limit) throw new Error(sizeError);
+  return text;
+}
+
+export function encodeModel(input) {
+  const { model } = prepare(input);
+  const { kind, name, labels, threshold, maybeThreshold, weights } = model;
+  // Only compact a label pair that can be reconstructed exactly.
+  if (kind === "conv9" && labels[1] === name && labels[0] === "not " + name) {
+    return payload(targetPrefix, { target: name, threshold, maybeThreshold, weights });
+  }
+  return payload(legacyPrefix, model);
+}
+
+export function encodeForIPhone(input) {
+  const { model } = prepare({ ...input, maybeThreshold: undefined });
+  return payload(legacyPrefix, model);
 }
 
 export function decodeModel(text) {
-  if (typeof text !== "string" || !text.startsWith(prefix)) throw new Error(formatError);
+  if (typeof text !== "string") throw new Error(formatError);
+  const prefix = text.slice(0, 5);
+  if (prefix !== legacyPrefix && prefix !== targetPrefix) throw new Error(formatError);
   if (text.length > limit) throw new Error(sizeError);
   const bytes = unbase64(text.slice(prefix.length), formatError);
   let input;
@@ -92,10 +131,14 @@ export function decodeModel(text) {
   } catch {
     throw new Error(formatError);
   }
+  if (prefix === targetPrefix) {
+    const { target, threshold, weights, maybeThreshold } = input ?? {};
+    input = targetFields(target, threshold, weights, maybeThreshold);
+  }
   return prepare(input).model;
 }
 
-export function packConv(name, labels, weights, threshold) {
+function packWeights(weights) {
   if ((!Array.isArray(weights) && !ArrayBuffer.isView(weights)) || weights.length !== 450) {
     throw new Error(convError);
   }
@@ -111,7 +154,7 @@ export function packConv(name, labels, weights, threshold) {
     // Adding 9² preserves both digits and avoids controls and double quotes.
     packed += String.fromCharCode(pair < 32 || pair === 34 ? pair + 81 : pair);
   }
-  return prepare({ kind: "conv9", name, labels, threshold, weights: packed }).model;
+  return packed;
 }
 
 function checkImage(rgb) {
@@ -193,14 +236,19 @@ function convScore(rgb, weights) {
   return input[0][0];
 }
 
+// Use the same float precision as the network and the iPhone classifier.
+export function classifyScore(model, score) {
+  if (score > f32(model.threshold)) return { label: model.labels[1], score, index: 1 };
+  if (model.maybeThreshold !== undefined && score > f32(model.maybeThreshold)) {
+    return { label: "maybe " + model.labels[1], score, index: null };
+  }
+  return { label: model.labels[0], score, index: 0 };
+}
+
 export function predict(input, rgb) {
   checkImage(rgb);
   const { model, rows } = prepare(input);
-  if (model.kind === "conv9") {
-    const score = convScore(rgb, model.weights);
-    const index = score > f32(model.threshold) ? 1 : 0;
-    return { label: model.labels[index], score, index };
-  }
+  if (model.kind === "conv9") return classifyScore(model, convScore(rgb, model.weights));
   const values = features(rgb);
   const scores = rows.map(row => Math.min(1, f32(dot(values, row) / norm(row))));
   const score = Math.max(...scores);

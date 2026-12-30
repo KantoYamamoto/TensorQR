@@ -12,8 +12,8 @@ export function modelURL(model, base = location.href) {
 export function modelFromText(input) {
   const text = input.trim();
   const invalid = "Scan a TensorQR code or paste a model link.";
-  if (text.startsWith("TQR1:")) return decodeModel(text);
-  if (text.startsWith("#TQR1:")) return decodeModel(text.slice(1));
+  if (/^TQR[12]:/.test(text)) return decodeModel(text);
+  if (/^#TQR[12]:/.test(text)) return decodeModel(text.slice(1));
   if (/^https?:\/\//i.test(text)) {
     let hash;
     try {
@@ -21,7 +21,7 @@ export function modelFromText(input) {
     } catch {
       throw new Error(invalid);
     }
-    if (hash.startsWith("#TQR1:")) return decodeModel(hash.slice(1));
+    if (/^#TQR[12]:/.test(hash)) return decodeModel(hash.slice(1));
   }
   throw new Error(invalid);
 }

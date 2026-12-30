@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fetchGallery, issuesURL, submissionURL } from "../docs/gallery.js";
+import { createTarget, encodeForIPhone } from "../docs/model.js";
 import { modelURL } from "../docs/qr.js";
-import { curry, dishes } from "../docs/samples.js";
+import { curry, dishes, hotdog } from "../docs/samples.js";
 
 const pages = "https://kantoyamamoto.github.io/TensorQR/";
 const repo = "https://github.com/KantoYamamoto/TensorQR/issues";
@@ -30,6 +31,30 @@ test("submission opens a draft on the fixed repository without a request or phot
   assert.throws(() => submissionURL({ ...curry, name: "@test" }), /mentions/);
   assert.throws(() => submissionURL({ ...curry, name: "title\nbody" }));
   assert.throws(() => submissionURL({ ...curry, labels: ["<b>赤</b>", "青"] }), /tags/);
+});
+
+test("gallery drafts round-trip the same target with and without a Maybe threshold", async t => {
+  const models = [
+    createTarget("Hot dog", -0.01, hotdog.weights, -0.11),
+    createTarget("Hot dog", -0.01, hotdog.weights)
+  ];
+  const issues = models.map((model, index) => {
+    const draft = new URL(submissionURL(model)).searchParams;
+    assert.equal(draft.get("title"), "[TensorQR] Hot dog");
+    assert.ok(draft.get("body").startsWith(pages + "#TQR2:"));
+    return { number: index + 1, state: "open", user: { login: "Test-123" }, ...Object.fromEntries(draft) };
+  });
+  assert.notEqual(issues[0].body, issues[1].body);
+  t.mock.method(globalThis, "fetch", async () => Response.json(issues));
+  const items = await fetchGallery();
+  assert.deepEqual(items.map(item => item.model), models);
+});
+
+test("previously published TQR1 label pairs still open after compact encoding", async t => {
+  const post = { ...issue(5), body: pages + "#" + encodeForIPhone(curry) };
+  t.mock.method(globalThis, "fetch", async () => Response.json([post]));
+  const items = await fetchGallery();
+  assert.deepEqual(items.map(item => item.model), [curry]);
 });
 
 test("gallery reads one public page, returns at most 100 entries and reconstructs issue URLs", async t => {

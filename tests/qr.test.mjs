@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import jsQR from "jsqr";
-import { encodeModel } from "../docs/model.js";
+import { createTarget, encodeForIPhone, encodeModel } from "../docs/model.js";
 import { modelFromText, modelURL, renderQR } from "../docs/qr.js";
 import { curry, dishes, hotdog } from "../docs/samples.js";
 
@@ -43,8 +43,9 @@ function sixColors() {
 }
 
 for (const model of [curry, hotdog, dishes, sixColors()]) {
-  test(`${model.name} survives both web and raw QR scans byte for byte`, () => {
+  test(`${model.name} survives scans of the full link and the model data byte for byte`, () => {
     const raw = encodeModel(model);
+    assert.ok(raw.startsWith(model.kind === "conv9" ? "TQR2:" : "TQR1:"));
     const link = modelURL(model, pages + "index.html?discard=1#old");
     assert.equal(link, pages + "#" + raw);
     for (const text of [link, raw]) {
@@ -56,6 +57,31 @@ for (const model of [curry, hotdog, dishes, sixColors()]) {
     }
   });
 }
+
+test("web QR codes include the lower threshold only when Maybe is enabled", () => {
+  const settings = { target: "Hot dog", threshold: -0.01, weights: hotdog.weights };
+  for (const options of [{}, { maybeThreshold: -0.11 }]) {
+    const model = createTarget(settings.target, settings.threshold, settings.weights, options.maybeThreshold);
+    const scanned = scanRenderedQR(modelURL(model, pages));
+    assert.ok(scanned.startsWith(pages + "#TQR2:"));
+    const data = Buffer.from(new URL(scanned).hash.slice("#TQR2:".length), "base64");
+    assert.deepEqual(JSON.parse(data.toString("utf8")), { ...settings, ...options });
+    assert.deepEqual(modelFromText(scanned), {
+      kind: "conv9", name: "Hot dog", labels: ["not Hot dog", "Hot dog"],
+      threshold: -0.01, weights: hotdog.weights, ...options
+    });
+  }
+});
+
+test("iPhone QR codes keep two labels and omit the web-only Maybe threshold", () => {
+  const model = createTarget("Hot dog", -0.01, hotdog.weights, -0.11);
+  const raw = scanRenderedQR(encodeForIPhone(model));
+  assert.ok(raw.startsWith("TQR1:"));
+  const expected = createTarget("Hot dog", -0.01, hotdog.weights);
+  assert.deepEqual(JSON.parse(Buffer.from(raw.slice(5), "base64").toString("utf8")), expected);
+  assert.deepEqual(modelFromText(raw), expected);
+  assert.deepEqual(modelFromText(pages + "#" + raw), expected);
+});
 
 test("HTTP(S) links and pasted fragments supply model data without a network request", t => {
   const request = t.mock.method(globalThis, "fetch", () => assert.fail("unexpected request"));
@@ -72,7 +98,8 @@ test("ordinary links, unsupported schemes, malformed and oversized codes are rej
   for (const input of [
     "", pages, pages + "?model=" + raw, pages + raw, pages + "#other=" + raw,
     "file:///index.html#" + raw, "javascript:void(0)#" + raw, "//example.org/#" + raw,
-    "TQR2:" + raw.slice(5), pages + "#TQR1:%%%", pages + "#" + raw + "&more",
-    "TQR1:" + btoa("{}"), pages + "#TQR1:" + "A".repeat(1496)
+    "TQR3:" + raw.slice(5), pages + "#" + raw + "&more",
+    "TQR1:" + btoa("{}"), pages + "#TQR1:%%%", pages + "#TQR1:" + "A".repeat(1496),
+    "TQR2:" + btoa("{}"), pages + "#TQR2:%%%", pages + "#TQR2:" + "A".repeat(1496)
   ]) assert.throws(() => modelFromText(input));
 });

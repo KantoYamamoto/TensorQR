@@ -1,25 +1,17 @@
-import { encodeModel, packConv } from "./model.js";
+import { createTarget, defaultMaybeThreshold } from "./model.js";
 import { curry } from "./samples.js";
 
-function convModel(form) {
-  const { convName, low, high, threshold, weights } = form.elements;
-  const name = convName.value.trim();
-  const labels = [low.value.trim(), high.value.trim()];
-  const cutoff = threshold.valueAsNumber;
+function parseWeights(text) {
   // Spaces at either end of a packed tensor are valid coefficients.
-  const text = weights.value;
-  if (text.length === 225 && !/[^ -~]/.test(text)) {
-    const model = { kind: "conv9", name, labels, threshold: cutoff, weights: text };
-    encodeModel(model);
-    return model;
-  }
+  if (text.length === 225 && !/[^ -~]/.test(text)) return text;
   let values;
   try {
     values = JSON.parse(text);
   } catch {
     throw new Error("Enter a JSON array of 450 numbers or 225 printable ASCII characters.");
   }
-  return packConv(name, labels, values, cutoff);
+  if (!Array.isArray(values)) throw new Error("Enter weights as a JSON array of 450 numbers.");
+  return values;
 }
 
 export function setupCreator(dialog, onCreated) {
@@ -37,14 +29,22 @@ export function setupCreator(dialog, onCreated) {
         <button type="button" class="inline-link" data-example autofocus>Load Curry example</button>
       </div>
       <div class="creator-pair">
-        <label>Model name<input name="convName" placeholder="Curry" required></label>
+        <label>Target<input name="target" placeholder="Hot dog" required></label>
         <label>Threshold<input name="threshold" required type="number" step="any" min="-1" value="0.1"></label>
       </div>
-      <div class="creator-pair">
-        <label>Score ≤ threshold<input name="low" placeholder="Not curry" required></label>
-        <label>Score > threshold<input name="high" placeholder="Curry" required></label>
+      <div>
+        <label class="switch">
+          Include Maybe
+          <input type="checkbox" name="includeMaybe" role="switch" aria-controls="creator-maybe">
+        </label>
+        <div id="creator-maybe" class="creator-field" hidden>
+          <label>Maybe threshold
+            <input name="maybeThreshold" type="number" step="any" min="-1" aria-describedby="creator-maybe-help" required disabled>
+          </label>
+          <p class="hint" id="creator-maybe-help">Set a lower threshold. Scores between the two thresholds show “Maybe”.</p>
+        </div>
       </div>
-      <div class="creator-weights">
+      <div class="creator-field">
         <label for="creator-weights">Trained weights</label>
         <textarea id="creator-weights" name="weights" required rows="4" aria-describedby="weights-help" spellcheck="false"
           autocapitalize="off" autocorrect="off" placeholder="[-0.5, 0.125, 0, …]"></textarea>
@@ -58,6 +58,9 @@ export function setupCreator(dialog, onCreated) {
 
   const form = dialog.querySelector("form");
   const error = form.querySelector(".error");
+  const { target, threshold, includeMaybe, maybeThreshold, weights } = form.elements;
+  const maybeField = form.querySelector("#creator-maybe");
+  let customMaybe = false;
 
   function showError(message = "") {
     error.textContent = message;
@@ -65,12 +68,21 @@ export function setupCreator(dialog, onCreated) {
     if (message) error.scrollIntoView({ block: "nearest" });
   }
 
+  function updateMaybe() {
+    maybeField.hidden = maybeThreshold.disabled = !includeMaybe.checked;
+    if (!includeMaybe.checked || customMaybe) return;
+    const cutoff = threshold.valueAsNumber;
+    maybeThreshold.value = cutoff > -1 && cutoff < 1 ? defaultMaybeThreshold(cutoff) : "";
+  }
+
+  includeMaybe.onchange = threshold.oninput = updateMaybe;
+  maybeThreshold.oninput = () => { customMaybe = true; };
   form.querySelector("[data-example]").onclick = () => {
-    const { convName, low, high, threshold, weights } = form.elements;
-    convName.value = curry.name;
-    [low.value, high.value] = curry.labels;
+    target.value = curry.name;
     threshold.value = curry.threshold;
     weights.value = curry.weights;
+    customMaybe = false;
+    updateMaybe();
     showError();
   };
   form.oninput = () => showError();
@@ -78,7 +90,10 @@ export function setupCreator(dialog, onCreated) {
     event.preventDefault();
     let model;
     try {
-      model = convModel(form);
+      model = createTarget(
+        target.value.trim(), threshold.valueAsNumber, parseWeights(weights.value),
+        includeMaybe.checked ? maybeThreshold.valueAsNumber : undefined
+      );
     } catch (e) {
       showError(e.message);
       return;
@@ -90,6 +105,8 @@ export function setupCreator(dialog, onCreated) {
   dialog.querySelector("[data-close]").onclick = () => dialog.close();
   dialog.addEventListener("close", () => {
     form.reset();
+    customMaybe = false;
+    updateMaybe();
     showError();
   });
 }

@@ -1,4 +1,4 @@
-import { decodeModel } from "./model.js";
+import { decodeModel, encodeForIPhone } from "./model.js";
 import { modelURL } from "./qr.js";
 
 const repository = "KantoYamamoto/TensorQR";
@@ -39,7 +39,9 @@ function entry(issue) {
   if (links.length !== 1) return null;
   try {
     const model = decodeModel(links[0].slice(prefix.length));
-    if (modelURL(model, pages) !== links[0] || issue.title !== titleFor(model)) return null;
+    // A TQR1 post may use the same label pair that now compacts to TQR2.
+    if (modelURL(model, pages) !== links[0] && prefix + encodeForIPhone(model) !== links[0]) return null;
+    if (issue.title !== titleFor(model)) return null;
     return { model, author, issueURL: `${issuesURL}/${issue.number}` };
   } catch {
     return null;

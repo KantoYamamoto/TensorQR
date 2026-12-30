@@ -1,13 +1,14 @@
 #creator form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .creator-caption { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 8px; }
 .creator-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-#creator label, .creator-weights { display: grid; gap: 6px; min-width: 0; }
-#creator input, #creator textarea { min-width: 0; width: 100%; font-size: 16px; font-weight: 400; }
+#creator label:not(.switch), .creator-field:not([hidden]) { display: grid; gap: 6px; min-width: 0; }
+#creator .switch { width: 100%; justify-content: space-between; color: var(--ink); font-weight: 600; }
+#creator input:not([type="checkbox"]), #creator textarea { min-width: 0; width: 100%; font-size: 16px; font-weight: 400; }
 #creator textarea { font-family: ui-monospace, monospace; line-height: 1.45; overflow-wrap: anywhere; }
 #creator .hint { margin: 0; line-height: 1.5; }
 @media (max-width: 480px) {
   .creator-pair { gap: 8px; }
-  #creator label, .creator-caption .inline-link, .creator-caption .hint { font-size: 13px; }
+  #creator label:not(.switch), .creator-caption .inline-link, .creator-caption .hint { font-size: 13px; }
 }
 @media (max-width: 350px) {
   .creator-pair { grid-template-columns: 1fr; }
