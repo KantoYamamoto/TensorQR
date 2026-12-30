@@ -51,8 +51,9 @@ try {
   await click("#score-open");
   assert.match(await page.innerText("#how"), /Scores above 0.1/);
   await close();
-  for (const width of [320, 375, 390, 414, 768, 900, 1366]) {
+  for (const width of [320, 375, 381, 390, 414, 768, 900, 1366]) {
     await page.setViewportSize({ width, height: 844 });
+    assert.equal(await page.innerText("#create-open"), "Create QR");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
       document.querySelector("#read-open").offsetHeight < 50));
   }
@@ -182,6 +183,8 @@ try {
   assert.ok(await page.evaluate(() => window.checkStopped()));
 
   await click("#create-open");
+  assert.equal(await page.innerText("#creator-title"), "Create QR");
+  assert.equal((await page.innerText("#creator [type=submit]")).trim(), "Create QR");
   await click("[data-example]");
   await page.fill('[name="weights"]', "[1, 2]");
   await click("#creator [type=submit]");

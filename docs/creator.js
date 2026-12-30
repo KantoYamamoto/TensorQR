@@ -18,7 +18,7 @@ export function setupCreator(dialog, onCreated) {
   dialog.setAttribute("aria-labelledby", "creator-title");
   dialog.innerHTML = `
     <div class="dialog-head">
-      <h2 id="creator-title">Create model</h2>
+      <h2 id="creator-title">Create QR</h2>
       <button type="button" class="icon-btn" aria-label="Close" data-close>
         <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#X"/></svg>
       </button>
@@ -52,7 +52,7 @@ export function setupCreator(dialog, onCreated) {
       </div>
       <p class="error" role="alert" hidden></p>
       <button class="btn primary" type="submit">
-        <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#QrCode"/></svg>Create QR code
+        <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#QrCode"/></svg>Create QR
       </button>
     </form>`;
 

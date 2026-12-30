@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#ffffff">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="Scan a QR code to load an image classifier. Try it with your camera or a photo, then create and share your own model.">
+  <meta name="description" content="Scan a QR code to load an image classifier. Try it with your camera or a photo, or create a QR code from trained weights.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; connect-src 'self' https://api.github.com; form-action 'none'">
   <title>TensorQR — Image classifier</title>
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -21,7 +21,7 @@
     <a href="./" class="brand"><img width="34" height="34" src="assets/logo.svg" alt="">TensorQR</a>
     <nav aria-label="Models">
       <button id="read-open" class="btn" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ScanQrCode"/></svg>Scan QR</button>
-      <button id="create-open" class="btn secondary" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Plus"/></svg><span>Create<span class="wide"> model</span></span></button>
+      <button id="create-open" class="btn secondary" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Plus"/></svg>Create QR</button>
     </nav>
   </div>
 </header>
@@ -159,7 +159,7 @@
     <p><strong>Try a model.</strong> Select its name to switch models or browse the gallery. Choose a sample, open a photo or use your camera for live predictions. Tap the score for details.</p>
     <p><strong>Maybe.</strong> Turn on Maybe for scores above a second, lower threshold. In Share QR, you can set this threshold for the people who open your code or link.</p>
     <p><strong>Scan QR.</strong> A web QR code opens from your phone’s camera. The built-in scanner also reads codes from the TensorQR iPhone app.</p>
-    <p><strong>Create a model.</strong> Enter a target, a threshold and trained weights, or load the curry example. Choose Share QR to save a code, copy a link or publish to the gallery.</p>
+    <p><strong>Create QR.</strong> Enter a target, a threshold and trained weights, or load the curry example. Choose Share QR to save a code, copy a link or publish to the gallery.</p>
     <p class="hint">This browser can store up to 30 models. TensorQR never saves your photos.</p>
     <a class="inline-link" href="credits.html">Samples &amp; credits<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ExternalLink"/></svg></a>
   </div>
