@@ -26,7 +26,9 @@ const measurements = {
   "crack-cnn":  [5, 75, 644, 164],
   "bolt-cnn":   [5, 78, 644, 164],
   "crack-edge": [3, 38, 466, 192],
-  "bolt-edge":  [3, 41, 466, 192]
+  "bolt-edge":  [3, 41, 466, 192],
+  "crack-lines": [1, 11, 238, 56],
+  "bolt-rings":  [2, 26, 270, 48]
 };
 
 const binaryMatrices = {
@@ -37,7 +39,9 @@ const binaryMatrices = {
   "crack-cnn": [[3497, 57], [39, 3892]],
   "bolt-cnn": [[71, 2], [5, 17]],
   "crack-edge": [[3538, 16], [27, 3904]],
-  "bolt-edge": [[70, 3], [1, 21]]
+  "bolt-edge": [[70, 3], [1, 21]],
+  "crack-lines": [[3540, 14], [20, 3911]],
+  "bolt-rings": [[71, 2], [0, 22]]
 };
 
 test("Embedded reports separate measurements for food, banana and both inspection tasks", () => {
@@ -68,7 +72,8 @@ const expected = {
   "banana-web": [0, 0, 0, 0, 0, 1, 0], "banana-linear": [0, 0, 0, 0, 0, 1, 1],
   "banana-one": [0, 0, 1, 1, 1, 1, 0], "banana-int": [0, 0, 1, 0, 1, 0, 0],
   "crack-cnn": [1, 1, 1, 1, 1, 0, 0], "crack-edge": [1, 1, 1, 1, 1, 0, 0],
-  "bolt-cnn": [0, 0, 0, 0, 0, 0, 1], "bolt-edge": [0, 0, 0, 0, 0, 1, 1]
+  "bolt-cnn": [0, 0, 0, 0, 0, 0, 1], "bolt-edge": [0, 0, 0, 0, 0, 1, 1],
+  "crack-lines": [1, 1, 1, 1, 1, 0, 0], "bolt-rings": [0, 0, 0, 0, 0, 1, 1]
 };
 
 test("The single-feature baseline reuses the exact V1 Banana QR from Research", () => {
@@ -113,6 +118,13 @@ for (const { id, task, engine = id, version, model } of models) {
       const main = decodeModel(code);
       assert.equal(main.name, "Banana");
       assert.deepEqual(results, inputs.map(rgb => predict(main, rgb).index));
+    }
+    if (engine === "inspection-lines" || engine === "inspection-rings") {
+      assert.equal(tq_predict(address, bytes.length - 1, image), -1);
+      assert.equal(tq_predict(address, bytes.length + 1, image), -1);
+      ram[address + 1] = 0;
+      assert.equal(tq_predict(address, bytes.length, image), -1);
+      ram[address + 1] = bytes[1];
     }
     assert.equal(tq_predict(address, 0, image), -1);
     ram[address] = 0;

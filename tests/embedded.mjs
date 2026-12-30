@@ -9,7 +9,7 @@ const asset = path => fileURLToPath(new URL("../docs/" + path, import.meta.url))
 const models = JSON.parse(readFileSync(asset("embedded/models.json"), "utf8"));
 const ids = ["current", "unary", "packed", "folded", "tiny",
   "banana-web", "banana-linear", "banana-one", "banana-int",
-  "crack-cnn", "bolt-cnn", "crack-edge", "bolt-edge"];
+  "crack-cnn", "bolt-cnn", "crack-edge", "bolt-edge", "crack-lines", "bolt-rings"];
 assert.deepEqual(models.map(row => row.id).sort(), ids.toSorted());
 
 for (const engine of [chromium, webkit]) {
@@ -101,10 +101,24 @@ for (const engine of [chromium, webkit]) {
     for (const [key, label] of [["crack", "Crack"], ["bolt", "Hex bolt"]]) {
       await task(key);
       await page.reload();
-      await selected(key + "-cnn");
-      assert.equal(await page.locator("#rows button[data-model]").count(), 2);
+      const crack = key === "crack";
+      await selected(crack ? "crack-lines" : "bolt-rings");
+      assert.equal(await page.locator("#rows button[data-model]").count(), 3);
+      assert.match(await page.innerText("#stats"), crack ? /249 B Flash/ : /296 B Flash/);
+      assert.match(await page.innerText("#errors"), crack ? /Missed 20 of 3,931/ : /Missed 0 of 22/);
+      await page.selectOption("#copies", "2");
+      assert.match(await page.innerText("#stats"), crack ? /260 B Flash/ : /322 B Flash/);
+      await page.selectOption("#copies", "1");
       await prediction(label);
-      assert.match(await page.innerText("#errors"), /Missed/);
+      if (crack) {
+        // Retain the fine-crack miss so switching classifiers shows a real tradeoff.
+        await page.locator("#sample button").nth(2).click();
+        await prediction("not Crack");
+        assert.match(await page.innerText("#reference"), /Fine crack/);
+        await row("crack-edge").click();
+        await prediction("Crack");
+        await row("crack-lines").click();
+      }
       await page.locator("#sample button").nth(1).click();
       await prediction("not " + label);
       await row(key + "-edge").click();
@@ -132,6 +146,7 @@ for (const engine of [chromium, webkit]) {
       await selected(id);
       assert.equal((await page.textContent("#msg")).trim(), "");
       assert.equal(await page.getAttribute("#view img", "alt"), "Your photo");
+      assert.ok(await page.locator("#reference").isHidden());
       if (category === "banana") await prediction("Banana");
       assert.equal(await page.getAttribute("#raw", "href"), "data:application/octet-stream;base64," + model, id);
       if (!downloaded.has(category)) {
@@ -149,7 +164,7 @@ for (const engine of [chromium, webkit]) {
     await page.setInputFiles("#photo-file", asset("research/banana2.png"));
     await page.waitForFunction(() => document.querySelector("#label")?.textContent === "Banana");
     assert.deepEqual(errors, []);
-    console.log(engine.name(), "Embedded · offline reload, layout, Flash totals, photos, 13 QR round trips and Banana in the main app OK");
+    console.log(engine.name(), "Embedded · offline reload, layout, Flash totals, photos, 15 QR round trips and Banana in the main app OK");
   } finally {
     await browser.close();
   }

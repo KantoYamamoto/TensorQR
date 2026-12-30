@@ -55,10 +55,16 @@ cc -O2 embedded/banana-linear/train.c -lm -o fit-edges
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Crack | [C1 · CNN](inspection-cnn/predict.c) | V5 | 75 | 644 | 719 | 164 | 3,892/3,931 | 3,497/3,554 | 7,389/7,485 |
 | Crack | [E · Edges](inspection-edge/predict.c) | V3 | 38 | 466 | 504 | 192 | 3,904/3,931 | 3,538/3,554 | 7,442/7,485 |
+| Crack | [L · Lines](inspection-lines/predict.c) | V1 | 11 | 238 | 249 | 56 | 3,911/3,931 | 3,540/3,554 | 7,451/7,485 |
 | Hex bolt | C1 · CNN | V5 | 78 | 644 | 722 | 164 | 17/22 | 71/73 | 88/95 |
 | Hex bolt | E · Edges | V3 | 41 | 466 | 507 | 192 | 21/22 | 70/73 | 91/95 |
+| Hex bolt | [G · Rings](inspection-rings/predict.c) | V2 | 26 | 270 | 296 | 48 | 22/22 | 71/73 | 93/95 |
 
-Both implementations use integer arithmetic. C1 learns its filters and E measures brightness and edges in four regions. Storing both targets on one device requires only one copy of the selected implementation. That gives 644 + 75 + 78 = **797 B** of Flash for C1 or 466 + 38 + 41 = **545 B** for E, before camera and QR handling.
+All four implementations use integer arithmetic. C1 learns its filters and E measures brightness and edges in four regions. L looks for dark dips along rows and columns. G measures changes along and across the rim of a centered fastener.
+
+**For one target**, L saves 255 B of Flash over E and G saves 211 B. With the RGB image, the RAM estimates drop from 3,264 B for E to 3,128 B for L and 3,120 B for G. The smaller models made fewer errors overall. Try the third Crack photo to see a fine crack that L misses and E recognizes.
+
+**For both targets on one device**, the two specialized implementations need 249 + 296 = **545 B**. The two E models can share their code and also take 466 + 38 + 41 = **545 B**. The C1 pair takes 644 + 75 + 78 = **797 B**. These sums exclude the dispatcher, alignment between implementations, camera and QR handling.
 
 The test covers concrete patches and individual fastener heads in controlled framing. A missed crack or the wrong part can have serious consequences. Use these demos to explore photo sorting and review the results manually. See [preparation, training and limitations](../training/inspection).
 
@@ -72,7 +78,7 @@ int tq_predict(const unsigned char *model, unsigned length, const unsigned char 
 
 Pass the decoded `model` bytes from the matching entry in [models.json](../docs/embedded/models.json), where they are stored in Base64. Pass the byte count and 3,072 interleaved RGB bytes in row order. Food & drink returns 0–3 for Curry, Beef bowl, Cappuccino and Ramen, with ties going to the first label. A binary classifier returns 1 above the threshold and 0 otherwise. A rejected input returns −1. The caller must supply the full image buffer.
 
-The main TensorQR app reads F5 and R as `TQV:` followed by Base44. To accept the F5 QR text directly, compile [transport.c](transport.c) by itself and pass the text length without a trailing NUL. This build uses 1,456 bytes of code and constants and 704 bytes of stack. Storing the 120-character code takes the Flash total to 1,576 bytes. For R (including C1), decode the [Base44 text](../docs/base44.js) first. The C1 build accepts printable ASCII labels with Maybe off. U, P3, B8, I, H, O1, J and E use raw QR byte segments that can contain zeros.
+The main TensorQR app reads F5 and R as `TQV:` followed by Base44. To accept the F5 QR text directly, compile [transport.c](transport.c) by itself and pass the text length without a trailing NUL. This build uses 1,456 bytes of code and constants and 704 bytes of stack. Storing the 120-character code takes the Flash total to 1,576 bytes. For R (including C1), decode the [Base44 text](../docs/base44.js) first. The C1 build accepts printable ASCII labels with Maybe off. U, P3, B8, I, H, O1, J, E, L and G use raw QR byte segments that can contain zeros.
 
 ## Measure Cortex-M4F size
 
@@ -84,7 +90,7 @@ for src in embedded/current.c embedded/*/predict.c embedded/transport.c; do
 done
 ```
 
-[measure.py](measure.py) reports the linked Flash span including alignment gaps, excluding the model. Check `linked` and `unresolved` before comparing. If linking fails, the script estimates the footprint from object sections. It estimates stack use by summing compiler frame sizes along the longest direct call chain. All eleven classifier builds use zero static RAM and allocate no heap memory.
+[measure.py](measure.py) reports the linked Flash span including alignment gaps, excluding the model. Check `linked` and `unresolved` before comparing. If linking fails, the script estimates the footprint from object sections. It estimates stack use by summing compiler frame sizes along the longest direct call chain. All thirteen classifier builds use zero static RAM and allocate no heap memory.
 
 Add 3,072 bytes of RAM for a buffered image. If the model lives in RAM, add its size there and count only the code in Flash. For U that gives 3,444 bytes of RAM and 936 bytes of Flash. Budget separately for camera and QR handling, resizing, startup, callers, interrupts and device-specific storage alignment. These figures describe compiled code and estimated stack use. Runtime and energy consumption on hardware remain unmeasured.
 

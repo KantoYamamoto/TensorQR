@@ -19,13 +19,13 @@ const tasks = {
       ["assets/mug.jpg", "Mug"], ["assets/cat.jpg", "Tabby cat"]]
   },
   crack: {
-    title: "Crack", initial: "crack-cnn",
+    title: "Crack", initial: "crack-lines",
     labels: ["not Crack", "Crack"],
     photos: [["assets/crack-1.jpg", "Cracked concrete"], ["assets/plain-1.jpg", "Uncracked concrete"],
       ["assets/crack-2.jpg", "Fine crack"], ["assets/plain-2.jpg", "Uncracked concrete"]]
   },
   bolt: {
-    title: "Hex bolt", initial: "bolt-cnn",
+    title: "Hex bolt", initial: "bolt-rings",
     labels: ["not Hex bolt", "Hex bolt"],
     photos: [["assets/bolt-1.jpg", "Hex bolt"], ["assets/other-1.jpg", "Phillips screw"],
       ["assets/bolt-2.jpg", "Hex bolt"], ["assets/other-2.jpg", "Torx screw"]]
@@ -42,7 +42,9 @@ const formats = {
   "banana-one": ["O1 · Single", "The 13 B Research model uses one feature. It counts pixels in a single color band near the center."],
   "banana-int": ["J · Color", "One integer filter scores colors in the central 16 × 16 pixels. A yellow object can fool it."],
   "inspection-cnn": ["C1 · CNN", "Two convolution layers learn local patterns. All 64 parameters fit in one QR that also works in TensorQR."],
-  "inspection-edge": ["E · Edges", "Integer filters measure brightness and edge strength in four concentric regions. The QR carries 28 weights."]
+  "inspection-edge": ["E · Edges", "Integer filters measure brightness and edge strength in four concentric regions. The QR carries 28 weights."],
+  "inspection-lines": ["L · Lines", "Each row and column votes for a dark dip. Rough texture and glare reduce its vote. The stronger direction decides."],
+  "inspection-rings": ["G · Rings", "Five rings measure brightness and how edges run along or across the rim. Clipping strong reflections limits their influence."]
 };
 
 let models, active, photo, live, request = 0;
@@ -194,6 +196,10 @@ function showPhoto(image) {
 
 function displayPhoto() {
   if (!live) $("#view").replaceChildren(photo);
+  const reference = $("#reference");
+  const showLabel = !live && (photo.dataset.sample === "crack" || photo.dataset.sample === "bolt");
+  reference.hidden = !showLabel;
+  reference.textContent = showLabel ? "Sample · " + photo.alt : "";
   for (const button of $("#sample").children) {
     button.setAttribute("aria-pressed", !live && button.firstChild.src === photo.src);
   }

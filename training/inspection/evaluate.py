@@ -31,7 +31,7 @@ def main():
     crops = {"crack": args.cracks, "bolt": args.bolts}
     rows = json.loads((ROOT / "docs/embedded/models.json").read_text())
     with tempfile.TemporaryDirectory() as tmp:
-        for engine in ("inspection-cnn", "inspection-edge"):
+        for engine in sorted({r["engine"] for r in rows if r["task"] in crops}):
             program = Path(tmp) / engine
             source = ROOT / "embedded" / engine / "predict.c"
             subprocess.run(["cc", "-O2", source, ROOT / "embedded/check.c", "-o", program], check=True)

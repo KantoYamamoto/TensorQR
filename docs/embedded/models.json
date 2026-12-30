@@ -11,5 +11,7 @@
   {"id":"crack-cnn","task":"crack","engine":"inspection-cnn","version":5,"model":"UgAFQ3JhY2s9AcH79xDl0wvr+fvWA+cRHd4TDvMGzxIU4e3HBBANDt0A4/r9KvQQAAExEPAo9Ock1P70Bggg0Ormf170f38ZGxMc","code":644,"stack":164,"matrix":[[3497,57],[39,3892]]},
   {"id":"bolt-cnn","task":"bolt","engine":"inspection-cnn","version":5,"model":"UgAISGV4IGJvbHQJAMEOCu8EA/sNBuvsAQ4I+uII9/ru1PX08/jkBQ0LAtoK9//7yQL09gv3ts3coBwL5/HkSRYcHQ/oEM7bSDm00+4Y","code":644,"stack":164,"matrix":[[71,2],[5,17]]},
   {"id":"crack-edge","task":"crack","engine":"inspection-edge","version":3,"model":"RQVDcmFja/HyACLsGiiBPmpHAApEiwJdbfccJdLkYR//EDnp40Q=","code":466,"stack":192,"matrix":[[3538,16],[27,3904]]},
-  {"id":"bolt-edge","task":"bolt","engine":"inspection-edge","version":3,"model":"RQhIZXggYm9sdC2rAAgTt9vVL+b8Uet/mjD2fhUdCP/8mAn5YO8Wnfo=","code":466,"stack":192,"matrix":[[70,3],[1,21]]}
+  {"id":"bolt-edge","task":"bolt","engine":"inspection-edge","version":3,"model":"RQhIZXggYm9sdC2rAAgTt9vVL+b8Uet/mjD2fhUdCP/8mAn5YO8Wnfo=","code":466,"stack":192,"matrix":[[70,3],[1,21]]},
+  {"id":"crack-lines","task":"crack","engine":"inspection-lines","version":1,"model":"TENyYWNrASAHBBY=","code":238,"stack":56,"matrix":[[3540,14],[20,3911]]},
+  {"id":"bolt-rings","task":"bolt","engine":"inspection-rings","version":2,"model":"R0hleCBib2x0Nf8OiE/6sT0E/A398x0AA/g=","code":270,"stack":48,"matrix":[[71,2],[0,22]]}
 ]

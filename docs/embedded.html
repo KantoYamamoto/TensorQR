@@ -64,6 +64,7 @@
           <div>
             <p class="eyebrow" id="prediction"></p>
             <strong id="pick" aria-live="polite"></strong>
+            <p class="eyebrow" id="reference" hidden></p>
             <div id="sample" role="group" aria-label="Sample photos"></div>
             <button id="camera" class="btn primary" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Camera"/></svg><span>Start camera</span></button>
             <button id="photo" class="inline-link"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Image"/></svg>Open photo</button>
@@ -91,7 +92,7 @@
         </div>
         <p class="hint">
           <span data-task="food">All five codes work here. F5 also works in <a href="./">TensorQR</a>.</span>
-          <span data-task="crack bolt" hidden>Scan either QR here to switch models. <a class="use-web" href="./">Try the CNN in TensorQR</a>.</span>
+          <span data-task="crack bolt" hidden>Scan any of these three codes here to switch models. <a class="use-web" href="./">Try the CNN in TensorQR</a>.</span>
           <span data-task="banana" hidden>All four codes work here. R also works in <a id="use-web" class="use-web" href="./">TensorQR</a> and O1 in <a href="research.html#banana/first/20">Research</a>.</span>
         </p>
       </section>
@@ -105,12 +106,13 @@
       <p>RAM includes a 3,072 B image (32 × 32 RGB) and the estimated peak inference stack. The classifiers use no static RAM or heap. To keep one model in RAM instead of Flash, move its byte count from Flash to RAM.</p>
       <p>We compiled each implementation for Cortex-M4F with Clang <code>-Oz</code> and measured its linked size. Stack estimates use compiler reports. These numbers exclude startup, interrupts, camera capture, resizing, QR decoding and storage alignment. We haven’t measured runtime or energy use on a board.</p>
       <p>F5, R and C1 use Base44 text in the QR. The table starts with decoded model bytes and excludes the text decoder. For F5 this decoder adds 217 B of code. The other formats use binary QR data. The browser runs the bundled C implementations as WebAssembly. Scanning only selects a known model.</p>
+      <p data-task="crack bolt" hidden>On a device that stores both inspection models, Lines and Rings need 249 + 296 = 545 B. The two Edges models share one program and also use 545 B in total. These sums exclude the code that switches models.</p>
       <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/embedded">C source and build instructions</a></p>
     </details>
     <details>
       <summary>Test photos and accuracy</summary>
       <div data-task="crack" hidden>
-        <p>Both classifiers used 7,485 test patches from <a href="playground.html#concrete-credits">Concrete Crack Images for Classification</a>. We separated blocks of filenames and removed identical inputs. Patches from one building may occur in more than one split.</p>
+        <p>All three classifiers used 7,485 test patches from <a href="playground.html#concrete-credits">Concrete Crack Images for Classification</a>. We separated blocks of filenames and removed identical inputs. Patches from one building may occur in more than one split. Try the third sample to see a fine crack that Lines misses and Edges finds.</p>
       </div>
       <div data-task="bolt" hidden>
         <p>We tested on 95 cropped fastener heads from 37 <a href="playground.html#fastener-credits">ScrewDetectClassification photos</a>. Only 22 are hex bolts. Similar parts and lighting appear in the training and test sets. An empty scene is outside the test.</p>
