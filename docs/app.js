@@ -9,14 +9,14 @@ const $ = selector => document.querySelector(selector);
 const all = selector => document.querySelectorAll(selector);
 const text = (selector, value) => { $(selector).textContent = value; };
 const builtins = [
-  { model: curry, id: "curry", caption: "カレーとそれ以外", credit: "mattn / tiny-curry" },
-  { model: hotdog, id: "hotdog", caption: "ホットドッグとそれ以外", credit: "Divam Gupta の原案を再学習" },
-  { model: dishes, id: "dishes", caption: "見本の色で4種類に分類", credit: "TensorQR / 色の見本合わせ" }
+  { model: curry, id: "curry", credit: "mattn / tiny-curry" },
+  { model: hotdog, id: "hotdog", credit: "Based on Divam Gupta’s model" },
+  { model: dishes, id: "dishes", credit: "TensorQR color matching" }
 ];
 const photos = [
-  ["sample-03", "カレーライス"], ["hotdog", "ホットドッグ"], ["sample-07", "牛丼"],
-  ["sample-13", "カプチーノ"], ["sample-10", "ラーメン"], ["sample-04", "カレーとごはん"],
-  ["sample-05c", "キャベツとカレー"]
+  ["sample-03", "Curry rice"], ["hotdog", "Hot dog"], ["sample-07", "Beef bowl"],
+  ["sample-13", "Cappuccino"], ["sample-10", "Ramen"], ["sample-04", "Curry and rice"],
+  ["sample-05c", "Curry with cabbage"]
 ];
 const storedKey = "TensorQR.saved.v1";
 let saved = [];
@@ -28,7 +28,6 @@ try {
 } catch { /* The app also works without local storage. */ }
 
 let current, currentCode, latestRGB, live, scanner, lastStill, toastTimer;
-const isSmall = () => matchMedia("(max-width:820px)").matches;
 const same = (a, b) => encodeModel(a) === encodeModel(b);
 const builtin = model => builtins.find(item => same(item.model, model));
 const el = (tag, className, value) => {
@@ -62,12 +61,12 @@ function toast(value) {
 }
 
 function openDialog(dialog) {
-  endLive();
+  if (dialog !== $("#models")) endLive();
   dialog.showModal();
   dialog.scrollTop = 0;
 }
 all(".close").forEach(button => button.onclick = () => button.closest("dialog").close());
-$("#footer-help").onclick = $("#help-open").onclick = () => openDialog($("#help"));
+$("#help-open").onclick = () => openDialog($("#help"));
 $("#create-open").onclick = () => openDialog($("#creator"));
 setupCreator($("#creator"), model => {
   activate(model, { save: true });
@@ -78,14 +77,14 @@ function storeSaved() {
   try {
     localStorage.setItem(storedKey, JSON.stringify(saved.map(encodeModel)));
   } catch {
-    message("#error", "このブラウザには保存できません。QRコードかリンクを保管してください。");
+    message("#error", "This browser couldn’t save the model. Keep a copy of the QR code or link.");
   }
 }
 
 function remember(model) {
   if (builtin(model) || saved.some(m => same(model, m))) return;
   if (saved.length >= 30) {
-    message("#error", "保存済みの分類器が30件あるため、今回の分類器は一時的に表示しています。リンクを保管してください。");
+    message("#error", "You have 30 saved models. Keep the link or remove a model to save this one.");
     return;
   }
   saved.unshift(model);
@@ -96,45 +95,45 @@ function displayName(model) {
   const versions = builtins.map(item => item.model).concat(saved.slice().reverse())
     .filter(item => item.name === model.name);
   const index = versions.findIndex(item => same(item, model));
-  if (index < 0 && versions.length) return model.name + "（未保存）";
+  if (index < 0 && versions.length) return model.name + " (unsaved)";
   return versions.length > 1 ? model.name + " (" + (index + 1) + ")" : model.name;
 }
 
 function rowFor(model, details) {
   const row = el("button", "model-row");
   const info = builtin(model);
-  const art = el("span", "model-art " + (info?.id || "custom"));
+  const art = el("span", "model-art");
   art.append(info ? icon(info.id, "food") : icon("Boxes"));
   const copy = el("span", "row-copy");
-  copy.append(el("strong", "", details ? model.name : displayName(model)), el("small", "", details || info?.caption || model.labels.join(" / ")));
+  copy.append(el("strong", "", details ? model.name : displayName(model)), el("small", "", details || model.labels.join(" / ")));
   const radio = el("span", "indicator");
   radio.append(icon("Check"));
   row.append(art, copy, radio);
   row.setAttribute("aria-pressed", same(current, model));
   row.onclick = () => {
     activate(model);
-    if (isSmall()) $(".mobile-tools").scrollIntoView({ block: "start" });
+    $("#models").close();
   };
   return row;
 }
 
 function drawOptions() {
   const options = $("#options");
-  const rows = builtins.map(({model}) => rowFor(model));
-  if (!builtin(current)) rows.unshift(rowFor(current));
-  options.replaceChildren(...rows);
-  $("#remember").hidden = !!builtin(current) || saved.some(m => same(m, current));
-  $("#manage").hidden = !saved.length;
   const source = builtin(current);
+  const rows = builtins.map(({model}) => rowFor(model));
+  if (!source) rows.unshift(rowFor(current));
+  options.replaceChildren(...rows);
+  $("#remember").hidden = !!source || saved.some(m => same(m, current));
+  $("#manage").hidden = !saved.length;
   const link = $("#attribution");
   const weightSize = current.kind === "conv9" ? 225 : current.labels.length * 64;
-  link.replaceChildren((source?.credit || "分類器の仕様") + "  ·  " + weightSize + " B", icon("ExternalLink"));
+  link.replaceChildren((source?.credit || "Model format") + "  ·  " + weightSize + " B", icon("ExternalLink"));
   link.href = "credits.html#" + (source?.id || "format");
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   all(".current-name").forEach(n => n.textContent = displayName(current));
   $("title").textContent = current.name + " | TensorQR";
-  renderQR($("#qr"), modelURL(current));
+  $("#model-open .model-art").replaceChildren(source ? icon(source.id, "food") : icon("Boxes"));
 }
 
 function activate(model, { save = false, updateURL = true } = {}) {
@@ -155,11 +154,11 @@ function loadHash() {
     activate(model, { updateURL: false });
   } catch (error) {
     if (!current) activate(curry, { updateURL: false });
-    message("#error", error.message + " 現在の分類器を表示しています。");
+    message("#error", error.message + " The current model is still active.");
   }
 }
 window.addEventListener("hashchange", loadHash);
-$(".model-jump").onclick = () => $("#models").scrollIntoView({ block: "start" });
+$("#model-open").onclick = () => openDialog($("#models"));
 
 function drawPixels(rgb) {
   const ctx = $("#pixels").getContext("2d");
@@ -177,7 +176,7 @@ function classify(rgb) {
   latestRGB = rgb;
   const result = predict(current, rgb);
   if ($("#label").textContent !== result.label) text("#label", result.label);
-  $("#label").classList.toggle("long", [...result.label].length > 7);
+  $("#label").classList.toggle("long", [...result.label].length > 14);
   text("#score", result.score.toFixed(3));
   if (!$("#pixels").hidden) drawPixels(rgb);
 }
@@ -185,18 +184,18 @@ $("#toggle-pixels").onclick = () => {
   const on = $("#pixels").hidden;
   $("#pixels").hidden = !on;
   $("#toggle-pixels").setAttribute("aria-pressed", on);
-  text("#toggle-pixels span", on ? "元の画像" : "32 × 32");
+  text("#toggle-pixels span", on ? "Original" : "32 × 32");
   if (on && latestRGB) drawPixels(latestRGB);
 };
 $("#score-open").onclick = () => {
   if (!latestRGB) return;
   const { label, score } = predict(current, latestRGB);
-  text("#score-result", label + "　スコア " + score.toFixed(5));
+  text("#score-result", label + " · " + score.toFixed(5));
   const [low, high] = current.labels;
   text("#how", current.kind === "conv9"
-    ? "スコアが " + current.threshold + " を超えると「" + high + "」、それ以外は「" + low + "」です。値は −1 から 1 の間で、正解確率ではありません。"
-    : "色の分布が最も近い見本のラベルを表示します。1 に近いほど色が似ています。形は区別しません。");
-  text("#sample-note", "判定候補　" + current.labels.join(" / "));
+    ? "Scores above " + current.threshold + " give “" + high + "”. All other scores give “" + low + "”. Scores range from −1 to 1 and don’t measure probability."
+    : "The closest color match wins. A score near 1 means the colors are similar. This model ignores shapes.");
+  text("#sample-note", current.name + " · " + current.labels.join(" / "));
   openDialog($("#score-info"));
 };
 
@@ -208,15 +207,14 @@ function endLive() {
   stopCamera(live.video);
   live = null;
   $("#live").setAttribute("aria-pressed", "false");
-  $("#live").replaceChildren(icon("Camera"), el("span", "", "カメラで判定"));
-  $("#image-type").removeAttribute("data-live");
+  $("#live").replaceChildren(icon("Camera"), el("span", "", "Use camera"));
+  $("#image-type").hidden = true;
   if (lastStill) displayStill(lastStill);
 }
 
 function displayStill(still) {
   lastStill = still;
   $("#source").replaceChildren(still.image);
-  text("#image-type", still.sample ? "サンプル写真" : "選んだ写真");
   for (const b of all("#photos button")) b.setAttribute("aria-pressed", b.dataset.id === still.sample);
   classify(still.rgb);
 }
@@ -227,6 +225,7 @@ async function showPhoto(getImage, sample) {
   try {
     const image = await getImage();
     if (id !== loadID) return;
+    if (!image.alt && !sample) image.alt = "Selected photo";
     displayStill({ image, sample, rgb: pixels(image) });
   } catch (error) {
     if (id === loadID) toast(error.message);
@@ -259,15 +258,15 @@ $("#live").onclick = async () => {
   message("#error");
   const job = live = { video: el("video") };
   $("#live").setAttribute("aria-pressed", "true");
-  $("#live").replaceChildren(icon("CircleStop"), el("span", "", "カメラを停止"));
-  text("#image-type", "カメラを起動中");
+  $("#live").replaceChildren(icon("CircleStop"), el("span", "", "Stop camera"));
+  $("#image-type").hidden = false;
+  text("#image-type", "Starting…");
   try {
     const stream = await startCamera(job.video, () => live === job);
     if (!stream || job !== live) return stopCamera(job.video);
     stream.getVideoTracks()[0].onended = endLive;
     $("#source").replaceChildren(job.video);
-    text("#image-type", "ライブ判定");
-    $("#image-type").setAttribute("data-live", "");
+    text("#image-type", "Live");
     all("#photos button").forEach(button => button.setAttribute("aria-pressed", false));
     function next() {
       if (job !== live) return;
@@ -296,7 +295,7 @@ function stopScanning() {
   scanner = null;
   $("#scan-view").replaceChildren();
   $("#scan-view").hidden = true;
-  $("#scan-start").replaceChildren(icon("ScanLine"), "カメラで読み取る");
+  $("#scan-start").replaceChildren(icon("ScanLine"), "Use camera");
 }
 
 function stopAll() {
@@ -310,6 +309,7 @@ reader.addEventListener("close", () => {
   stopScanning();
   qrLoadID++;
   $("#code-input").value = "";
+  $("#paste").open = false;
 });
 $("#read-open").onclick = () => {
   message("#scan-error");
@@ -321,7 +321,7 @@ function acceptQR(value) {
     const model = modelFromText(value);
     activate(model, {save:true});
     reader.close();
-    toast(model.name + " に切り替えました");
+    toast("Loaded " + model.name);
   } catch (error) {
     message("#scan-error", error.message);
   }
@@ -334,7 +334,7 @@ $("#scan-start").onclick = async () => {
   message("#scan-error");
   $("#scan-view").replaceChildren(job.video);
   $("#scan-view").hidden = false;
-  $("#scan-start").replaceChildren(icon("CircleStop"), "カメラを停止");
+  $("#scan-start").replaceChildren(icon("CircleStop"), "Stop camera");
   function failed(error) {
     if (scanner !== job) return;
     stopScanning();
@@ -365,7 +365,7 @@ $("#qr-file").onchange = async event => {
     const image = await loadImage(file);
     if (id !== qrLoadID) return;
     const value = scanQR(image);
-    if (!value) throw new Error("QRコードが見つかりません。余白を含めて鮮明に写った画像を選んでください。");
+    if (!value) throw new Error("No QR code found. Choose a clear image that includes the full code and its border.");
     acceptQR(value);
   } catch (error) {
     if (id === qrLoadID) message("#scan-error", error.message);
@@ -381,8 +381,8 @@ function updateQR(mode) {
   const payload = web ? modelURL(current) : currentCode;
   for (const button of all("[data-mode]")) button.setAttribute("aria-pressed", button.dataset.mode === mode);
   renderQR($("#large-qr"), payload);
-  text("#qr-note", (web ? "標準カメラで開くリンク" : "TensorQRアプリで読み取り") + "　" + payload.length + " B");
-  text("#sharing .copy span", web ? "リンクをコピー" : "データをコピー");
+  text("#qr-note", (web ? "Scan with your phone’s camera" : "Scan in the TensorQR app") + " · " + payload.length + " bytes");
+  text("#sharing .copy span", web ? "Copy link" : "Copy data");
   $("#share-native").hidden = !web || !navigator.share;
   $("#publish").hidden = !web;
 }
@@ -397,7 +397,7 @@ function showShare(expand = false) {
 }
 
 all("[data-mode]").forEach(button => button.onclick = () => updateQR(button.dataset.mode));
-all("[data-share]").forEach(button => button.onclick = () => showShare());
+$("#share-open").onclick = () => showShare();
 const rawMode = () => $('#qr-choice [aria-pressed="true"]').dataset.mode === "raw";
 $("#download").onclick = () => {
   const save = document.createElement("a");
@@ -405,19 +405,19 @@ $("#download").onclick = () => {
   save.href = $("#large-qr").toDataURL("image/png");
   save.click();
 };
-all(".copy").forEach(button => button.onclick = async () => {
-  const raw = !!button.closest("#sharing") && rawMode();
+$(".copy").onclick = async () => {
+  const raw = rawMode();
   const value = raw ? currentCode : modelURL(current);
   try {
     await navigator.clipboard.writeText(value);
-    toast(raw ? "データをコピーしました" : "リンクをコピーしました");
+    toast(raw ? "Data copied" : "Link copied");
   } catch {
-    window.prompt("選択してコピーしてください", value);
+    window.prompt("Select and copy", value);
   }
-});
+};
 $("#share-native").onclick = async () => {
   try { await navigator.share({ title: current.name + " | TensorQR", url: modelURL(current) }); }
-  catch (error) { if (error.name !== "AbortError") toast("共有できません。リンクをコピーしてください。"); }
+  catch (error) { if (error.name !== "AbortError") toast("Couldn’t share. Try copying the link."); }
 };
 $("#submit-link").onclick = event => {
   try { event.currentTarget.href = submissionURL(current); }
@@ -436,9 +436,9 @@ function drawSaved() {
     row.onclick = () => { activate(model); $("#saved").close(); };
     const del = el("button", "icon-btn");
     del.append(icon("Trash2"));
-    del.setAttribute("aria-label", displayName(model) + " を削除");
+    del.setAttribute("aria-label", "Remove " + displayName(model));
     del.onclick = () => {
-      if (!confirm("「" + displayName(model) + "」を保存済みから削除しますか？")) return;
+      if (!confirm("Remove “" + displayName(model) + "” from saved models?")) return;
       saved = saved.filter(m => m !== model);
       storeSaved();
       if (same(current, model)) activate(curry);
@@ -451,26 +451,28 @@ function drawSaved() {
   }
 }
 $("#remember").onclick = () => {
+  $("#models").close();
   remember(current);
   drawOptions();
-  if ($("#error").hidden) toast("このブラウザに保存しました");
+  if ($("#error").hidden) toast("Model saved in this browser");
 };
-$("#manage").onclick = () => { drawSaved(); openDialog($("#saved")); };
+$("#manage").onclick = () => { $("#models").close(); drawSaved(); openDialog($("#saved")); };
 
 $("#issues-link").href = issuesURL;
 $("#publish-current").onclick = () => { $("#gallery").close(); showShare(true); };
 $("#gallery-open").onclick = async () => {
+  $("#models").close();
   const list = $("#gallery-list");
-  list.textContent = "GitHubの投稿を読み込んでいます…";
+  list.textContent = "Loading models…";
   openDialog($("#gallery"));
   try {
     const items = await fetchGallery();
-    list.textContent = items.length ? "" : "まだ投稿はありません。作った分類器をここで紹介できます。";
+    list.textContent = items.length ? "" : "No models yet. You can publish yours here.";
     for (const {model, author, issueURL} of items) {
       const item = el("div", "gallery-item");
       const row = rowFor(model, "@" + author + " · " + model.labels.join(" / "));
       row.onclick = () => { activate(model, {save:true}); $("#gallery").close(); };
-      const link = el("a", "", "投稿");
+      const link = el("a", "", "Post");
       link.href = issueURL;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
@@ -482,6 +484,6 @@ $("#gallery-open").onclick = async () => {
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(() => {
-    console.info("オフライン保存は利用できません。");
+    console.info("Offline storage is unavailable.");
   });
 }

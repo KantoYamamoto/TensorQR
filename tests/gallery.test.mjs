@@ -27,9 +27,9 @@ test("submission opens a draft on the fixed repository without a request or phot
     ["body", modelURL({ ...dishes, name: model.name }, pages)]
   ]);
   assert.equal(request.mock.callCount(), 0);
-  assert.throws(() => submissionURL({ ...curry, name: "@test" }), /メンション/);
+  assert.throws(() => submissionURL({ ...curry, name: "@test" }), /mentions/);
   assert.throws(() => submissionURL({ ...curry, name: "title\nbody" }));
-  assert.throws(() => submissionURL({ ...curry, labels: ["<b>赤</b>", "青"] }), /タグ/);
+  assert.throws(() => submissionURL({ ...curry, labels: ["<b>赤</b>", "青"] }), /tags/);
 });
 
 test("gallery reads one public page, returns at most 100 entries and reconstructs issue URLs", async t => {
@@ -81,5 +81,5 @@ test("empty galleries and errors are distinct and no server messages reach the U
     return responses.shift();
   });
   assert.deepEqual(await fetchGallery(), []);
-  for (let i = 0; i < 4; i++) await assert.rejects(fetchGallery(), /GitHubから公開一覧を取得できません/);
+  for (let i = 0; i < 4; i++) await assert.rejects(fetchGallery(), /Couldn’t load models from GitHub/);
 });

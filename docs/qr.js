@@ -11,13 +11,19 @@ export function modelURL(model, base = location.href) {
 // A scanned link only supplies a payload. Never follow a URL from the scanner.
 export function modelFromText(input) {
   const text = input.trim();
+  const invalid = "Scan a TensorQR code or paste a model link.";
   if (text.startsWith("TQR1:")) return decodeModel(text);
   if (text.startsWith("#TQR1:")) return decodeModel(text.slice(1));
   if (/^https?:\/\//i.test(text)) {
-    const hash = new URL(text).hash;
+    let hash;
+    try {
+      hash = new URL(text).hash;
+    } catch {
+      throw new Error(invalid);
+    }
     if (hash.startsWith("#TQR1:")) return decodeModel(hash.slice(1));
   }
-  throw new Error("TensorQRのQRコードか、分類器のリンクを指定してください。");
+  throw new Error(invalid);
 }
 
 export function qrMatrix(text) {

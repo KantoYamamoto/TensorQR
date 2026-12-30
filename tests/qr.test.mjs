@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import jsQR from "jsqr";
-import { encodeModel, trainPalette } from "../docs/model.js";
+import { encodeModel } from "../docs/model.js";
 import { modelFromText, modelURL, renderQR } from "../docs/qr.js";
 import { curry, dishes, hotdog } from "../docs/samples.js";
 
@@ -34,11 +34,12 @@ function scanRenderedQR(text) {
 
 function sixColors() {
   const labels = ["赤", "緑", "青", "黄", "紫", "水"].map(color => color + "色のアクセサリーの見本");
-  const samples = [1, 2, 4, 3, 5, 6].map(mask => {
-    const rgb = Uint8Array.from({ length: 3072 }, (_, i) => mask & (1 << (i % 3)) ? 255 : 0);
-    return [rgb];
-  });
-  return trainPalette("身近な小物を分ける六色のカラーチャート", labels, samples);
+  const weights = new Uint8Array(64 * labels.length);
+  for (const [i, bin] of [48, 12, 3, 60, 51, 15].entries()) weights[i * 64 + bin] = 255;
+  return {
+    kind: "palette", name: "身近な小物を分ける六色のカラーチャート", labels,
+    weights: Buffer.from(weights).toString("base64")
+  };
 }
 
 for (const model of [curry, hotdog, dishes, sixColors()]) {
@@ -67,6 +68,7 @@ test("HTTP(S) links and pasted fragments supply model data without a network req
 
 test("ordinary links, unsupported schemes, malformed and oversized codes are rejected", () => {
   const raw = encodeModel(hotdog);
+  assert.throws(() => modelFromText("https://"), /TensorQR/);
   for (const input of [
     "", pages, pages + "?model=" + raw, pages + raw, pages + "#other=" + raw,
     "file:///index.html#" + raw, "javascript:void(0)#" + raw, "//example.org/#" + raw,

@@ -1,43 +1,42 @@
 # TensorQR
 
-[Web版を開く](https://kantoyamamoto.github.io/TensorQR/) · [サンプルと出典](https://kantoyamamoto.github.io/TensorQR/credits.html) · [ホットドッグ判定の学習手順](training/README.md)
+[Open TensorQR](https://kantoyamamoto.github.io/TensorQR/) · [Samples & credits](https://kantoyamamoto.github.io/TensorQR/credits.html) · [How we trained the hot dog model](training/README.md)
 
-スマホでQRコードを読み、リンクを開くと写真の分類器が使えます。重みと判定方法、分類器名、ラベルをQRに収めています。写真の判定も、見本写真からの分類器の作成もブラウザ内で行います。
+Scan a QR code to load an image classifier in your browser. The code holds the model’s name, labels, weights and settings. Predictions run on your device. Your photos stay there.
 
-## サンプルQR
+## Try a model
 
-| カレー判定 | ホットドッグ判定 | 料理と飲み物 |
+| Curry | Hot dog | Food & drink |
 | --- | --- | --- |
-| [<img src="docs/examples/curry.png" width="270" alt="カレー判定のQR">](docs/examples/curry.png) | [<img src="docs/examples/hotdog.png" width="270" alt="ホットドッグ判定のQR">](docs/examples/hotdog.png) | [<img src="docs/examples/dishes.png" width="270" alt="料理と飲み物のQR">](docs/examples/dishes.png) |
-| [mattn / tiny-curry](https://github.com/mattn/tiny-curry) の公開重み | [Divam Guptaさんの原案](https://x.com/divamgupta/status/2137780964273316250)と同じ構造で独自に学習 | 6枚の写真の色から4種類を見分ける例 |
+| [<img src="docs/examples/curry.png" width="270" alt="Curry QR code">](docs/examples/curry.png) | [<img src="docs/examples/hotdog.png" width="270" alt="Hot dog QR code">](docs/examples/hotdog.png) | [<img src="docs/examples/dishes.png" width="270" alt="Food and drink QR code">](docs/examples/dishes.png) |
+| Uses the weights from [mattn/tiny-curry](https://github.com/mattn/tiny-curry). | Trained from scratch with the architecture of [Divam Gupta’s original](https://x.com/divamgupta/status/2137780964273316250). | Matches four color profiles based on six example photos. |
 
-スマホの標準カメラで上のQRを読むか、画像を保存してWeb版の **QRを読む → QR画像を選ぶ** で開きます。ひとつの端末で試すなら、Web版でサンプル写真の牛丼を選び、カレー判定と料理と飲み物を切り替えてみてください。
+Scan a code with your phone’s camera. On the same device, save the image and choose **Scan QR → Open QR image**. You can also open the app and select the model name to switch models. Try the beef bowl photo with both Curry and Food & drink.
 
-- **カメラで判定** で背面カメラを優先して起動します。使用にはHTTPSまたはlocalhostとカメラへのアクセス許可が必要です。許可しない場合は **写真を選ぶ** を使えます。
-- **32 × 32** で実際の入力画像を、スコア横の情報ボタンで判定方法を確認できます。スコアは正解確率ではありません。候補にないものもいずれかのラベルに分類されます。
-- 初回の読み込みとキャッシュ保存が完了した後は、同じブラウザでオフラインでも判定できます。公開一覧の取得・投稿には通信が必要です。
+- **Use camera** starts live predictions. The app prefers the rear camera and requires HTTPS or localhost and camera permission. **Open photo** works without camera access.
+- **32 × 32** shows the pixels that go into the model. Select the score for details. Scores don't measure probability. The model always selects a label, even when none of them fit.
+- After the first successful download, you can classify photos offline in the same browser. Browsing or publishing to the gallery requires a connection.
 
-## 作成と公開
+## Create and share a QR code
 
-1. **分類器を作る → 写真から** で名前と2〜6個のラベルを入力し、ラベルごとに1〜5枚の見本を選びます。RGB各4区分の色の分布を比較するため、形よりも色が違うものに向きます。
-2. **重みから** では、学習済みの5層畳み込みモデルも使えます。「カレーの例を入力」で入力形式を試せます。
-3. **QRコードを作る** と、分類器のリンクやPNGをそのまま配布できます。iPhoneアプリには「iPhoneアプリ用」を選んで生成したQRを使ってください。
-4. 公開一覧にも載せる場合は **みんなの分類器に公開する → GitHubで下書きを開く** を選び、内容を確認してIssueを投稿します。GitHubアカウントが必要です。標準のタイトルとURLの行を残してください。
+1. Choose **Create model** (or **Create** on mobile). Enter a name, two labels, a threshold and trained weights for the five-layer `conv9` network. **Load Curry example** fills in a working example.
+2. Choose **Create QR code** to open the sharing dialog. Use **Share QR** to reopen it. Download the code or copy the link. For the native TensorQR app, select **iPhone app**.
+3. To list the model publicly, select **Publish to gallery → Open GitHub draft**. Review the draft, keep the generated title and model URL, and submit the issue with your GitHub account.
 
-「みんなの分類器」を開いたときに、[このリポジトリのIssues](https://github.com/KantoYamamoto/TensorQR/issues)から投稿を取得します。最新のオープンな項目100件から形式が一致する投稿を表示し、プルリクエストは除きます。閉じると次回の一覧更新後に表示されなくなります。Issueの内容や、配布済みのQRとリンクは残ります。GitHub APIの利用制限で一時的に一覧を取得できない場合があります。
+The model is encoded after the `#` in the web link. The browser omits this part when requesting the page. Anyone who receives the link or QR can read the model. Only share data you have permission to distribute.
 
-リンクの `#` 以降には分類器のデータそのものが入っています。ページのリクエストには含まれませんが、リンクやQRを受け取った人には読み取れます。投稿する権利のあるデータだけを共有してください。写真は含みません。
+To browse submissions, select the model name and open **Gallery**. The gallery checks the 100 most recent open items from [GitHub Issues](https://github.com/KantoYamamoto/TensorQR/issues) and skips pull requests and malformed entries. Closing an issue removes it from the next refresh. The issue and shared copies remain accessible. GitHub API rate limits can temporarily prevent loading the gallery.
 
-## データ形式
+## Model format
 
-`TQR1:` と標準Base64にしたUTF-8 JSONを連結し、上限を1,500バイトとしています。Web用のQRはこれをURLのフラグメントに入れます。外部URLへの遷移やコードの実行はせず、[対応する計算](docs/model.js)だけに数値とラベルを渡します。
+A payload consists of `TQR1:` followed by standard Base64 of UTF-8 JSON, up to 1,500 bytes in total. The scanner reads model data without following links or executing code. Only the operations defined in [model.js](docs/model.js) are supported.
 
-- `conv9` は正方形のRGB画像を32×32画素に縮小し、RGBを2回繰り返した6チャネルに、出力が順に6、6、6、6、1チャネルの畳み込みを施します。各層で横1×3の畳み込み、最大プーリング、sin、縦横転置を行います。重みは層順・出力チャネル順・入力チャネル順・左から右の順で、−0.5〜0.5を1/8刻みで表した450要素のJSON配列か、2要素を1文字にした225文字のASCIIです。しきい値を超えたら2番目のラベルを選びます。
-- `palette` は64区分の色ヒストグラムの割合の平方根を見本間で平均してL2正規化し、ラベルごとに64バイトで保存します。コサイン類似度が最大のラベルを選びます。
+- **conv9** takes a 32 × 32 RGB center crop. The input channels repeat twice to form six channels. Each layer uses a horizontal 1 × 3 convolution, max pooling, sine and transposition. The successive output channel counts are 6, 6, 6, 6 and 1. Supply a JSON array of 450 weights from −0.5 to 0.5 in steps of 0.125, or 225 packed ASCII characters. Weights run in layer, output channel, input channel and left-to-right order. Scores strictly above the threshold select the second label.
+- **palette** remains readable for existing QR codes, saved models and the Food & drink sample. It stores a normalized color histogram in 64 bytes per label and picks the highest cosine similarity. The web creator only accepts trained conv9 weights.
 
-## 開発
+## Development
 
-公開対象は `docs/` 以下の静的ファイルです。実行時のnpmインストールやサーバー側の推論処理は不要です。
+GitHub Pages serves static files from `main` in `/docs`. All inference runs in the browser.
 
 ```sh
 npm ci
@@ -45,8 +44,8 @@ npm test
 npm start
 ```
 
-別のターミナルで `npm run test:browser` を実行すると、ローカルのChromeでテストします。カメラは画像から作った映像、公開操作は模擬応答を使い、実際の投稿は行いません。WebKitで実行する場合は `npx playwright install webkit` の後に `BROWSER=webkit npm run test:browser` を使います。
+In another terminal, run `npm run test:browser` with Chrome installed. Tests use synthetic video and mock GitHub responses. They never submit an issue. For WebKit, run `npx playwright install webkit` and then `BROWSER=webkit npm run test:browser`.
 
-- Pagesの配信元は `main` の `/docs` です。公開先を変えるときは `docs/gallery.js` と `tools/samples.mjs` のリポジトリ名・URLを変更してください。
-- サンプル変更時はサーバーの起動中に `npm run samples` でPNGを再生成してください。配布ファイル更新時は `docs/sw.js` のキャッシュ番号を更新します。
-- [モデル・写真・ライブラリの出典とライセンス](docs/credits.html)を同梱しています。
+- If you change the deployment URL or repository, update `docs/gallery.js` and `tools/samples.mjs`.
+- To regenerate the sample QR images, run `npm run samples` while the local server is running. Bump the cache version in `docs/sw.js` when updating published files.
+- [Model, photo and library credits](docs/credits.html) include links to the licenses.

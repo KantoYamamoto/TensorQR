@@ -1,10 +1,12 @@
-# ホットドッグ判定を学習する
+# Training the hot dog model
 
-[Divam Gupta さんの398バイト版](https://x.com/divamgupta/status/2137780964273316250)と同じ構造を使い、TensorQR 用に重みをゼロから学習しました。元投稿の重みは収録していません。カレー版の [mattn/tiny-curry の学習器](https://github.com/mattn/tiny-curry/blob/7cbb037abae69e248e684db034191193d70b2ab2/train/train.c)（Yasuhiro Matsumoto、[MITライセンス](tiny-curry.LICENSE.txt)）を使います。
+The TensorQR model follows the architecture of [Divam Gupta’s 398-byte original](https://x.com/divamgupta/status/2137780964273316250). We trained fresh weights using [the tiny-curry trainer](https://github.com/mattn/tiny-curry/blob/7cbb037abae69e248e684db034191193d70b2ab2/train/train.c) by Yasuhiro Matsumoto ([MIT license](tiny-curry.LICENSE.txt)).
 
-データは [Dive into Deep Learning「Hot Dog Recognition」](https://d2l.ai/chapter_computer-vision/fine-tuning.html#hot-dog-recognition) の hotdog.zip です。訓練用2,000枚、テスト用800枚は提供元の分割どおりです。ほかの料理をホットドッグと誤判定することが多かったため、[Dan Becker「Hot Dog - Not Hot Dog」](https://www.kaggle.com/datasets/dansbecker/hot-dog-not-hot-dog) から訓練用の「その他」249枚を加えました。元データは [Bossard ほか、Food-101、ECCV 2014](https://data.vision.ee.ethz.ch/cvl/datasets_extra/food-101/) です。学習用写真は同梱していません。Webアプリの見本写真を追加学習に使っていません。
+We kept the split from [Dive into Deep Learning’s hot dog recognition dataset](https://d2l.ai/chapter_computer-vision/fine-tuning.html#hot-dog-recognition), with 2,000 training images and 800 test images. To reduce false positives on other foods, we added 249 negative training photos from [Dan Becker’s dataset](https://www.kaggle.com/datasets/dansbecker/hot-dog-not-hot-dog), originally from [Food-101, Bossard et al., ECCV 2014](https://data.vision.ee.ethz.ch/cvl/datasets_extra/food-101/). This repository excludes the training photos. The app’s example photos were kept out of training.
 
-このフォルダで実行します。必要な作業用ディスクは約600 MBです。ダウンロードした画像と学習結果は work ディレクトリに保存されます。環境は Apple Silicon、Apple clang 21、Python 3.11.18、NumPy 2.4.6、Pillow 13.0.0 です。CPUやコンパイラによって浮動小数点演算に差が出るため、他の環境では同じ重みになるとは限りません。
+## Reproduce the model
+
+Run the following commands in the `training` directory. The downloads and training output use about 600 MB in `work`. We used Apple Silicon, Apple clang 21, Python 3.11.18, NumPy 2.4.6 and Pillow 13.0.0. Floating-point differences across processors and compilers can affect the final weights.
 
 ```sh
 set -e
@@ -25,6 +27,10 @@ python ../export.py
 python ../evaluate.py
 ```
 
-訓練画像ごとに中央切り抜きと15種類の変形を準備し、左右反転、拡大、色の変化を加えます。負例の16通りのうち6通りは追加の料理写真の切り抜きで置き換えます。教師モデルは使わず、元のラベルで学習します。4つの乱数シードから D2L の訓練用画像での正解数が最多のものを選び、しきい値も同じ訓練用画像だけで0.01刻みで調整します。出力は hotdog.json と hotdog.npy です。
+Each training image yields a center crop and 15 variations using flips, zoom and color changes. For negatives, crops from the additional food images replace six of the 16 views. Training uses the original labels without a teacher model. The export script selects the best of four seeds on the D2L training set and calibrates the threshold in steps of 0.01 on that same set. It writes `hotdog.json` and `hotdog.npy`.
 
-採用したモデルはシード301、しきい値−0.01。テスト画像を直接32ピクセル角に縮小すると681/800枚、Web版の入力に近づけるため中央を480ピクセル角に切り出してから32ピクセル角に平均縮小すると680/800枚の正解でした。後者の内訳はホットドッグ352/400枚、その他328/400枚です。追加学習後も、撮影条件や料理の色によってカレーをホットドッグと誤判定することがあります。実際のブラウザでの精度を示す数字ではありません。
+## Results
+
+Seed 301 and a threshold of −0.01 gave 681 correct predictions on 800 test images resized directly to 32 × 32. A 480 × 480 center crop followed by block averaging to 32 × 32 better approximates browser preprocessing. In that test the model got 680 of 800 right, with 352 of 400 hot dogs and 328 of 400 other foods correctly classified.
+
+Both tests ran in Python. Image resizing and camera conditions can change predictions in the browser. The model can still mistake some photos of curry for hot dogs.

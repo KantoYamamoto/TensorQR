@@ -4,10 +4,10 @@ const limit = 1500;
 const bins = 64;
 const utf8 = new TextEncoder();
 const f32 = Math.fround;
-const formatError = "TensorQR用のQRコードを選んでください。";
-const sizeError = "データが大きすぎます。1,500バイト以内にしてください。";
-const convError = "重みは−0.5から0.5までの1/8刻みで、450個指定してください。";
-const paletteError = "見本の重みが壊れているか、ラベルの数と合いません。";
+const formatError = "Invalid model. Use a TensorQR code or link.";
+const sizeError = "The model exceeds the 1,500-byte limit.";
+const convError = "Enter 450 weights from −0.5 to 0.5 in steps of 0.125.";
+const paletteError = "The color data is invalid or doesn’t match the labels.";
 
 function base64(bytes) {
   return btoa(String.fromCharCode(...bytes));
@@ -29,24 +29,24 @@ function checkText(text, field, maxBytes) {
   if (typeof text !== "string" || !text || text.length > maxBytes ||
       utf8.encode(text).length > maxBytes || text.trim() !== text ||
       /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(text)) {
-    throw new Error(field + "は前後の空白や改行、制御文字を除き、UTF-8で1〜" + maxBytes + "バイトにしてください。");
+    throw new Error(`${field} must be 1–${maxBytes} UTF-8 bytes. Remove extra spaces at either end, line breaks and control characters.`);
   }
 }
 
 function checkLabels(labels, max) {
   if (!Array.isArray(labels) || labels.length < 2 || labels.length > max) {
-    throw new Error(max === 2 ? "ラベルを2つ指定してください。" : "ラベルを2〜6個指定してください。");
+    throw new Error(max === 2 ? "Enter two labels." : "Enter 2–6 labels.");
   }
-  for (const label of labels) checkText(label, "ラベル", 36);
+  for (const label of labels) checkText(label, "Each label", 36);
   if (new Set(labels.map(label => label.normalize("NFC"))).size !== labels.length) {
-    throw new Error("ラベルはそれぞれ異なる名前にしてください。");
+    throw new Error("Use a different name for each label.");
   }
 }
 
 function prepare(input) {
   const { kind, labels, name, threshold, weights } = input ?? {};
   if (kind !== "conv9" && kind !== "palette") throw new Error(formatError);
-  checkText(name, "分類器名", 60);
+  checkText(name, "The model name", 60);
   checkLabels(labels, kind === "conv9" ? 2 : 6);
 
   // Keep only known fields in the key order used by the iOS app.
@@ -54,10 +54,10 @@ function prepare(input) {
   const rows = [];
   if (kind === "conv9") {
     if (!Number.isFinite(threshold) || threshold < -1 || f32(threshold) >= 1) {
-      throw new Error("しきい値は−1以上1未満の数値にしてください。");
+      throw new Error("Enter a threshold of at least −1 and less than 1.");
     }
     if (typeof weights !== "string" || weights.length !== 225 || /[^ -~]/.test(weights)) {
-      throw new Error("畳み込みの重みには印字可能なASCII文字が225文字必要です。");
+      throw new Error("Packed weights must contain exactly 225 printable ASCII characters.");
     }
     model.threshold = threshold;
   } else {
@@ -116,7 +116,7 @@ export function packConv(name, labels, weights, threshold) {
 
 function checkImage(rgb) {
   if (!(rgb instanceof Uint8Array || rgb instanceof Uint8ClampedArray) || rgb.length !== 32 * 32 * 3) {
-    throw new Error("32×32ピクセルのRGB画像が必要です。");
+    throw new Error("The model needs a 32 × 32 RGB image.");
   }
 }
 
@@ -138,34 +138,6 @@ function dot(a, b) {
 
 function norm(row) {
   return f32(Math.sqrt(dot(row, row)));
-}
-
-export function trainPalette(name, labels, samples) {
-  checkText(name, "分類器名", 60);
-  checkLabels(labels, 6);
-  if (!Array.isArray(samples) || samples.length !== labels.length) {
-    throw new Error("ラベルごとに見本を指定してください。");
-  }
-  const bytes = new Uint8Array(labels.length * bins);
-  const seen = new Set();
-  for (const [index, images] of samples.entries()) {
-    if (!Array.isArray(images) || images.length < 1 || images.length > 5) {
-      throw new Error("ラベルごとに見本を1〜5枚選んでください。");
-    }
-    const sum = new Float32Array(bins);
-    for (const image of images) {
-      checkImage(image);
-      const values = features(image);
-      for (let i = 0; i < bins; i++) sum[i] += values[i];
-    }
-    const length = norm(sum);
-    const row = Uint8Array.from(sum, v => Math.round(f32(f32(v / length) * 255)));
-    const key = base64(row);
-    if (seen.has(key)) throw new Error("色の分布が同じラベルがあります。別の色の見本を選んでください。");
-    seen.add(key);
-    bytes.set(row, index * bins);
-  }
-  return prepare({ kind: "palette", name, labels, weights: base64(bytes) }).model;
 }
 
 // One horizontal 1×3 convolution across six channels with zero padding,

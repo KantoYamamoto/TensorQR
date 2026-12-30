@@ -1,4 +1,4 @@
-// Run with the dev server on port 8080 to write the same images as “QRを保存”.
+// Run with the dev server on port 8080 to write the same images as “Save QR”.
 import { chromium } from "playwright";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { modelURL } from "../docs/qr.js";

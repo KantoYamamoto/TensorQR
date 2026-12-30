@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#f8f9f5">
+  <meta name="theme-color" content="#ffffff">
   <meta name="referrer" content="no-referrer">
-  <meta name="description" content="QRコードで持ち運べる小さな画像分類器。カメラや写真で判定し、見本写真や学習済みの重みから自分の分類器も作れます。">
+  <meta name="description" content="Scan a QR code to load an image classifier. Try it with your camera or a photo, then create and share your own model.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; connect-src 'self' https://api.github.com; form-action 'none'">
-  <title>TensorQR — QRで持ち運べる画像分類器</title>
+  <title>TensorQR — Image classifier</title>
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
@@ -18,149 +18,138 @@
 <body>
 <header class="masthead">
   <div class="wrap topbar">
-    <a href="./" class="brand"><img width="38" height="38" src="assets/logo.svg" alt="">TensorQR</a>
-    <nav aria-label="メニュー">
-      <button id="help-open" class="btn subtle" aria-label="使い方"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#CircleHelp"/></svg><span>使い方</span></button>
-      <button id="read-open" class="btn secondary"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ScanQrCode"/></svg>QRを読む</button>
-      <button id="create-open" class="btn primary"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Plus"/></svg><span>分類器を作る</span><b>作る</b></button>
+    <a href="./" class="brand"><img width="34" height="34" src="assets/logo.svg" alt="">TensorQR</a>
+    <nav aria-label="Models">
+      <button id="read-open" class="btn" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ScanQrCode"/></svg>Scan QR</button>
+      <button id="create-open" class="btn secondary" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Plus"/></svg><span>Create<span class="wide"> model</span></span></button>
     </nav>
   </div>
 </header>
-<noscript>このページの分類器を使うにはJavaScriptを有効にしてください。</noscript>
+<noscript>Please enable JavaScript to use TensorQR.</noscript>
 <main class="wrap">
-  <h1 class="sr-only">写真を分類する</h1>
+  <h1 class="sr-only">Image classifier</h1>
   <p id="error" class="error" role="alert" hidden></p>
-  <div class="mobile-tools">
-    <button class="model-jump"><strong class="current-name"></strong><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ChevronDown"/></svg></button>
-    <button class="icon-btn" data-share aria-label="QRコードを表示"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#QrCode"/></svg></button>
-  </div>
   <div class="workspace">
-    <section class="viewer" aria-label="写真と判定結果">
-      <div class="picture">
-        <div id="source"></div>
-        <canvas id="pixels" width="32" height="32" hidden aria-label="判定に使った画像"></canvas>
-        <div class="picture-top">
-          <span id="image-type">サンプル写真</span>
-          <button id="toggle-pixels" aria-pressed="false" aria-label="32×32の入力画像に切り替え"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Grid3x3"/></svg><span>32 × 32</span></button>
-        </div>
-        <div class="result">
-          <div><span>判定結果</span><strong id="label" aria-live="polite">読み込み中</strong></div>
-          <button id="score-open" aria-label="スコアの見方"><span id="score">—</span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Info"/></svg></button>
-        </div>
-      </div>
-      <div class="actions">
-        <button class="btn primary" id="live"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Camera"/></svg><span>カメラで判定</span></button>
-        <button class="btn secondary" id="pick"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Image"/></svg>写真を選ぶ</button>
-        <input type="file" accept="image/*" hidden id="photo-file">
-      </div>
-      <div id="photos" aria-label="サンプル写真" role="group"></div>
+    <div class="model-bar">
+      <button id="model-open" aria-haspopup="dialog" aria-controls="models">
+        <span class="model-art" aria-hidden="true"></span>
+        <span class="model-name"><span class="eyebrow">Model</span><strong class="current-name"></strong></span>
+        <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ChevronDown"/></svg>
+      </button>
+      <button id="share-open" class="inline-link" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#QrCode"/></svg>Share QR</button>
+    </div>
+    <div class="picture">
+      <div id="source"></div>
+      <canvas id="pixels" width="32" height="32" hidden aria-label="32 by 32 pixel model input"></canvas>
+      <span id="image-type" hidden role="status"></span>
+      <button id="toggle-pixels" aria-pressed="false" aria-label="Show 32 by 32 pixel model input"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Grid3x3"/></svg><span>32 × 32</span></button>
+    </div>
+    <section class="prediction" aria-labelledby="prediction-title">
+      <h2 id="prediction-title" class="eyebrow">Prediction</h2>
+      <strong id="label" aria-live="polite">Loading…</strong>
+      <button id="score-open" aria-haspopup="dialog">Score <span id="score">—</span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Info"/></svg></button>
     </section>
-    <section class="models" id="models" aria-labelledby="models-title">
-      <div class="model-heading">
-        <h2 id="models-title">分類器を選ぶ</h2>
-        <button id="gallery-open" class="inline-link"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Globe"/></svg>みんなの分類器<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ChevronRight"/></svg></button>
-      </div>
-      <div id="options"></div>
-      <div class="details-line">
-        <a id="attribution" href="credits.html">出典と仕組み<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ExternalLink"/></svg></a>
-        <button class="inline-link" id="remember" hidden><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Bookmark"/></svg>端末に保存</button>
-        <button class="inline-link" id="manage" hidden>保存済みを管理</button>
-      </div>
-      <div class="share-panel">
-        <button class="stamp" data-share aria-label="QRコードを拡大">
-          <canvas id="qr"></canvas>
-          <span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Maximize2"/></svg></span>
-        </button>
-        <div class="share-copy">
-          <h2>この分類器を共有</h2>
-          <p>スマホでQRコードを読むと、同じ分類器が開きます。</p>
-          <button class="btn secondary copy"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Link"/></svg>リンクをコピー</button>
-          <button class="inline-link" data-share><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Share2"/></svg>QRの保存・公開</button>
-        </div>
-      </div>
+    <div class="actions">
+      <button class="btn primary" id="live" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Camera"/></svg><span>Use camera</span></button>
+      <button class="btn secondary" id="pick"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Image"/></svg>Open photo</button>
+      <input type="file" accept="image/*" hidden id="photo-file">
+    </div>
+    <section class="examples" aria-labelledby="sample-title">
+      <h2 id="sample-title" class="eyebrow">Try a sample</h2>
+      <div id="photos"></div>
     </section>
   </div>
 </main>
 <footer class="wrap">
-  <span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Lock"/></svg>判定は端末内で行います。写真は送信されません。</span>
-  <button class="inline-link" id="footer-help">使い方</button>
-  <a href="credits.html">出典とライセンス<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ExternalLink"/></svg></a>
+  <span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Lock"/></svg>Photos stay on your device</span>
+  <button id="help-open" aria-haspopup="dialog">How it works</button>
+  <a href="credits.html">Samples &amp; credits</a>
 </footer>
-<dialog id="creator" aria-label="分類器を作る"></dialog>
+
+<dialog id="models" aria-labelledby="models-title">
+  <div class="dialog-head"><h2 id="models-title">Choose a model</h2><button class="icon-btn close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#X"/></svg></button></div>
+  <div class="dialog-body stack">
+    <div id="options"></div>
+    <div class="model-actions">
+      <button id="gallery-open" class="inline-link"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Globe"/></svg>Gallery</button>
+      <button class="inline-link" id="remember" hidden><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Bookmark"/></svg>Save model</button>
+      <button class="inline-link" id="manage" hidden>Saved models</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="creator" aria-labelledby="creator-title"></dialog>
 <dialog id="reader" aria-labelledby="reader-title">
-  <div class="dialog-head"><h2 id="reader-title">QRを読む</h2><button class="icon-btn close" aria-label="閉じる"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#X"/></svg></button></div>
+  <div class="dialog-head"><h2 id="reader-title">Scan QR</h2><button class="icon-btn close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#X"/></svg></button></div>
   <div class="dialog-body stack">
     <div id="scan-view" hidden></div>
-    <button id="scan-start" class="btn primary"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ScanLine"/></svg>カメラで読み取る</button>
-    <button id="scan-pick" class="btn secondary"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Image"/></svg>QR画像を選ぶ</button>
+    <button id="scan-start" class="btn primary"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ScanLine"/></svg>Use camera</button>
+    <button id="scan-pick" class="btn secondary"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Image"/></svg>Open QR image</button>
     <input type="file" id="qr-file" accept="image/*" hidden>
-    <div class="divider">または</div>
-    <label for="code-input">分類器のリンク・QRの内容</label>
-    <textarea id="code-input" rows="3" spellcheck="false" autocapitalize="off" placeholder="リンクまたは TQR1:… を貼り付ける"></textarea>
-    <button id="paste-load" class="btn secondary">読み込む</button>
+    <details id="paste">
+      <summary>Paste a model link or code</summary>
+      <div class="stack">
+        <textarea id="code-input" rows="2" spellcheck="false" autocapitalize="off" aria-label="Model link or code" placeholder="TensorQR link or TQR1:…"></textarea>
+        <button id="paste-load" class="btn secondary">Load model</button>
+      </div>
+    </details>
     <p id="scan-error" class="error" role="alert" hidden></p>
   </div>
 </dialog>
 <dialog id="sharing" aria-labelledby="share-title">
-  <div class="dialog-head"><h2 id="share-title">QRコードを共有・公開</h2><button class="icon-btn close" aria-label="閉じる"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#X"/></svg></button></div>
+  <div class="dialog-head"><h2 id="share-title">Share QR</h2><button class="icon-btn close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#X"/></svg></button></div>
   <div class="dialog-body stack center">
     <div><h3 class="current-name"></h3><p class="hint" id="share-labels"></p></div>
-    <canvas id="large-qr" aria-label="共有用QRコード"></canvas>
-    <div class="choice" id="qr-choice">
-      <button data-mode="web" aria-pressed="true">Webで開く</button>
-      <button data-mode="raw" aria-pressed="false">iPhoneアプリ用</button>
+    <canvas id="large-qr" aria-label="Model QR code"></canvas>
+    <div class="choice" id="qr-choice" role="group" aria-label="QR format">
+      <button data-mode="web" aria-pressed="true">Web</button>
+      <button data-mode="raw" aria-pressed="false">iPhone app</button>
     </div>
     <p class="hint" id="qr-note"></p>
     <div class="actions">
-      <button id="download" class="btn primary"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>QRを保存</button>
-      <button class="btn secondary copy"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Copy"/></svg><span>リンクをコピー</span></button>
+      <button id="download" class="btn primary"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Save QR</button>
+      <button class="btn secondary copy"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Copy"/></svg><span>Copy link</span></button>
     </div>
-    <button class="btn secondary" id="share-native" hidden><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Share2"/></svg>ほかのアプリで共有</button>
+    <button class="inline-link" id="share-native" hidden><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Share2"/></svg>Share via…</button>
     <details id="publish">
-      <summary><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Globe"/></svg>みんなの分類器に公開する</summary>
-      <p>分類器名、ラベル、重みをGitHubの公開Issueで共有します。写真は含みません。投稿にはGitHubアカウントが必要です。</p>
-      <p>下書きの内容を確認してGitHubで送信すると、公開一覧に表示されます。リンクを受け取った人は、投稿を閉じた後も分類器を利用できます。</p>
-      <a id="submit-link" href="#" class="btn primary" target="_blank" rel="noopener noreferrer">GitHubで下書きを開く<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ExternalLink"/></svg></a>
+      <summary><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Globe"/></svg>Publish to gallery</summary>
+      <p>Review the draft and submit it with your GitHub account. The issue will show your username and model publicly. Closing it removes the listing, but shared copies still work.</p>
+      <a id="submit-link" href="#" class="btn primary" target="_blank" rel="noopener noreferrer">Open GitHub draft<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ExternalLink"/></svg></a>
     </details>
-    <p class="hint">QRとリンクを受け取った人は、重みとラベルを読み取れます。</p>
+    <p class="hint">Anyone with the code can read the model’s name, labels and weights. Photos stay private.</p>
   </div>
 </dialog>
 <dialog id="gallery" aria-labelledby="gallery-title">
-  <div class="dialog-head"><h2 id="gallery-title">みんなの分類器</h2><button class="icon-btn close" aria-label="閉じる"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#X"/></svg></button></div>
+  <div class="dialog-head"><h2 id="gallery-title">Gallery</h2><button class="icon-btn close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#X"/></svg></button></div>
   <div class="dialog-body stack">
-    <p class="hint">GitHubで公開された分類器です。投稿内容や判定の正確さは保証されません。</p>
+    <p class="hint">These models come from the community. Their predictions may be inaccurate.</p>
     <div id="gallery-list" class="stack" role="status"></div>
-    <a class="inline-link" id="issues-link" target="_blank" rel="noopener noreferrer">GitHubで投稿を見る<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ExternalLink"/></svg></a>
-    <button id="publish-current" class="btn secondary"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Globe"/></svg>今の分類器を公開する</button>
+    <a class="inline-link" id="issues-link" target="_blank" rel="noopener noreferrer">View on GitHub<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ExternalLink"/></svg></a>
+    <button id="publish-current" class="btn secondary"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Globe"/></svg>Publish current model</button>
   </div>
 </dialog>
 <dialog id="score-info" aria-labelledby="info-title">
-  <div class="dialog-head"><h2 id="info-title">判定の仕組み</h2><button class="icon-btn close" aria-label="閉じる"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#X"/></svg></button></div>
+  <div class="dialog-head"><h2 id="info-title">Prediction details</h2><button class="icon-btn close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#X"/></svg></button></div>
   <div class="dialog-body stack">
-    <h3 class="current-name"></h3>
-    <p id="score-result"></p><p id="how"></p>
-    <p>写真の中央を正方形に切り抜いて32 × 32画素に縮小し、端末内で判定します。対象外の写真でも候補から1つを選びます。</p>
+    <h3 id="score-result"></h3><p id="how"></p>
     <p id="sample-note" class="hint"></p>
-    <a class="inline-link" href="credits.html">出典とライセンス<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ExternalLink"/></svg></a>
+    <p>TensorQR crops the center of your photo to a square and reduces it to 32 × 32 pixels. The model always picks one of its labels, even for unrelated photos.</p>
+    <a id="attribution" class="inline-link" href="credits.html"></a>
   </div>
 </dialog>
 <dialog id="help" aria-labelledby="help-title">
-  <div class="dialog-head"><h2 id="help-title">TensorQRの使い方</h2><button class="icon-btn close" aria-label="閉じる"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#X"/></svg></button></div>
+  <div class="dialog-head"><h2 id="help-title">How it works</h2><button class="icon-btn close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#X"/></svg></button></div>
   <div class="dialog-body stack">
-    <p>TensorQRは、写真の分類器をQRコードで持ち運べるWebアプリです。</p>
-    <h3>写真を判定する</h3>
-    <p>分類器を選んで「カメラで判定」を押すと、映っているものを続けて判定します。カメラを使わずに、保存した写真やサンプル写真でも試せます。</p>
-    <h3>QRを読む</h3>
-    <p>スマホの標準カメラでWeb用QRを読むと分類器が開きます。「QRを読む」からはiPhone版のQRも読み込めます。</p>
-    <h3>作って公開する</h3>
-    <p>見本写真か学習済みの重みから自分の分類器を作れます。共有リンクやQRはそのまま配布できます。「みんなの分類器」への投稿は任意です。</p>
-    <p class="hint">判定と見本の処理は端末内で行います。新しい分類器はこのブラウザに最大30件保存できます。写真は保存しません。</p>
-    <a class="inline-link" href="credits.html">サンプルの出典を見る<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ExternalLink"/></svg></a>
+    <p>Each TensorQR code holds a complete image classifier. Your browser runs it on your device.</p>
+    <p><strong>Try a model.</strong> Select its name to switch models or browse the gallery. Choose a sample, open a photo or use your camera for live predictions. Tap the score for details.</p>
+    <p><strong>Scan QR.</strong> A web QR code opens from your phone’s camera. The built-in scanner also reads codes from the TensorQR iPhone app.</p>
+    <p><strong>Create a model.</strong> Enter trained weights and two labels, or load the curry example. Choose Share QR to save a code, copy a link or publish to the gallery.</p>
+    <p class="hint">This browser can store up to 30 models. TensorQR never saves your photos.</p>
+    <a class="inline-link" href="credits.html">Samples &amp; credits<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ExternalLink"/></svg></a>
   </div>
 </dialog>
 <dialog id="saved" aria-labelledby="saved-title">
-  <div class="dialog-head"><h2 id="saved-title">保存した分類器</h2><button class="icon-btn close" aria-label="閉じる"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#X"/></svg></button></div>
-  <div class="dialog-body stack"><p class="hint">削除しても、配布したQRやリンクは使えます。</p><div id="saved-list"></div></div>
+  <div class="dialog-head"><h2 id="saved-title">Saved models</h2><button class="icon-btn close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#X"/></svg></button></div>
+  <div class="dialog-body stack"><p class="hint">Removing a model here keeps shared codes and links working.</p><div id="saved-list"></div></div>
 </dialog>
 <div id="toast" role="status" hidden></div>
 </body>

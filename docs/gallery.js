@@ -10,7 +10,7 @@ function titleFor(model) {
   // Keep mentions, markup and links out of public titles and display labels.
   const markup = /<[a-z!?/]|\]\s*\(|(?:https?|javascript|data):|@\w|#\d/i;
   if ([model.name, ...model.labels].some(text => markup.test(text))) {
-    throw new Error("公開する分類器名とラベルからリンク、タグ、メンションを取り除いてください。");
+    throw new Error("Remove links, tags and mentions from the model name and labels before publishing.");
   }
   return `[TensorQR] ${model.name}`;
 }
@@ -62,7 +62,7 @@ export async function fetchGallery() {
     if (!Array.isArray(issues)) throw new Error();
     return issues.slice(0, 100).map(entry).filter(Boolean);
   } catch {
-    throw new Error("GitHubから公開一覧を取得できませんでした。しばらくしてからもう一度お試しください。");
+    throw new Error("Couldn’t load models from GitHub. Try again later.");
   } finally {
     clearTimeout(timer);
   }

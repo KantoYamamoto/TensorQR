@@ -1,6 +1,6 @@
 // Only cache this project's static resources. Gallery data is never cached here.
 const prefix = "tensorqr-web:";
-const cacheName = prefix + "1";
+const cacheName = prefix + "2";
 const files = [
   "./", "index.html", "credits.html", "style.css", "creator.css", "manifest.webmanifest",
   "app.js", "creator.js", "media.js", "gallery.js", "qr.js", "model.js", "samples.js",
@@ -13,7 +13,12 @@ const files = [
 const assets = new Set(files.map(path => new URL(path, self.registration.scope).href));
 
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll([...assets])));
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheName);
+    // Refresh every file together, even if the HTTP cache still holds the previous UI.
+    await cache.addAll([...assets].map(url => new Request(url, { cache: "reload" })));
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {

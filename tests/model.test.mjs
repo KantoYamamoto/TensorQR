@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
-import { decodeModel, encodeModel, packConv, predict, trainPalette } from "../docs/model.js";
+import { decodeModel, encodeModel, packConv, predict } from "../docs/model.js";
 import { curry, dishes } from "../docs/samples.js";
 
 function payload(fields) {
@@ -18,11 +18,13 @@ const red = solid(255, 0, 0);
 const yellow = solid(255, 255, 0);
 const blue = solid(0, 0, 255);
 
-test("built-in models reproduce the iOS QR payloads byte for byte", () => {
+test("built-in weights with the original Japanese names and labels reproduce iOS QR payloads byte for byte", () => {
   // Digests of Classifier.curry.payload and Classifier.dishes.payload in Swift.
+  const iosCurry = { ...curry, name: "カレー判定", labels: ["カレー以外", "カレー"] };
+  const iosDishes = { ...dishes, name: "料理と飲み物", labels: ["カレー", "牛丼", "カプチーノ", "ラーメン"] };
   for (const [model, digest] of [
-    [curry, "d37ca993ec4243637f757f85133f5715aea1042e8e33ecfc967fc40cd26b1673"],
-    [dishes, "5281d3e8ade1fd19453fbc6497ae4ddf772b5ccfcee09f221ba110f3b58ec7a4"],
+    [iosCurry, "d37ca993ec4243637f757f85133f5715aea1042e8e33ecfc967fc40cd26b1673"],
+    [iosDishes, "5281d3e8ade1fd19453fbc6497ae4ddf772b5ccfcee09f221ba110f3b58ec7a4"],
   ]) {
     const code = encodeModel(model);
     assert.equal(createHash("sha256").update(code).digest("hex"), digest);
@@ -31,12 +33,12 @@ test("built-in models reproduce the iOS QR payloads byte for byte", () => {
   }
 });
 
-test("asymmetric RGB inputs give the same labels and scores as Swift", () => {
+test("asymmetric RGB inputs give English labels with the same indices and scores as Swift", () => {
   for (const [seed, model, label, index, score] of [
-    [0, curry, "カレー以外", 0, -0.21773404],
-    [2, curry, "カレー", 1, 0.21677728],
-    [0, dishes, "カプチーノ", 2, 0.5174433],
-    [3, dishes, "ラーメン", 3, 0.51458585],
+    [0, curry, "Not curry", 0, -0.21773404],
+    [2, curry, "Curry", 1, 0.21677728],
+    [0, dishes, "Cappuccino", 2, 0.5174433],
+    [3, dishes, "Ramen", 3, 0.51458585],
   ]) {
     const rgb = new Uint8Array(3072);
     for (let y = 0; y < 32; y++) {
@@ -66,8 +68,12 @@ test("packing conv9 preserves weight order and the strict threshold comparison",
   assert.throws(() => packConv("X", ["A", "B"], values.slice(1), 0));
 });
 
-test("a palette learns multiple examples and survives sharing without photos", () => {
-  const model = trainPalette("色", ["暖色", "寒色"], [[red, yellow], [blue]]);
+test("existing photo models retain their labels, scores and weights when shared", () => {
+  // Previously created from red and yellow for the first label, blue for the second.
+  const model = {
+    kind: "palette", name: "色", labels: ["暖色", "寒色"],
+    weights: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAtAAAAAAAAAAAAAAAtAAAAAAAAP8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+  };
   const shared = decodeModel(encodeModel(model));
   assert.deepEqual(shared, model);
   assert.equal(atob(shared.weights).length, 128);
@@ -77,18 +83,9 @@ test("a palette learns multiple examples and survives sharing without photos", (
     assert.ok(Math.abs(result.score - Math.SQRT1_2) < 1e-6);
   }
   assert.deepEqual(predict(shared, blue), { label: "寒色", index: 1, score: 1 });
-  const swapped = trainPalette("色", model.labels, [[blue], [red]]);
-  assert.equal(predict(swapped, red).index, 1);
-  assert.equal(predict(swapped, yellow).index, 0); // First label wins ties.
 });
 
-test("palette training enforces sample limits, pixel shape and distinct colors", () => {
-  for (const samples of [
-    [[red]], [[red], []], [[red], [red]], [[red], [solid(192, 1, 1)]],
-    [[red], Array(6).fill(blue)], [[red], [new Uint8Array(3071)]],
-  ]) {
-    assert.throws(() => trainPalette("色", ["赤", "青"], samples));
-  }
+test("all model types require a 32 by 32 RGB image", () => {
   assert.throws(() => predict(curry, new Uint8Array(3073)));
   assert.throws(() => predict(dishes, new Float32Array(3072)));
 });

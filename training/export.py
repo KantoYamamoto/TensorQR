@@ -26,8 +26,8 @@ a, b = np.round((weights + 0.5) * 8).astype(int).reshape(-1, 2).T
 packed = "".join(chr(c + 81 if c < 32 or c == 34 else c) for c in a * 9 + b)
 model = {
     "kind": "conv9",
-    "name": "ホットドッグ判定",
-    "labels": ["ホットドッグ以外", "ホットドッグ"],
+    "name": "Hot dog",
+    "labels": ["Not a hot dog", "Hot dog"],
     "threshold": threshold,
     "weights": packed,
 }
