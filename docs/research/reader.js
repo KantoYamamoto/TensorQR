@@ -1,5 +1,4 @@
-import {readQR, decodeMatrix} from "./qr/read.js";
-import {makeQR} from "./qr/write.js";
+import {readQR} from "./qr/read.js";
 import {resize} from "./resize.js";
 import * as objects from "./objects/model.js";
 import * as legacy from "./legacy/model.js";
@@ -9,21 +8,6 @@ export function decode(bytes) {
   const runtime = [67, 79, 82].includes(bytes[0]) ? objects : legacy;
   const model = runtime.unpack(bytes);
   return {model, classify: rgb => runtime.classify(model, rgb), length: bytes.length};
-}
-
-export function makeImage(bytes, version, alpha = false) {
-  const {bits, size} = makeQR(bytes, version, alpha);
-  const png = document.createElement("canvas");
-  const unit = 10;
-  png.width = png.height = unit * (size + 8);
-  const pen = png.getContext("2d");
-  pen.fillStyle = "white";
-  pen.fillRect(0, 0, png.width, png.height);
-  pen.fillStyle = "#000";
-  bits.forEach((bit, i) => {
-    if (bit) pen.fillRect((i % size + 4) * unit, (Math.floor(i / size) + 4) * unit, unit, unit);
-  });
-  return {src: png.toDataURL(), bytes: decodeMatrix(bits, size)};
 }
 
 const photos = [

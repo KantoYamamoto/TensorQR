@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Compare Flash, stack use, QR size and accuracy for five Cortex-M4F image classifiers. Test them on photos or live video offline.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>TensorQR Embedded</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="embedded/style.css">
+  <script type="module" src="embedded/app.js"></script>
+</head>
+<body>
+<header class="masthead"><div class="wrap topbar">
+  <a href="./" class="brand"><img width="34" height="34" src="assets/logo.svg" alt="">TensorQR</a>
+  <nav class="sections" aria-label="TensorQR">
+    <a href="playground.html" class="btn">Playground</a>
+    <a href="research.html" class="btn">Research</a>
+    <a href="./" class="btn secondary" aria-label="Camera"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Camera"/></svg><span>Camera</span></a>
+  </nav>
+</div></header>
+<main class="wrap embedded">
+  <h1>TensorQR Embedded</h1>
+  <p class="intro">Compare five Cortex-M4F classifiers. Select a row to try it on the same photo.</p>
+  <noscript>Enable JavaScript to compare the classifiers.</noscript>
+  <p id="loading" role="status">Loading classifiers…</p>
+  <div id="lab" hidden>
+    <section aria-labelledby="flash">
+      <div class="toolbar">
+        <h2 id="flash">Flash usage</h2>
+        <div class="key"><span>Inference code</span><span>Model data</span></div>
+        <label>Stored models <select id="copies">
+          <option>1</option><option>2</option><option>3</option><option>4</option>
+          <option>5</option><option>6</option><option>7</option><option>8</option>
+        </select></label>
+      </div>
+      <div class="line columns" aria-hidden="true">
+        <span>Format</span><span>QR</span><span class="bar-title">Total Flash</span><span class="code">Code</span><span>Model</span><span>Stack</span><span>Accuracy</span>
+      </div>
+      <div id="rows" role="group" aria-label="Select a classifier"></div>
+      <template id="bar">
+        <button class="line">
+          <strong class="format"></strong><span class="version"></span>
+          <span class="track" aria-hidden="true"><i></i><i></i></span><b class="total"></b>
+          <span class="code"></span><span class="model"></span><span class="stack-size"></span><span class="accuracy"></span>
+        </button>
+      </template>
+      <div id="stats" role="status"></div>
+    </section>
+    <div class="demo">
+      <section aria-labelledby="test">
+        <h2 id="test">Food &amp; drink</h2>
+        <div class="split">
+          <div id="view"></div>
+          <div>
+            <p class="eyebrow" id="prediction"></p>
+            <strong id="pick" aria-live="polite"></strong>
+            <div id="sample" role="group" aria-label="Sample photos"></div>
+            <button id="camera" class="btn primary" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Camera"/></svg><span>Start camera</span></button>
+            <button id="photo" class="inline-link"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Image"/></svg>Open photo</button>
+            <input id="file" type="file" accept="image/*" hidden>
+          </div>
+        </div>
+        <p class="hint">Scan a QR from this page to switch classifiers, then point the camera at a dish.</p>
+      </section>
+      <section aria-labelledby="format">
+        <h2 id="format"></h2>
+        <div class="split">
+          <button id="zoom" aria-label="Enlarge model QR" aria-haspopup="dialog"><img id="qr" alt="Model QR"></button>
+          <div>
+            <p class="eyebrow" id="size"></p>
+            <p id="explain"></p>
+            <div class="save">
+              <a id="download" class="inline-link"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Save QR</a>
+              <a id="raw" class="inline-link">Save model</a>
+            </div>
+            <button id="scan" class="inline-link"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ScanQrCode"/></svg>Read QR image</button>
+            <input id="read" type="file" accept="image/*" hidden>
+          </div>
+        </div>
+        <p class="hint">This page reads all five codes. Only F5 also works in <a href="./">TensorQR</a>.</p>
+      </section>
+    </div>
+    <p id="msg" role="alert"></p>
+  </div>
+  <section class="notes" aria-label="Experiment details">
+    <details>
+      <summary>How we measured Flash and RAM</summary>
+      <p>Flash includes one copy of the inference code and constants, plus the selected number of equally sized, decoded models. Actual sizes vary with labels and weights. Each QR carries one model. All five use error correction M.</p>
+      <p>RAM includes a 3,072 B image (32 × 32 RGB) and the estimated peak inference stack. The classifiers use no static RAM or heap. To keep one model in RAM instead of Flash, move its byte count from Flash to RAM.</p>
+      <p>We compiled each implementation for Cortex-M4F with Clang <code>-Oz</code> and measured its linked size. Stack estimates use compiler reports. These numbers exclude startup, interrupts, camera capture, resizing, QR decoding and storage alignment. We haven’t measured runtime or energy use on a board.</p>
+      <p>F5 uses 120 characters on the QR. Decoding its Base44 text on the device adds 217 B of code. The four experimental formats use binary QR data. The browser runs the bundled C implementations as WebAssembly. Scanning only selects a known model.</p>
+      <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/embedded">C source and build instructions</a></p>
+    </details>
+    <details>
+      <summary>Test photos and accuracy</summary>
+      <p>Each classifier picks Curry, Beef bowl, Cappuccino or Ramen, even for an unrelated image. Accuracy is the share of correct predictions on the same 140 test photos. The cappuccino photos came from a different dataset, which may make them easier to distinguish.</p>
+      <p>U and P3 preserve the F5 weights. All three agreed on 972 training, validation and test photos. B8 matched F5 on the test set but changed three training predictions and one demo prediction.</p>
+      <p><a href="https://github.com/KantoYamamoto/TensorQR/blob/main/training/compact.md#food-and-drink">Dataset and methodology</a> · <a href="embedded/models.json">Results and confusion matrices</a> · <a href="playground.html#photo-credits">Photo credits</a></p>
+    </details>
+  </section>
+</main>
+<footer class="wrap"><span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Lock"/></svg>Photos stay on your device</span><p data-offline-status>Preparing offline access…</p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/embedded">C source</a><a href="./">TensorQR</a></footer>
+<dialog id="enlarged" aria-label="Enlarged model QR"><img alt="Enlarged model QR"><button class="btn secondary">Close</button></dialog>
+</body>
+</html>

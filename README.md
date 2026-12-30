@@ -1,6 +1,6 @@
 # TensorQR
 
-[Open camera](https://kantoyamamoto.github.io/TensorQR/) · [Playground](https://kantoyamamoto.github.io/TensorQR/playground.html) · [Sample photos](https://kantoyamamoto.github.io/TensorQR/demo.html) · [Research](https://kantoyamamoto.github.io/TensorQR/research.html) · [Model format and results](training/compact.md)
+[Open camera](https://kantoyamamoto.github.io/TensorQR/) · [Playground](https://kantoyamamoto.github.io/TensorQR/playground.html) · [Sample photos](https://kantoyamamoto.github.io/TensorQR/demo.html) · [Research](https://kantoyamamoto.github.io/TensorQR/research.html) · [Embedded](https://kantoyamamoto.github.io/TensorQR/embedded.html) · [Model format and results](training/compact.md)
 
 Point your camera at an object to classify it. Point it at a TensorQR code to switch classifiers, then keep using the same camera. Your photos stay on your device.
 
@@ -49,6 +49,12 @@ TensorQR measures color, edges and texture, then combines these measurements wit
 The models were retrained, so individual predictions can change. On the same 140 test images, Food & drink went from 92 to 106 correct. Hot dog went from 681 to 653 on one test set and from 287 to 336 on a second set. [See the full comparison, data sources and format](training/compact.md). The [older training notes](training/README.md) document the earlier CNNs and image preparation.
 
 [TensorQR Research](https://kantoyamamoto.github.io/TensorQR/research.html) compares QR size and performance for Banana, Mug, Hot dog and Food & drink. Select a bar to try an experimental model. Use the Research page’s reader for those codes. Its test sets and preprocessing can differ from the main app. See the [methods and findings](https://kantoyamamoto.github.io/TensorQR/research.html#lessons) or [measurements and model payloads](docs/research/results.json).
+
+## TensorQR Embedded
+
+[Compare five implementations](https://kantoyamamoto.github.io/TensorQR/embedded.html) of the Food & drink classifier. Change the number of stored models to see how code and model data share Flash. Select a row to try the classifier on a photo, download the model or save its QR. Use the Embedded page to scan the experimental codes. Only F5 also loads in the main app.
+
+The page runs the [C implementations](embedded/README.md) as WebAssembly on your device. The Flash and stack figures come from separate Cortex-M4F builds. They exclude the camera and QR reader.
 
 ## Development
 

@@ -179,6 +179,24 @@ try {
   await click("#more-open");
   await click("#create-open");
   await assertCameraCleared();
+  // Embedded's experimental codes contain raw bytes. Exercise the live
+  // scanner offline, with a held code, then switch back to the sample.
+  await page.goto(new URL("embedded.html", base).href);
+  await click('[data-model="folded"]');
+  const binaryCode = await page.getAttribute("#qr", "src");
+  await click('[data-model="unary"]');
+  await click("#camera");
+  await page.waitForSelector("#view video");
+  await pointAt(binaryCode);
+  await page.waitForSelector('[data-model="folded"][aria-pressed=true]');
+  await click('[data-model="packed"]');
+  await pointAt("assets/sample-10.jpg");
+  await page.waitForFunction(() => document.querySelector("#pick").textContent === "Ramen");
+  await pointAt("examples/food.png");
+  await page.waitForSelector('[data-model="current"][aria-pressed=true]');
+  await click("#camera");
+  assert.ok(await page.evaluate(() => window.stopped()));
+  assert.equal(await page.innerText("#pick"), "Curry");
   assert.deepEqual(errors, []);
   console.log("PASS · live QR switching, thumbnail, camera controls, photo import, offline navigation, permissions");
 } finally {

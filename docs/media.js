@@ -1,8 +1,11 @@
 import { readQR } from "./research/qr/read.js";
 
-export function scanText(rgba, width, height) {
-  const bytes = readQR(rgba, width, height);
+function asText(bytes) {
   return bytes ? new TextDecoder().decode(bytes) : null;
+}
+
+export function scanText(rgba, width, height) {
+  return asText(readQR(rgba, width, height));
 }
 
 const imageError = "Couldn’t open this image. Try a JPEG or PNG.";
@@ -81,6 +84,10 @@ export function pixels(source) {
 }
 
 export function scanQR(source) {
+  return asText(scanQRBytes(source));
+}
+
+export function scanQRBytes(source) {
   const width = source.videoWidth ?? source.naturalWidth;
   const height = source.videoHeight ?? source.naturalHeight;
   if (!width || !height || source.readyState < 2) return null;
@@ -91,15 +98,19 @@ export function scanQR(source) {
   qrCanvas ??= document.createElement("canvas");
   const rgba = draw(qrCanvas, source, 0, 0, width, height, w, h);
   try {
-    return scanText(rgba, w, h);
+    return readQR(rgba, w, h);
   } catch {
     throw new Error("Couldn’t read the QR code. Make sure the whole code is visible and in focus.");
   }
 }
 
+export function createLiveScanner(onCode, useWorker = true) {
+  return createLiveByteScanner(bytes => onCode(asText(bytes)), useWorker);
+}
+
 // Scan only the square visible in the preview. One frame at a time keeps slow
 // decoders from building up a queue of stale frames while the camera moves.
-export function createLiveScanner(onCode, useWorker = true) {
+export function createLiveByteScanner(onCode, useWorker = true) {
   let worker, pending, closed = false;
 
   function fallback(event) {
@@ -116,6 +127,7 @@ export function createLiveScanner(onCode, useWorker = true) {
       worker = new Worker(new URL("./qr-worker.js", import.meta.url), { type: "module" });
       worker.onmessage = event => {
         if (!pending) return;
+        if (typeof event.data === "string") return fallback();
         pending = null;
         onCode(event.data);
       };
@@ -137,10 +149,10 @@ export function createLiveScanner(onCode, useWorker = true) {
       const rgba = draw(qrCanvas, video, (width - side) / 2, (height - side) / 2, side, side, size, size);
       if (worker) {
         pending = video;
-        worker.postMessage({ rgba, size }, [rgba.buffer]);
+        worker.postMessage({ rgba, size, binary: true }, [rgba.buffer]);
         return;
       }
-      value = scanText(rgba, size, size);
+      value = readQR(rgba, size, size);
     } catch {
       // A failed transfer can be retried locally. A bad frame can be skipped.
       if (pending) return fallback();

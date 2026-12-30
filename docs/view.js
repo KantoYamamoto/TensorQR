@@ -93,6 +93,7 @@ document.body.insertAdjacentHTML("beforeend", `
   <span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Lock"/></svg>Photos stay on your device</span>
   <p class="inspiration">Inspired by <a href="https://x.com/mattn_jp/status/2138089947425091821" target="_blank" rel="noopener noreferrer">@mattn_jp</a> and <a href="https://x.com/divamgupta/status/2137780964273316250" target="_blank" rel="noopener noreferrer">@divamgupta</a> on X</p>
   <a href="research.html">Research</a>
+  <a href="embedded.html">Embedded</a>
   <button id="help-open" aria-haspopup="dialog">How it works</button>
 </footer>
 
@@ -178,6 +179,7 @@ document.body.insertAdjacentHTML("beforeend", `
     <p><strong>Switch by QR.</strong> Hold a TensorQR code in the camera view. The model changes automatically. You can also use Open photo for pictures and QR images, or choose More (…) → Paste code.</p>
     <p><strong>Sample photos.</strong> Try the selected model on 12 photos without camera access. Switching between Camera and Sample photos keeps your model and Maybe setting.</p>
     <p><strong><a href="research.html">Research</a>.</strong> Compare accuracy across QR sizes and try the experimental models in the Research reader.</p>
+    <p><strong><a href="embedded.html">Embedded</a>.</strong> Compare the memory and accuracy of five Food &amp; drink classifiers on a microcontroller.</p>
     <p><strong><a href="playground.html">Playground</a>.</strong> Scan a model QR code with your phone or select Try model to test it on this device.</p>
     <p><strong>Create QR.</strong> Choose More (…) → Create QR. Load an example or enter your labels and trained weights. Model data fits a V5-M code and scans offline in TensorQR. Web link adds the app address for phone cameras and may need a larger QR. Publishing to the gallery needs a connection.</p>
     <details class="qr-format" hidden></details>

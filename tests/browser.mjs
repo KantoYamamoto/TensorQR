@@ -397,7 +397,7 @@ try {
   await page.waitForURL(new URL("playground.html", base).href);
   assert.equal(await page.title(), "TensorQR Playground");
   assert.equal(await page.innerText("h1"), "Playground");
-  assert.deepEqual(await page.locator("header nav a").allInnerTexts(), ["Research", "Camera"]);
+  assert.deepEqual(await page.locator("header nav a").allInnerTexts(), ["Research", "Embedded", "Camera"]);
   assert.equal(await page.getAttribute("header nav a:first-child","href"),"research.html");
   assert.equal(await page.getAttribute("html", "lang"), "en");
   const home = await page.locator(".open-app img").evaluate(async img => {

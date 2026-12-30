@@ -1,6 +1,7 @@
 import "../offline.js";
 import {catalog, tasks, size, percent, payload} from "./catalog.js";
-import {reader, makeImage, decode} from "./reader.js";
+import {makeImage} from "./qr/image.js";
+import {reader, decode} from "./reader.js";
 
 const $ = id => document.getElementById(id);
 const say = (id, text) => { $(id).textContent = text; };
