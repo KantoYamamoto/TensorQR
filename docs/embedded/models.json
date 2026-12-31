@@ -23,5 +23,6 @@
   {"id":"crack-recall","task":"crack","engine":"inspection-slant","version":1,"model":"RENyYWNrDRY=","code":88,"stack":20,"matrix":[[3431,123],[25,3906]]},
   {"id":"bolt-axis","task":"bolt","engine":"inspection-axis","version":1,"model":"QUhleCBib2x0BQY=","code":86,"stack":16,"matrix":[[68,5],[0,22]]},
   {"id":"crack-center","task":"crack","engine":"inspection-center","version":1,"model":"VgH9bQ==","code":88,"stack":20,"matrix":[[3498,56],[276,3655]]},
-  {"id":"bolt-center","task":"bolt","engine":"inspection-center","version":1,"model":"V2k1ig==","code":88,"stack":20,"matrix":[[59,14],[5,17]]}
+  {"id":"bolt-center","task":"bolt","engine":"inspection-center","version":1,"model":"V2k1ig==","code":88,"stack":20,"matrix":[[59,14],[5,17]]},
+  {"id":"crack-stream","task":"crack","engine":"inspection-stream","side":64,"version":1,"model":"QyA=","code":48,"stack":12,"matrix":[[3372,182],[94,3837]]}
 ]

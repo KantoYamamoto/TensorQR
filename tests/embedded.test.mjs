@@ -13,6 +13,7 @@ const currentCode = encodeModel(food);
 
 // Frozen Cortex-M4F measurements. The browser's Wasm size is unrelated.
 const measurements = {
+  "crack-stream": [1, 2, 48, 12],
   //        QR, model, code and constants, stack
   current: [5, 79, 1239, 592],
   unary:   [5, 80, 936, 292],
@@ -42,6 +43,7 @@ const measurements = {
 };
 
 const binaryMatrices = {
+  "crack-stream": [[3372, 182], [94, 3837]],
   "banana-web": [[102, 26], [20, 108]],
   "banana-linear": [[104, 24], [28, 100]],
   "banana-one": [[98, 30], [20, 108]],
@@ -88,6 +90,7 @@ inputs.push(new Uint8Array(3072).fill(255));
 const reference = inputs.map(rgb => predict(food, rgb).index);
 // Folded weights are requantized. Tiny uses a separately trained model.
 const expected = {
+  "crack-stream": [1, 1, 1, 1, 1, 0, 0],
   folded: [1, 2, 3, 0, 2, 3, 2], tiny: [1, 1, 1, 2, 2, 3, 0],
   "banana-web": [0, 0, 0, 0, 0, 1, 0], "banana-linear": [0, 0, 0, 0, 0, 1, 1],
   "banana-one": [0, 0, 1, 1, 1, 1, 0], "banana-int": [0, 0, 1, 0, 1, 0, 0],
@@ -158,7 +161,18 @@ for (const { id, task, engine = id, version, model } of models) {
     const ram = new Uint8Array(memory.buffer);
     const address = __heap_base.value, image = address + 256;
     ram.set(bytes, address);
+    if (id === "crack-stream") {
+      assert.deepEqual([...bytes], [67, 32]);
+      const rgb = new Uint8Array(64 * 64 * 3);
+      for (const [drops, delta, result] of [[32, 45, 0], [33, 44, 0], [33, 45, 1]]) {
+        rgb.fill(0);
+        for (let i = 0; i < drops; ++i) rgb[i * 12 + 2] = delta;
+        ram.set(rgb, image);
+        assert.equal(tq_predict(address, 2, image), result);
+      }
+    }
     const results = inputs.map(rgb => {
+      if (id === "crack-stream") ram.fill(0, image, image + 12288);
       ram.set(rgb, image);
       return tq_predict(address, bytes.length, image);
     });

@@ -40,6 +40,7 @@ export function setFieldModel(row) {
   note.hidden = panel.hidden;
   if (panel.hidden) return;
   note.textContent = "Field accuracy unverified. " + (evidence[row.id] ?? "Test on an independent batch before use.");
+  $("#field-side").textContent = [row.side ?? 32, row.side ?? 32].join(" × ");
   $("#field-name").textContent = row.name;
   const crack = row.task === "crack";
   $("#field-positive").textContent = crack ? "Cracked concrete" : "Hex bolts";
@@ -83,7 +84,7 @@ function show(row, trials, independent) {
   results.hidden = false;
   const output = {
     status, independent, id: row.id, modelBase64: row.model, codeBytes: row.code, modelBytes: row.data.length,
-    test: "As photographed, using the browser center crop or a supplied 32 by 32 RGB frame",
+    test: "As photographed, using the browser center crop or a supplied RGB frame", side: row.side ?? 32,
     stress: "One error per image across 0/90/180/270 degree rotations and integer RGB offsets from -16 to +16",
     labels: {0: "other", 1: "target"},
     confidence: 0.95, comparisons: 4, images: trials
@@ -97,9 +98,10 @@ function show(row, trials, independent) {
   report.hidden = false;
 }
 
-async function inputBytes(file) {
-  if (!/\.rgb$/i.test(file.name)) return embeddedPixels(await loadImage(file));
-  if (file.size !== 3072) throw new Error("A .rgb file must contain exactly 3,072 interleaved bytes.");
+async function inputBytes(file, side = 32) {
+  if (!/\.rgb$/i.test(file.name)) return embeddedPixels(await loadImage(file), side);
+  const size = side * side * 3;
+  if (file.size !== size) throw new Error("A .rgb file must contain exactly " + size.toLocaleString("en-US") + " interleaved bytes.");
   return new Uint8Array(await file.arrayBuffer());
 }
 
@@ -117,7 +119,7 @@ form.onsubmit = async event => {
     for (const [label, group] of inputs.entries()) {
       for (const file of group) {
         message.textContent = "Checking " + (trials.length + 1) + " of " + total + "…";
-        const rgb = await inputBytes(file);
+        const rgb = await inputBytes(file, row.side);
         if (token !== generation) return;
         const key = cropKey(rgb);
         if (seen.has(key)) {

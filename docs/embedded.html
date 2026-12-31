@@ -23,7 +23,7 @@
 </div></header>
 <main class="wrap embedded">
   <h1>TensorQR Embedded</h1>
-  <p class="intro">Compare Cortex-M4F classifiers. Select a row to try it on the same photo.</p>
+  <p class="intro">Compare Cortex-M4F classifiers. Select a row to try it on the same photo. <a href="#stream" class="inline-link">Watch the 50 B demo</a></p>
   <noscript>Enable JavaScript to compare the classifiers.</noscript>
   <p id="loading" role="status">Loading classifiers…</p>
   <div id="lab" hidden>
@@ -58,7 +58,7 @@
       <p id="field-note" hidden></p>
       <details id="field" hidden>
         <summary>Test your photos with <span id="field-name"></span></summary>
-        <p>Use one fresh photo per independent scene or part. Label the central square or load a 32 × 32 RGB888 frame (.rgb) per trial. Set the batch size in advance. Even with zero errors you need at least <span id="field-min-target"></span> targets and <span id="field-min-other"></span> other examples.</p>
+        <p>Use one fresh photo per independent scene or part. Label the central square or load a <span id="field-side">32 × 32</span> RGB888 frame (.rgb) per trial. Set the batch size in advance. Even with zero errors you need at least <span id="field-min-target"></span> targets and <span id="field-min-other"></span> other examples.</p>
         <form id="field-form">
           <div class="field-files">
             <label><span id="field-positive"></span><input id="field-target" type="file" multiple accept="image/*,.rgb" required></label>
@@ -117,13 +117,28 @@
     </div>
     <p id="msg" role="alert"></p>
   </div>
+  <section id="stream" aria-labelledby="stream-title">
+    <video controls playsinline muted preload="none" poster="embedded/stream.jpg" src="embedded/stream.mp4" aria-label="Crack detection, four pixels at a time" aria-describedby="stream-description"></video>
+    <div>
+      <h2 id="stream-title">Crack detection in 50 bytes</h2>
+      <p id="stream-description">Watch four pixels move across a 64 × 64 image. Each time the blue value drops by more than 44 from the first pixel to the fourth, the count increases. Above 32, the model flags a possible crack.</p>
+      <p>On Cortex-M4, 48 B of code and a 2 B model use a four-byte register window and 12 B of stack. The browser runs the same rule on a full image.</p>
+      <p>96.24% balanced accuracy on <a href="playground.html#concrete-credits">7,485 concrete patches</a>. This lab demo cannot assess structural safety.</p>
+      <div class="save">
+        <button id="try-stream" class="btn primary">Try Stream</button>
+        <a id="stream-qr" class="inline-link" download="tensorqr-crack-stream.png">Save QR</a>
+        <a href="embedded/stream.zip" class="inline-link" download>Code &amp; model (ZIP)</a>
+        <a href="embedded/stream.mp4" class="inline-link" download>MP4</a>
+      </div>
+    </div>
+  </section>
   <section class="notes" aria-label="Experiment details">
     <details>
       <summary>How we measured Flash and RAM</summary>
       <p>Flash includes one copy of the inference code and constants, plus the selected number of equally sized, decoded models. Actual sizes vary with labels and weights. Each QR carries one model and uses error correction M.</p>
-      <p>RAM includes a 3,072 B image (32 × 32 RGB) and the estimated peak inference stack. The classifiers use no static RAM or heap. To keep one model in RAM instead of Flash, move its byte count from Flash to RAM.</p>
-      <p>We compiled each implementation for Cortex-M4F with Clang <code>-Oz</code> and measured its linked size. Stack estimates use compiler reports. These numbers exclude startup, interrupts, camera capture, resizing, QR decoding and storage alignment. We haven’t measured runtime or energy use on a board.</p>
-      <p>F5, R and C1 use Base44 text in the QR. The table starts with decoded model bytes and excludes the text decoder. For F5 this decoder adds 217 B of code. The other formats use binary QR data. The browser runs the bundled C implementations as WebAssembly. Scanning only selects a known model.</p>
+      <p>Except for Stream, RAM includes a 3,072 B image (32 × 32 RGB) and the estimated peak inference stack. The classifiers use no static RAM or heap. To keep one model in RAM instead of Flash, move its byte count from Flash to RAM.</p>
+      <p>We compiled each implementation for Cortex-M4F with Clang <code>-Oz</code> and measured its linked size. Stream uses hand-written Thumb instructions with three saved registers. Other stack estimates use compiler reports. These numbers exclude startup, interrupts, camera capture, resizing, QR decoding and storage alignment. We haven’t measured runtime or energy use on a board.</p>
+      <p>F5, R and C1 use Base44 text in the QR. The table starts with decoded model bytes and excludes the text decoder. For F5 this decoder adds 217 B of code. The other formats use binary QR data. The browser runs bundled C implementations as WebAssembly. For Stream, this simulates the hardware input port using a 64 × 64 RGB frame. Scanning only selects a known model.</p>
       <p data-task="crack bolt" hidden>With one model stored, the defaults use 96 B for Crack (Recall) and 97 B for Hex bolt (Axis), including each target name. For both tasks on one device, choose Center and set Stored models to 2. Its 88 B program and two 4 B models use 96 B together. The device maps V and W to target names. Budget separately for model selection and display.</p>
       <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/embedded">C source and build instructions</a></p>
     </details>

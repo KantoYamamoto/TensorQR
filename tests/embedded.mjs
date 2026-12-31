@@ -11,7 +11,7 @@ const ids = ["current", "unary", "packed", "folded", "tiny",
   "banana-web", "banana-linear", "banana-one", "banana-int",
   "crack-cnn", "bolt-cnn", "crack-edge", "bolt-edge", "crack-lines", "bolt-rings",
   "crack-diagonal", "bolt-strips", "crack-bands", "bolt-bands",
-  "crack-slant", "bolt-tint", "crack-recall", "bolt-axis", "crack-center", "bolt-center"];
+  "crack-slant", "bolt-tint", "crack-recall", "bolt-axis", "crack-center", "bolt-center", "crack-stream"];
 assert.deepEqual(models.map(row => row.id).sort(), ids.toSorted());
 
 for (const engine of [chromium, webkit]) {
@@ -105,7 +105,7 @@ for (const engine of [chromium, webkit]) {
       await page.reload();
       const crack = key === "crack";
       await selected(crack ? "crack-recall" : "bolt-axis");
-      assert.equal(await page.locator("#rows button[data-model]").count(), 8);
+      assert.equal(await page.locator("#rows button[data-model]").count(), crack ? 9 : 8);
       await prediction(label);
       assert.match(await page.innerText("#stats"), crack ? /96 B Flash/ : /97 B Flash/);
       assert.match(await page.innerText("#errors"), crack ? /Missed 25 of 3,931/ : /Missed 0 of 22/);
@@ -219,6 +219,10 @@ for (const engine of [chromium, webkit]) {
     await page.setInputFiles("#file", asset("research/banana.png"));
     await prediction("Banana");
 
+    await page.click("#try-stream");
+    await selected("crack-stream");
+    assert.equal(await page.getAttribute("#stream-qr", "href"), await page.getAttribute("#download", "href"));
+    assert.equal(await page.textContent("#field-side"), "64 × 64");
     // Scan every PNG. Exercise both download buttons for a subset to stay
     // below the browser's automatic download limit.
     const downloads = new Set(["unary", "banana-web",

@@ -43,10 +43,11 @@ export function assess(count, errors, limit) {
 }
 
 function turn(rgb) {
-  const rotated = new Uint8Array(3072);
-  for (let y = 0; y < 32; ++y) {
-    for (let x = 0; x < 32; ++x) {
-      const src = 3 * (32 * y + x), dst = 3 * (32 * x + 31 - y);
+  const side = Math.sqrt(rgb.length / 3);
+  const rotated = new Uint8Array(rgb.length);
+  for (let y = 0; y < side; ++y) {
+    for (let x = 0; x < side; ++x) {
+      const src = 3 * (side * y + x), dst = 3 * (side * x + side - 1 - y);
       rotated[dst] = rgb[src];
       rotated[dst + 1] = rgb[src + 1];
       rotated[dst + 2] = rgb[src + 2];
@@ -69,14 +70,14 @@ export function cropKey(rgb) {
 // A trial fails once if any transform fails. Check the original first.
 // The returned counterexample records the clockwise angle and RGB offset.
 export function firstError(rgb, label, predict) {
-  if (rgb.length !== 3072 || (label !== 0 && label !== 1)) throw new RangeError("Invalid test crop");
-  const adjusted = new Uint8ClampedArray(3072);
+  if (![3072, 12288].includes(rgb.length) || (label !== 0 && label !== 1)) throw new RangeError("Invalid test crop");
+  const adjusted = new Uint8ClampedArray(rgb.length);
   for (let degrees = 0; degrees < 360; degrees += 90) {
     if (degrees) rgb = turn(rgb);
     for (let n = 0; n <= 32; n++) {
       const offset = n === 0 ? 0 : n <= 16 ? -n : n - 16;
       if (offset) {
-        for (let i = 0; i < 3072; ++i) adjusted[i] = rgb[i] + offset;
+        for (let i = 0; i < rgb.length; ++i) adjusted[i] = rgb[i] + offset;
       }
       const prediction = predict(offset ? adjusted : rgb);
       if (prediction !== 0 && prediction !== 1) throw new Error("The classifier rejected an input.");

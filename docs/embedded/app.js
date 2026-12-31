@@ -52,6 +52,7 @@ const formats = {
   "crack-recall": ["D · Recall", "The same code as Slant with different thresholds. It missed fewer cracks on the original test and raised more false alarms. It struggles on different concrete surfaces."],
   "inspection-tint": ["T · Tint", "Two overlapping strips measure color and texture. Center the head and use consistent lighting. Turning the photo can change the result."],
   "inspection-axis": ["A · Axis", "A central strip measures color and vertical texture. Under rotation and brightness changes it missed fewer bolts than Tint. On the original test it flagged one more screw."],
+  "inspection-stream": ["C · Stream", "On a 64 × 64 crop, count drops of more than 44 blue levels across three pixels in scan order. More than 32 drops flag a possible crack."],
   "inspection-center": ["Center", "Color and contrast in the middle 12 rows decide the result. One 88 B program and both 4 B models fit in 96 B. The first byte identifies the target."],
   "inspection-bands": ["Bands", "Four horizontal bands measure brightness and contrast. One 100 B program runs both 11 B models. Each code uses a target ID in place of a name."]
 };
@@ -125,7 +126,7 @@ function updateChart() {
   result.textContent = bytes(total(active)) + " Flash";
   formula.append(bytes(code) + " + " + n + " × " + bytes(data.length) + " = ", result);
   const ram = document.createElement("span");
-  ram.textContent = bytes(32 * 32 * 3 + stack) + " RAM with image";
+  ram.textContent = active.id === "crack-stream" ? "4 B register window · 12 B stack" : bytes(32 * 32 * 3 + stack) + " RAM with image";
   const score = document.createElement("span");
   score.textContent = hits.toLocaleString("en-US") + "/" + count.toLocaleString("en-US") + " correct";
   $("#stats").replaceChildren(formula, ram, score);
@@ -141,7 +142,7 @@ function updateChart() {
 }
 
 function classify(image) {
-  const index = active.predict(embeddedPixels(image));
+  const index = active.predict(embeddedPixels(image, active.side));
   const label = tasks[active.task].labels[index] ?? "—";
   const pick = $("#pick");
   if (pick.textContent !== label) pick.textContent = label;
@@ -163,6 +164,9 @@ function changeTask(key) {
   // bundled samples, which belong to a specific task.
   if (!photo || photo.dataset.sample) photo = task.photo;
   displayPhoto();
+}
+
+function updateHash(key) {
   const hash = key === "food" ? "" : "#" + key;
   if (location.hash !== hash) history.replaceState(null, "", location.pathname + location.search + hash);
 }
@@ -172,6 +176,7 @@ function select(row) {
   active = row;
   tasks[row.task].selected = row;
   if (previous !== row.task) changeTask(row.task);
+  updateHash(row.id === "crack-stream" ? "stream" : row.task);
   if (row.task === "banana") {
     const [[tn, fp], [fn, tp]] = row.matrix;
     $("#breakdown").textContent = row.name + " recognized " + tp + " of " + (tp + fn) +
@@ -331,8 +336,15 @@ async function init() {
   for (const button of $("#targets").children) {
     button.onclick = () => select(tasks[button.dataset.target].selected);
   }
+  const stream = models.find(row => row.id === "crack-stream");
+  $("#try-stream").onclick = () => {
+    select(stream);
+    $("#test").scrollIntoView({block: "center"});
+  };
+  $("#stream-qr").href = stream.qr.src;
   const fromHash = () => {
     const key = location.hash.slice(1);
+    if (key === "stream") return select(stream);
     select(Object.hasOwn(tasks, key) ? tasks[key].selected : tasks.food.selected);
   };
   window.addEventListener("hashchange", fromHash);
@@ -354,6 +366,7 @@ async function init() {
   dialog.onclick = event => { if (event.target !== dialog.querySelector("img")) dialog.close(); };
   $("#lab").hidden = false;
   $("#loading").hidden = true;
+  if (location.hash === "#stream") $("#stream").scrollIntoView();
 }
 
 init().catch(error => {

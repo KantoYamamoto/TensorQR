@@ -55,11 +55,14 @@ function draw(canvas, source, x, y, width, height, outWidth, outHeight) {
 
 // A prepared Embedded input must not be enlarged and then downsampled.
 // Canvas interpolation can otherwise change predictions between browsers.
-export function embeddedPixels(source) {
-  if (source.naturalWidth !== 32 || source.naturalHeight !== 32) return pixels(source);
+export function embeddedPixels(source, size = 32) {
+  if (size === 32 && (source.naturalWidth !== 32 || source.naturalHeight !== 32)) return pixels(source);
+  const width = source.videoWidth ?? source.naturalWidth ?? source.width;
+  const height = source.videoHeight ?? source.naturalHeight ?? source.height;
+  const side = Math.min(width, height);
   photoCanvas ??= document.createElement("canvas");
-  const rgba = draw(photoCanvas, source, 0, 0, 32, 32, 32, 32);
-  const rgb = new Uint8Array(3072);
+  const rgba = draw(photoCanvas, source, (width - side) / 2, (height - side) / 2, side, side, size, size);
+  const rgb = new Uint8Array(size * size * 3);
   for (let i = 0, j = 0; i < rgba.length; i += 4) {
     rgb[j++] = rgba[i];
     rgb[j++] = rgba[i + 1];
