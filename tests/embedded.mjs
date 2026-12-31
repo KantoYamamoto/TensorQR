@@ -11,7 +11,7 @@ const ids = ["current", "unary", "packed", "folded", "tiny",
   "banana-web", "banana-linear", "banana-one", "banana-int",
   "crack-cnn", "bolt-cnn", "crack-edge", "bolt-edge", "crack-lines", "bolt-rings",
   "crack-diagonal", "bolt-strips", "crack-bands", "bolt-bands",
-  "crack-slant", "bolt-tint", "crack-center", "bolt-center"];
+  "crack-slant", "bolt-tint", "crack-recall", "bolt-axis", "crack-center", "bolt-center"];
 assert.deepEqual(models.map(row => row.id).sort(), ids.toSorted());
 
 for (const engine of [chromium, webkit]) {
@@ -104,18 +104,86 @@ for (const engine of [chromium, webkit]) {
       await task(key);
       await page.reload();
       const crack = key === "crack";
-      await selected(crack ? "crack-slant" : "bolt-tint");
-      assert.equal(await page.locator("#rows button[data-model]").count(), 7);
+      await selected(crack ? "crack-recall" : "bolt-axis");
+      assert.equal(await page.locator("#rows button[data-model]").count(), 8);
       await prediction(label);
+      assert.match(await page.innerText("#stats"), crack ? /96 B Flash/ : /97 B Flash/);
+      assert.match(await page.innerText("#errors"), crack ? /Missed 25 of 3,931/ : /Missed 0 of 22/);
+      assert.ok(await page.locator("#field").isVisible());
+      assert.match(await page.innerText("#field-note"), crack ? /5,692 of 8,484/ : /310 screw crops/);
+      if (crack) {
+        await page.locator("#sample button").nth(2).click();
+        await prediction("Crack");
+        await page.locator("#sample button").first().click();
+      }
+      await page.click("#field summary");
+      assert.equal(await page.innerText("#field-min-target"), "437");
+      assert.equal(await page.innerText("#field-min-other"), "86");
+      assert.ok(await page.isDisabled("#field-run"));
+      const target = asset("assets/" + (crack ? "crack-1" : "bolt-1") + ".jpg");
+      if (crack) {
+        const raw = (name, size) => ({name, mimeType: "application/octet-stream", buffer: Buffer.alloc(size)});
+        await page.setInputFiles("#field-target", raw("crop.rgb", 3071));
+        await page.setInputFiles("#field-other", raw("blank.rgb", 3072));
+        await page.click("#field-run");
+        await page.getByText(/Batch stopped.*3,072/).waitFor();
+        await page.setInputFiles("#field-target", raw("crop.rgb", 3072));
+        await page.click("#field-run");
+        await page.getByText(/Repeated crop.*blank.rgb.*crop.rgb/).waitFor();
+        // A native-size PNG must reach the predictor unchanged. Browser
+        // interpolation on a 32 → 480 → 32 round trip can alter this pattern.
+        const pixels = await page.evaluate(() => {
+          const canvas = document.createElement("canvas");
+          canvas.width = canvas.height = 32;
+          const ctx = canvas.getContext("2d");
+          for (let x = 0; x < 32; x++) {
+            ctx.fillStyle = x % 2 ? "white" : "black";
+            ctx.fillRect(x, 0, 1, 32);
+          }
+          return canvas.toDataURL().split(",")[1];
+        });
+        const stripes = Buffer.from(Array.from({length: 3072}, (_, i) => Math.floor(i / 3) % 2 * 255));
+        await page.setInputFiles("#field-target", {name: "a.png", mimeType: "image/png", buffer: Buffer.from(pixels, "base64")});
+        await page.setInputFiles("#field-other", {name: "b.rgb", mimeType: "application/octet-stream", buffer: stripes});
+        await page.click("#field-run");
+        await page.getByText(/Repeated crop.*b.rgb.*a.png/).waitFor();
+      }
+      await page.setInputFiles("#field-target", target);
+      await page.setInputFiles("#field-other", target);
+      await page.click("#field-run");
+      await page.getByText(/Batch stopped.*Repeated crop/).waitFor();
+      assert.ok(await page.isHidden("#field-report"));
+      const other = asset("assets/" + (crack ? "plain-1" : "other-1") + ".jpg");
+      await page.setInputFiles("#field-other", other);
+      await page.click("#field-run");
+      await page.getByText("Descriptive results only").waitFor();
+      const result = JSON.parse(await download("#field-report", ".json"));
+      assert.equal(result.id, crack ? "crack-recall" : "bolt-axis");
+      assert.equal(result.images.length, 2);
+      assert.equal(result.misses.upper, null);
+      assert.equal(result.misses.errors, 0);
+      assert.equal(result.falseAlarms.errors, 0);
+      await page.check("#field-independent");
+      assert.ok(await page.isHidden("#field-results"));
+      await page.click("#field-run");
+      await page.locator("#field-results").waitFor();
+      assert.match(await page.innerText("#field-results"), /Inconclusive|exceeds/);
+      await page.setInputFiles("#field-other", []);
+      assert.equal(await page.isChecked("#field-independent"), false);
+      assert.ok(await page.isHidden("#field-report"));
+      await row(crack ? "crack-slant" : "bolt-tint").click();
       assert.match(await page.innerText("#stats"), crack ? /96 B Flash/ : /99 B Flash/);
-      assert.match(await page.innerText("#errors"), crack ? /Missed 60 of 3,931/ : /Missed 0 of 22/);
+      assert.match(await page.innerText("#field-note"), crack ? /6,258 of 8,484/ : /310 screw crops/);
       await row(key + "-center").click();
+      assert.equal(await page.inputValue("#field-target"), "");
+      assert.ok(await page.isHidden("#field-report"));
       assert.equal(await page.innerText("#format"), crack ? "V · Center" : "W · Center");
       assert.match(await page.innerText("#stats"), /92 B Flash/);
       await page.selectOption("#copies", "2");
       assert.match(await page.innerText("#stats"), /88 B \+ 2 × 4 B = 96 B Flash/);
       await page.selectOption("#copies", "1");
       await row(crack ? "crack-diagonal" : "bolt-strips").click();
+      assert.ok(await page.isHidden("#field"));
       await prediction(label);
       assert.match(await page.innerText("#stats"), crack ? /122 B Flash/ : /121 B Flash/);
       assert.match(await page.innerText("#errors"), crack ? /Missed 21 of 3,931/ : /Missed 0 of 22/);
@@ -153,8 +221,8 @@ for (const engine of [chromium, webkit]) {
 
     // Scan every PNG. Exercise both download buttons for a subset to stay
     // below the browser's automatic download limit.
-    const downloads = new Set(["unary", "banana-web", "bolt-strips",
-      "crack-slant", "bolt-tint", "crack-center", "bolt-center"]);
+    const downloads = new Set(["unary", "banana-web",
+      "crack-slant", "bolt-tint", "crack-recall", "bolt-axis", "crack-center", "bolt-center"]);
     let bananaQR;
     for (const { id, task: category, model } of models) {
       await task(category);

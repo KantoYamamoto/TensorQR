@@ -55,6 +55,24 @@
       </template>
       <div id="stats" role="status"></div>
       <p id="errors" hidden></p>
+      <p id="field-note" hidden></p>
+      <details id="field" hidden>
+        <summary>Test your photos with <span id="field-name"></span></summary>
+        <p>Use one fresh photo per independent scene or part. Label the central square or load a 32 × 32 RGB888 frame (.rgb) per trial. Set the batch size in advance. Even with zero errors you need at least <span id="field-min-target"></span> targets and <span id="field-min-other"></span> other examples.</p>
+        <form id="field-form">
+          <div class="field-files">
+            <label><span id="field-positive"></span><input id="field-target" type="file" multiple accept="image/*,.rgb" required></label>
+            <label><span id="field-negative"></span><input id="field-other" type="file" multiple accept="image/*,.rgb" required></label>
+          </div>
+          <p>Only the original photos count toward the limits. We also check 132 combinations of rotation and brightness per photo. Files stay on this device.</p>
+          <label class="field-check"><input id="field-independent" type="checkbox">I fixed the model and batch size in advance and sampled independent, representative photos that were never used for development.</label>
+          <button class="btn primary" id="field-run" disabled>Test photos</button>
+          <p id="field-message" role="status"></p>
+          <div id="field-results" role="status" hidden></div>
+          <a class="inline-link" id="field-report" hidden>Save report with file names</a>
+        </form>
+        <p>The limits are 1% for misses and 5% for false alarms, with 95% simultaneous confidence across four rates for one model per task. Results apply only to the tested setup. Use a new study for a different model or camera. <a href="https://github.com/KantoYamamoto/TensorQR/blob/main/training/inspection/field.md">Test protocol</a></p>
+      </details>
     </section>
     <div class="demo">
       <section aria-labelledby="test">
@@ -112,12 +130,12 @@
     <details>
       <summary>Test photos and accuracy</summary>
       <div data-task="crack" hidden>
-        <p>We tested on 7,485 patches from <a href="playground.html#concrete-credits">Concrete Crack Images for Classification</a>. The full dataset comes from 458 photos. Patches from the same building may appear in training and testing. After excluding 1,017 test patches very similar to training inputs, Slant scored 98.25% on the remaining 6,468. Try the third sample to compare how the models handle a fine crack.</p>
+        <p>We tested on 7,485 patches from <a href="playground.html#concrete-credits">Concrete Crack Images for Classification</a>. The full dataset comes from 458 photos. Patches from the same building may appear in training and testing. On this test, Recall missed 25 cracks compared with 60 for Slant, but raised 123 false alarms compared with 65. On SDNET2018 it missed 67.09% of cracked patches. Try the third sample to compare how the models handle a fine crack.</p>
       </div>
       <div data-task="bolt" hidden>
-        <p>We tested on 95 cropped fastener heads from 37 <a href="playground.html#fastener-credits">ScrewDetectClassification photos</a>. The 22 hex bolts came from only 12 photos. Tint found all 22, but missed two when we rotated the same crops 90° clockwise. Training and test photos share similar parts and lighting. We did not test empty scenes.</p>
+        <p>We tested on 95 cropped fastener heads from 37 <a href="playground.html#fastener-credits">ScrewDetectClassification photos</a>. The 22 hex bolts came from only 12 photos. Tint and Axis found all 22 in the original orientation. Across rotations and brightness changes, Tint missed 16 at least once and Axis missed three. Training and test photos share similar parts and lighting. We did not test empty scenes.</p>
       </div>
-      <p data-task="crack bolt" hidden>Each row uses the same test images for the selected task. The thumbnails are separate examples. <a href="https://github.com/KantoYamamoto/TensorQR/blob/main/training/inspection/audit.md">Image audit</a> · <a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training/inspection">Training and test details</a></p>
+      <p data-task="crack bolt" hidden>The table shows the original test crops for each task. A different site can give much higher error rates. <a href="https://github.com/KantoYamamoto/TensorQR/blob/main/training/inspection/field.md">External results and limitations</a>. The thumbnails are separate examples. <a href="https://github.com/KantoYamamoto/TensorQR/blob/main/training/inspection/audit.md">Image audit</a> · <a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training/inspection">Training and test details</a></p>
       <div data-task="banana" hidden>
         <p>All four Banana classifiers use the same 256 <a href="https://storage.googleapis.com/openimages/web/download_v7.html">Open Images</a> test crops as <a href="research.html#banana">Research</a>. Half contain a banana. The other half cover 32 categories with four images each. The models use 32 × 32 RGB input.</p>
         <p id="breakdown"></p>

@@ -20,6 +20,8 @@
   {"id":"bolt-bands","task":"bolt","engine":"inspection-bands","version":1,"model":"WT8kGJahWf0WPck=","code":100,"stack":20,"matrix":[[63,10],[5,17]]},
   {"id":"crack-slant","task":"crack","engine":"inspection-slant","version":1,"model":"RENyYWNrERQ=","code":88,"stack":20,"matrix":[[3489,65],[60,3871]]},
   {"id":"bolt-tint","task":"bolt","engine":"inspection-tint","version":1,"model":"VEhleCBib2x0RwU=","code":88,"stack":16,"matrix":[[69,4],[0,22]]},
+  {"id":"crack-recall","task":"crack","engine":"inspection-slant","version":1,"model":"RENyYWNrDRY=","code":88,"stack":20,"matrix":[[3431,123],[25,3906]]},
+  {"id":"bolt-axis","task":"bolt","engine":"inspection-axis","version":1,"model":"QUhleCBib2x0BQY=","code":86,"stack":16,"matrix":[[68,5],[0,22]]},
   {"id":"crack-center","task":"crack","engine":"inspection-center","version":1,"model":"VgH9bQ==","code":88,"stack":20,"matrix":[[3498,56],[276,3655]]},
   {"id":"bolt-center","task":"bolt","engine":"inspection-center","version":1,"model":"V2k1ig==","code":88,"stack":20,"matrix":[[59,14],[5,17]]}
 ]

@@ -123,3 +123,21 @@ main.embedded { margin-block: 0 auto; padding-block: 16px 44px; font-variant-num
 @media (prefers-reduced-motion: reduce) {
   .track i { transition: none; }
 }
+
+#errors:has(~ #field:not([hidden])) { margin-bottom: 4px; }
+#field-note { font-size: 14px; color: #874410; }
+#field { margin: 10px 0 24px; font-size: 15px; }
+#field summary { font-size: 15px; color: var(--accent); }
+#field p { margin-block: 8px; font-size: 14px; max-width: 84ch; }
+.field-files { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 10px; }
+.field-files label { min-width: 0; font-weight: 600; }
+.field-files input { display: block; max-width: 100%; margin-top: 4px; font: inherit; font-weight: 400; }
+.field-files input::file-selector-button {
+  background: var(--soft); border: 1px solid var(--line); color: var(--accent);
+  font-weight: 600; border-radius: 9px; padding: 10px; margin-right: 8px; cursor: pointer;
+}
+.field-check { display: flex; gap: 8px; align-items: baseline; margin: 12px 0; font-size: 14px; }
+.field-check input { flex: none; accent-color: var(--accent); }
+#field-message { overflow-wrap: anywhere; }
+#field-results { margin-top: 12px; padding-left: 12px; border-left: 3px solid var(--line); }
+#field-report[hidden] { display: none; }

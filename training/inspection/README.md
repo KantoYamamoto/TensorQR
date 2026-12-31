@@ -1,12 +1,14 @@
 # Visual inspection with a model QR
 
-Try [Crack](https://kantoyamamoto.github.io/TensorQR/playground.html#crack) on a close-up of concrete or [Hex bolt](https://kantoyamamoto.github.io/TensorQR/playground.html#bolt) on a single fastener head viewed from above. Each task has a CNN that works in the main app and Embedded, plus six smaller classifiers for [Embedded](../../embedded/README.md#visual-inspection). All run locally on 32 × 32 RGB crops.
+Try [Crack](https://kantoyamamoto.github.io/TensorQR/playground.html#crack) on a close-up of concrete or [Hex bolt](https://kantoyamamoto.github.io/TensorQR/playground.html#bolt) on a single fastener head viewed from above. Each task has a CNN that works in the main app and Embedded, plus seven smaller models for [Embedded](../../embedded/README.md#visual-inspection). All run locally on 32 × 32 RGB crops.
 
 These demos classify the whole crop. They cannot locate or measure a crack, assess structural safety, count parts or check whether a bolt is tight. Review the photos yourself and evaluate on images from the intended camera, site and lighting before using a classifier in a workflow.
 
+**New site results differ sharply.** See the [field test protocol and external checks](field.md) for the limits of the published models. The table below uses the original crops only.
+
 ## Test results
 
-Each group of seven uses identical test crops with Maybe off. Balanced accuracy gives equal weight to finding targets and rejecting other images. A miss means the model rejected a target. A false alarm means it marked another image as the target.
+Each group of eight uses identical test crops with Maybe off. Balanced accuracy gives equal weight to finding targets and rejecting other images. A miss means the model rejected a target. A false alarm means it marked another image as the target.
 
 | Target | Model | QR | Correct | Accuracy | Balanced accuracy | Misses | False alarms |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -16,6 +18,7 @@ Each group of seven uses identical test crops with Maybe off. Balanced accuracy 
 | Crack | Diagonal | 8 B · V1-M | 7,437/7,485 | 99.36% | 99.35% | 21/3,931 | 27/3,554 |
 | Crack | Bands | 11 B · V1-M | 7,292/7,485 | 97.42% | 97.48% | 141/3,931 | 52/3,554 |
 | Crack | Slant | 8 B · V1-M | 7,360/7,485 | 98.33% | 98.32% | 60/3,931 | 65/3,554 |
+| Crack | Recall | 8 B · V1-M | 7,337/7,485 | 98.02% | 97.95% | 25/3,931 | 123/3,554 |
 | Crack | Center | 4 B · V1-M | 7,153/7,485 | 95.56% | 95.70% | 276/3,931 | 56/3,554 |
 | Hex bolt | CNN | 78 B · V5-M | 88/95 | 92.6% | 87.3% | 5/22 | 2/73 |
 | Hex bolt | Edges | 41 B · V3-M | 91/95 | 95.8% | 95.7% | 1/22 | 3/73 |
@@ -23,9 +26,10 @@ Each group of seven uses identical test crops with Maybe off. Balanced accuracy 
 | Hex bolt | Strips | 13 B · V1-M | 91/95 | 95.8% | 97.3% | 0/22 | 4/73 |
 | Hex bolt | Bands | 11 B · V1-M | 80/95 | 84.2% | 81.8% | 5/22 | 10/73 |
 | Hex bolt | Tint | 11 B · V1-M | 91/95 | 95.8% | 97.3% | 0/22 | 4/73 |
+| Hex bolt | Axis | 11 B · V1-M | 90/95 | 94.7% | 96.6% | 0/22 | 5/73 |
 | Hex bolt | Center | 4 B · V1-M | 76/95 | 80.0% | 79.0% | 5/22 | 14/73 |
 
-Lines made nine fewer errors than Edges, including seven fewer misses. Rings made two fewer errors than Edges. Only 22 test crops contain hex bolts, so one miss changes recall by about 4.5 percentage points. The thumbnails are separate from these tests. Only the CNN and Edges detect the fine crack in the third Crack thumbnail. Bands misses both demo hex bolts and Center misses the second. See [Flash costs including inference code](../../embedded/README.md#visual-inspection).
+Lines made nine fewer errors than Edges, including seven fewer misses. Rings made two fewer errors than Edges. Only 22 test crops contain hex bolts, so one miss changes recall by about 4.5 percentage points. The thumbnails are separate from these tests. The CNN, Edges and Recall detect the fine crack in the third Crack thumbnail. Bands misses both demo hex bolts and Center misses the second. See [Flash costs including inference code](../../embedded/README.md#visual-inspection).
 
 These are exploratory comparisons on reused test sets. We also tried a shared four-region classifier (7,442/7,485 and 89/95) and an earlier ring classifier (91/95). The final ring filter came from a separate search using grouped training folds. None of the test crops entered fitting. See the [image audit and sensitivity tests](audit.md) for photo counts, near matches to training inputs and the effect of a 90° rotation. A new site or production line would provide a stronger test of generalization.
 
@@ -112,11 +116,21 @@ Each 11-byte QR carries one target ID (`X` for Crack or `Y` for Hex bolt), a sig
 
 The QR holds ASCII `D`, the five bytes of `Crack`, contrast cutoff 17 and vote threshold 20. Each group votes when its sum exceeds four times the sum of its minimum, maximum and contrast cutoff. A positive prediction requires more than 20 votes. The [trainer](../../embedded/inspection-slant/train.cpp) searches a 64 × 256 grid with a penalty for uneven error counts. Validation gave 56 misses and 47 false alarms on 5,616 crops.
 
+### Recall
+
+The same D predictor accepts contrast cutoff 13 and vote threshold 22. The `--recall` option minimizes the largest of four values on the training and validation splits. For each split it divides the miss rate by 1% and the false alarm rate by 5%. The fitted model made 24 misses and 112 false alarms on validation. No external crop enters this search.
+
 ## Tint
 
 [Tint](../../embedded/inspection-tint/predict.c) compares two overlapping strips on rows 8–23. For each red sample at columns 9–16, it uses blue five columns to the right. Texture is the absolute difference between this blue sample and blue one column left and two rows down from it. Each position contributes `2 × blue − red − 5 × texture` to the score.
 
 The QR holds ASCII `T`, the eight bytes of `Hex bolt`, threshold 71 in units of 32 and texture weight 5. The [trainer](../../embedded/inspection-tint/train.cpp) fits class-balanced logistic regression with a fixed ratio of two parts blue to one part red. We compared strip positions, heights and texture offsets using five training folds grouped by source photo. The selected geometry scored 740/842 across the folds and 192/216 on validation after refitting. It can depend on lighting, orientation and part color.
+
+## Axis
+
+[Axis](../../embedded/inspection-axis/predict.c) uses the central eight columns (12–19) on rows 8–21. Each position contributes twice blue minus red, less six times the absolute change in blue two rows down. The QR holds ASCII `A`, the eight bytes of `Hex bolt`, a threshold of 5 in units of 64 and a texture weight of 6.
+
+The [trainer](../../embedded/inspection-axis/train.cpp) checks weights 1–33 and thresholds 0–255. It balances classes and combines two parts of the fraction of crops failing any of the 132 stress conditions with one part average error across those conditions. We used source-photo folds in training and compared three geometries on validation. In validation Axis missed 2 bolts and flagged 23 other heads. It classified 163/216 crops correctly under every transform, compared with 144/216 for Tint.
 
 ## Center
 
@@ -157,8 +171,11 @@ clang++ -O3 -std=c++17 -ffp-contract=off embedded/inspection-bands/train.cpp -o 
 .work/fit-bands 'Hex bolt' .work/bolts/train32.bin .work/bolts/val32.bin > .work/bolt-bands.bin
 clang++ -O3 -std=c++17 embedded/inspection-slant/train.cpp -o .work/fit-slant
 .work/fit-slant .work/cracks/train32.bin .work/cracks/val32.bin > .work/crack-slant.bin
+.work/fit-slant .work/cracks/train32.bin .work/cracks/val32.bin --recall > .work/crack-recall.bin
 clang++ -O3 -std=c++17 -ffp-contract=off embedded/inspection-tint/train.cpp -o .work/fit-tint
 .work/fit-tint 'Hex bolt' .work/bolts/train32.bin .work/folds.txt > .work/bolt-tint.bin
+clang++ -O3 -std=c++17 embedded/inspection-axis/train.cpp -o .work/fit-axis
+.work/fit-axis .work/bolts/train32.bin .work/folds.txt > .work/bolt-axis.bin
 clang++ -O3 -std=c++17 -ffp-contract=off embedded/inspection-center/train.cpp -o .work/fit-center
 .work/fit-center Crack .work/cracks/train32.bin > .work/crack-center.bin
 .work/fit-center 'Hex bolt' .work/bolts/train32.bin > .work/bolt-center.bin

@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <stdexcept>
+#include <string>
 
 struct Errors {
     int fp, fn;
@@ -54,17 +55,23 @@ struct Sweep {
 };
 
 int main(int argc, char **argv) {
-    if (argc != 3) throw std::runtime_error("Usage: fit train32.bin val32.bin > crack.bin");
+    const bool recall = argc == 4 && std::string(argv[3]) == "--recall";
+    if (argc != 3 && !recall) throw std::runtime_error("Usage: fit train32.bin val32.bin [--recall] > crack.bin");
     const Sweep train(argv[1]), val(argv[2]);
     unsigned char model[8] = {'D','C','r','a','c','k'};
-    long long best = -1;
+    double best = -1;
     for (int k = 0; k < 64; ++k) {
         Errors t{train.counts[0], 0}, v{val.counts[0], 0};
         for (int cut = 0; cut < 256; ++cut) {
             train.advance(k, cut, t);
             val.advance(k, cut, v);
-            long long cost = 20LL*(t.fp+t.fn) + 60LL*(v.fp+v.fn)
-                           + 3LL*std::abs(t.fp-t.fn) + 12LL*std::abs(v.fp-v.fn);
+            // Recall minimizes the largest fraction of the 1% miss and
+            // 5% false alarm budgets used on either development split.
+            double cost = recall
+                ? std::max({100.0*t.fn/train.counts[1], 20.0*t.fp/train.counts[0],
+                            100.0*v.fn/val.counts[1], 20.0*v.fp/val.counts[0]})
+                : 20.0*(t.fp+t.fn) + 60.0*(v.fp+v.fn)
+                  + 3.0*std::abs(t.fp-t.fn) + 12.0*std::abs(v.fp-v.fn);
             if (best < 0 || cost < best) {
                 best = cost;
                 model[6] = k;

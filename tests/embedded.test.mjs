@@ -35,6 +35,8 @@ const measurements = {
   "bolt-bands": [1, 11, 100, 20],
   "crack-slant": [1, 8, 88, 20],
   "bolt-tint": [1, 11, 88, 16],
+  "bolt-axis": [1, 11, 86, 16],
+  "crack-recall": [1, 8, 88, 20],
   "crack-center": [1, 4, 88, 20],
   "bolt-center": [1, 4, 88, 20]
 };
@@ -56,6 +58,8 @@ const binaryMatrices = {
   "bolt-bands": [[63, 10], [5, 17]],
   "crack-slant": [[3489, 65], [60, 3871]],
   "bolt-tint": [[69, 4], [0, 22]],
+  "bolt-axis": [[68, 5], [0, 22]],
+  "crack-recall": [[3431, 123], [25, 3906]],
   "crack-center": [[3498, 56], [276, 3655]],
   "bolt-center": [[59, 14], [5, 17]]
 };
@@ -93,6 +97,7 @@ const expected = {
   "crack-diagonal": [0, 1, 1, 0, 1, 0, 0], "bolt-strips": [0, 0, 0, 1, 0, 1, 1],
   "crack-bands": [0, 0, 1, 1, 1, 0, 0], "bolt-bands": [1, 1, 0, 0, 0, 1, 1],
   "crack-slant": [1, 1, 1, 0, 1, 1, 0], "bolt-tint": [0, 0, 0, 0, 0, 1, 1],
+  "bolt-axis": [0, 0, 0, 1, 1, 1, 1], "crack-recall": [1, 1, 1, 0, 1, 1, 0],
   "crack-center": [1, 1, 1, 1, 1, 0, 0], "bolt-center": [1, 1, 0, 0, 0, 1, 1]
 };
 
@@ -115,6 +120,15 @@ for (const [budget, single, shared, tags] of [
     assert.equal(String.fromCharCode(raw(crack)[0], raw(bolt)[0]), tags);
   });
 }
+
+test("Recall and Axis keep the label and inference code within 100 B each", () => {
+  for (const [id, name] of [["crack-recall", "Crack"], ["bolt-axis", "Hex bolt"]]) {
+    const row = models.find(m => m.id === id);
+    const raw = Buffer.from(row.model, "base64");
+    assert.equal(raw.toString("ascii", 1, 1 + name.length), name);
+    assert.ok(row.code + raw.length <= 100);
+  }
+});
 
 test("The single-feature baseline reuses the exact V1 Banana QR from Research", () => {
   const {weights, sets} = JSON.parse(read("../research/results.json"));

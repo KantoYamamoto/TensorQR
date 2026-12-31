@@ -1,7 +1,8 @@
 import "../offline.js";
+import {setFieldModel} from "./field.js";
 import {encodeBase44} from "../base44.js";
 import {makeImage} from "../research/qr/image.js";
-import {createLiveByteScanner, loadImage, pixels, scanQRBytes, startCamera, stopCamera} from "../media.js";
+import {createLiveByteScanner, loadImage, embeddedPixels, scanQRBytes, startCamera, stopCamera} from "../media.js";
 
 const $ = selector => document.querySelector(selector);
 const bytes = n => n.toLocaleString("en-US") + " B";
@@ -19,13 +20,13 @@ const tasks = {
       ["assets/mug.jpg", "Mug"], ["assets/cat.jpg", "Tabby cat"]]
   },
   crack: {
-    title: "Crack", initial: "crack-slant",
+    title: "Crack", initial: "crack-recall",
     labels: ["not Crack", "Crack"],
     photos: [["assets/crack-1.jpg", "Cracked concrete"], ["assets/plain-1.jpg", "Uncracked concrete"],
       ["assets/crack-2.jpg", "Fine crack"], ["assets/plain-2.jpg", "Uncracked concrete"]]
   },
   bolt: {
-    title: "Hex bolt", initial: "bolt-tint",
+    title: "Hex bolt", initial: "bolt-axis",
     labels: ["not Hex bolt", "Hex bolt"],
     photos: [["assets/bolt-1.jpg", "Hex bolt"], ["assets/other-1.jpg", "Phillips screw"],
       ["assets/bolt-2.jpg", "Hex bolt"], ["assets/other-2.jpg", "Torx screw"]]
@@ -48,7 +49,9 @@ const formats = {
   "inspection-diagonal": ["Z · Diagonal", "Two diagonal scans count short dark streaks. Each group of eight pixels gets one vote."],
   "inspection-strips": ["Q · Strips", "Three narrow strips measure red, blue and changes in brightness. Keep the head centered and the lighting consistent."],
   "inspection-slant": ["D · Slant", "Short diagonal runs through the middle of the image vote for dark streaks. Keep the crack away from the top and bottom edges."],
+  "crack-recall": ["D · Recall", "The same code as Slant with different thresholds. It missed fewer cracks on the original test and raised more false alarms. It struggles on different concrete surfaces."],
   "inspection-tint": ["T · Tint", "Two overlapping strips measure color and texture. Center the head and use consistent lighting. Turning the photo can change the result."],
+  "inspection-axis": ["A · Axis", "A central strip measures color and vertical texture. Under rotation and brightness changes it missed fewer bolts than Tint. On the original test it flagged one more screw."],
   "inspection-center": ["Center", "Color and contrast in the middle 12 rows decide the result. One 88 B program and both 4 B models fit in 96 B. The first byte identifies the target."],
   "inspection-bands": ["Bands", "Four horizontal bands measure brightness and contrast. One 100 B program runs both 11 B models. Each code uses a target ID in place of a name."]
 };
@@ -66,7 +69,7 @@ async function fetchAsset(path) {
 async function prepare(row) {
   const {id, task, version, matrix, engine = id} = row;
   if (!Object.hasOwn(formats, engine) || !Object.hasOwn(tasks, task)) throw new Error("Unknown format.");
-  const [title, explanation] = formats[engine];
+  const [title, explanation] = formats[id] ?? formats[engine];
   const data = Uint8Array.from(atob(row.model), c => c.charCodeAt(0));
   const namedByTag = engine === "inspection-bands" || engine === "inspection-center";
   const name = namedByTag ? String.fromCharCode(data[0]) + " · " + title : title;
@@ -138,7 +141,7 @@ function updateChart() {
 }
 
 function classify(image) {
-  const index = active.predict(pixels(image));
+  const index = active.predict(embeddedPixels(image));
   const label = tasks[active.task].labels[index] ?? "—";
   const pick = $("#pick");
   if (pick.textContent !== label) pick.textContent = label;
@@ -176,6 +179,7 @@ function select(row) {
   }
   $("#msg").textContent = "";
   updateChart();
+  setFieldModel(row);
   $("#prediction").textContent = row.name + " prediction";
   $("#format").textContent = row.name;
   $("#size").textContent = "V" + row.version + "-M · " + bytes(row.data.length) + " model";
