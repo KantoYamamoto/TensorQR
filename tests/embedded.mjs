@@ -10,7 +10,8 @@ const models = JSON.parse(readFileSync(asset("embedded/models.json"), "utf8"));
 const ids = ["current", "unary", "packed", "folded", "tiny",
   "banana-web", "banana-linear", "banana-one", "banana-int",
   "crack-cnn", "bolt-cnn", "crack-edge", "bolt-edge", "crack-lines", "bolt-rings",
-  "crack-diagonal", "bolt-strips", "crack-bands", "bolt-bands"];
+  "crack-diagonal", "bolt-strips", "crack-bands", "bolt-bands",
+  "crack-slant", "bolt-tint", "crack-center", "bolt-center"];
 assert.deepEqual(models.map(row => row.id).sort(), ids.toSorted());
 
 for (const engine of [chromium, webkit]) {
@@ -103,8 +104,18 @@ for (const engine of [chromium, webkit]) {
       await task(key);
       await page.reload();
       const crack = key === "crack";
-      await selected(crack ? "crack-diagonal" : "bolt-strips");
-      assert.equal(await page.locator("#rows button[data-model]").count(), 5);
+      await selected(crack ? "crack-slant" : "bolt-tint");
+      assert.equal(await page.locator("#rows button[data-model]").count(), 7);
+      await prediction(label);
+      assert.match(await page.innerText("#stats"), crack ? /96 B Flash/ : /99 B Flash/);
+      assert.match(await page.innerText("#errors"), crack ? /Missed 60 of 3,931/ : /Missed 0 of 22/);
+      await row(key + "-center").click();
+      assert.equal(await page.innerText("#format"), crack ? "V · Center" : "W · Center");
+      assert.match(await page.innerText("#stats"), /92 B Flash/);
+      await page.selectOption("#copies", "2");
+      assert.match(await page.innerText("#stats"), /88 B \+ 2 × 4 B = 96 B Flash/);
+      await page.selectOption("#copies", "1");
+      await row(crack ? "crack-diagonal" : "bolt-strips").click();
       await prediction(label);
       assert.match(await page.innerText("#stats"), crack ? /122 B Flash/ : /121 B Flash/);
       assert.match(await page.innerText("#errors"), crack ? /Missed 21 of 3,931/ : /Missed 0 of 22/);
@@ -140,14 +151,22 @@ for (const engine of [chromium, webkit]) {
     await page.setInputFiles("#file", asset("research/banana.png"));
     await prediction("Banana");
 
-    // Keep each download burst below the browser's 20-file limit.
-    // Each model's QR and raw link are checked, plus a binary download.
+    // Scan every PNG. Exercise both download buttons for a subset to stay
+    // below the browser's automatic download limit.
+    const downloads = new Set(["unary", "banana-web", "bolt-strips",
+      "crack-slant", "bolt-tint", "crack-center", "bolt-center"]);
     let bananaQR;
     for (const { id, task: category, model } of models) {
       await task(category);
       await row(id).click();
       await selected(id);
-      const png = await download("#download", ".png");
+      const href = await page.getAttribute("#download", "href");
+      assert.match(href, /^data:image\/png;base64,/);
+      const png = Buffer.from(href.split(",")[1], "base64");
+      if (downloads.has(id)) {
+        assert.deepEqual(await download("#download", ".png"), png, id);
+        assert.deepEqual(await download("#raw", ".bin"), Buffer.from(model, "base64"), id);
+      }
       if (id === "banana-web") bananaQR = png;
       // Scan from the other task, keeping the uploaded photo in view.
       await task(category === "food" ? "banana" : "food");
@@ -158,9 +177,6 @@ for (const engine of [chromium, webkit]) {
       assert.ok(await page.locator("#reference").isHidden());
       if (category === "banana") await prediction("Banana");
       assert.equal(await page.getAttribute("#raw", "href"), "data:application/octet-stream;base64," + model, id);
-      if (id === "bolt-strips") {
-        assert.deepEqual(await download("#raw", ".bin"), Buffer.from(model, "base64"), id);
-      }
     }
     await task("banana");
     await page.click("#use-web");
@@ -172,7 +188,7 @@ for (const engine of [chromium, webkit]) {
     await page.setInputFiles("#photo-file", asset("research/banana2.png"));
     await page.waitForFunction(() => document.querySelector("#label")?.textContent === "Banana");
     assert.deepEqual(errors, []);
-    console.log(engine.name(), "Embedded · offline reload, layout, Flash totals, photos, 19 QR round trips and Banana in the main app OK");
+    console.log(engine.name(), `Embedded · offline reload, layout, Flash totals, photos, ${models.length} QR round trips and Banana in the main app OK`);
   } finally {
     await browser.close();
   }

@@ -17,5 +17,9 @@
   {"id":"crack-diagonal","task":"crack","engine":"inspection-diagonal","version":1,"model":"WkNyYWNrDhg=","code":114,"stack":20,"matrix":[[3527,27],[21,3910]]},
   {"id":"bolt-strips","task":"bolt","engine":"inspection-strips","version":1,"model":"UUhleCBib2x0DSEQdw==","code":108,"stack":20,"matrix":[[69,4],[0,22]]},
   {"id":"crack-bands","task":"crack","engine":"inspection-bands","version":1,"model":"WPwsUGBzTQz36ww=","code":100,"stack":20,"matrix":[[3502,52],[141,3790]]},
-  {"id":"bolt-bands","task":"bolt","engine":"inspection-bands","version":1,"model":"WT8kGJahWf0WPck=","code":100,"stack":20,"matrix":[[63,10],[5,17]]}
+  {"id":"bolt-bands","task":"bolt","engine":"inspection-bands","version":1,"model":"WT8kGJahWf0WPck=","code":100,"stack":20,"matrix":[[63,10],[5,17]]},
+  {"id":"crack-slant","task":"crack","engine":"inspection-slant","version":1,"model":"RENyYWNrERQ=","code":88,"stack":20,"matrix":[[3489,65],[60,3871]]},
+  {"id":"bolt-tint","task":"bolt","engine":"inspection-tint","version":1,"model":"VEhleCBib2x0RwU=","code":88,"stack":16,"matrix":[[69,4],[0,22]]},
+  {"id":"crack-center","task":"crack","engine":"inspection-center","version":1,"model":"VgH9bQ==","code":88,"stack":20,"matrix":[[3498,56],[276,3655]]},
+  {"id":"bolt-center","task":"bolt","engine":"inspection-center","version":1,"model":"V2k1ig==","code":88,"stack":20,"matrix":[[59,14],[5,17]]}
 ]

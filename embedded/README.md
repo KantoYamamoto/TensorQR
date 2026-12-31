@@ -58,25 +58,31 @@ cc -O2 embedded/banana-linear/train.c -lm -o fit-edges
 | Crack | [L · Lines](inspection-lines/predict.c) | V1 | 11 | 238 | 249 | 56 | 3,911/3,931 | 3,540/3,554 | 7,451/7,485 |
 | Crack | [Z · Diagonal](inspection-diagonal/predict.c) | V1 | 8 | 114 | 122 | 20 | 3,910/3,931 | 3,527/3,554 | 7,437/7,485 |
 | Crack | [X · Bands](inspection-bands/predict.c) | V1 | 11 | 100 | 111 | 20 | 3,790/3,931 | 3,502/3,554 | 7,292/7,485 |
+| Crack | [D · Slant](inspection-slant/predict.c) | V1 | 8 | 88 | 96 | 20 | 3,871/3,931 | 3,489/3,554 | 7,360/7,485 |
+| Crack | [V · Center](inspection-center/predict.c) | V1 | 4 | 88 | 92 | 20 | 3,655/3,931 | 3,498/3,554 | 7,153/7,485 |
 | Hex bolt | C1 · CNN | V5 | 78 | 644 | 722 | 164 | 17/22 | 71/73 | 88/95 |
 | Hex bolt | E · Edges | V3 | 41 | 466 | 507 | 192 | 21/22 | 70/73 | 91/95 |
 | Hex bolt | [G · Rings](inspection-rings/predict.c) | V2 | 26 | 270 | 296 | 48 | 22/22 | 71/73 | 93/95 |
 | Hex bolt | [Q · Strips](inspection-strips/predict.c) | V1 | 13 | 108 | 121 | 20 | 22/22 | 69/73 | 91/95 |
 | Hex bolt | [Y · Bands](inspection-bands/predict.c) | V1 | 11 | 100 | 111 | 20 | 17/22 | 63/73 | 80/95 |
+| Hex bolt | [T · Tint](inspection-tint/predict.c) | V1 | 11 | 88 | 99 | 16 | 22/22 | 69/73 | 91/95 |
+| Hex bolt | [W · Center](inspection-center/predict.c) | V1 | 4 | 88 | 92 | 20 | 17/22 | 59/73 | 76/95 |
 
-**One target under 124 B.** Diagonal and Strips carry the complete name, tag and decision parameters. Diagonal saves 127 B over Lines and made 14 more errors. Strips saves 175 B over Rings and made two more errors. Each needs an estimated 3,092 B of RAM including the RGB crop. For the highest accuracy on these test sets, select Lines or Rings.
+**One target under 100 B.** Slant and Tint carry a tag, the full target name and two decision parameters. Slant saves 26 B compared with Diagonal but missed 39 more cracks. Tint saves 22 B compared with Strips and had the same counts of misses and false alarms. Only 12 test photos contained hex bolts. After a quarter turn, Tint missed two of the 22 bolts. See the [image audit](../training/inspection/audit.md) for details. Lines and Rings had the highest test accuracy.
 
-**Two targets under 124 B.** Bands uses the same 100 B program for X and Y. The first model byte identifies the target. Select Bands and set Stored models to 2 to see 100 + 11 + 11 = **122 B** of Flash. The device must supply display names if needed. Both 11 B payloads are stored as data, with no executable code from the QR.
+**Two targets under 100 B.** Select Center and set Stored models to 2 to see **88 + 4 + 4 = 96 B**. Both tasks use the same code. A target ID replaces the name in each QR. The device maps V to Crack and W to Hex bolt. Bands uses IDs X and Y and costs 26 B more for the pair. It made 139 fewer errors on concrete and four fewer on fasteners.
 
 | Two targets on one device | Code | Models | Total Flash |
 | --- | ---: | ---: | ---: |
+| Center | 88 | 4 + 4 | 96 |
 | Bands | 100 | 11 + 11 | 122 |
+| Slant and Tint | 88 + 88 | 8 + 11 | 195 |
 | Diagonal and Strips | 114 + 108 | 8 + 13 | 243 |
 | Lines and Rings | 238 + 270 | 11 + 26 | 545 |
 | Edges | 466 | 38 + 41 | 545 |
 | CNN | 644 | 75 + 78 | 797 |
 
-The figures sum the linked inference functions and payloads. Budget separately for model selection, display, alignment between programs, camera capture and QR decoding. The binary predictors check input pointers, tag and length. Z and Q treat the label as opaque bytes. A display should validate text separately. In the browser, scans must match a published payload byte for byte.
+The figures sum the linked inference functions and payloads. Budget separately for model selection, display, alignment between programs, camera capture and QR decoding. The binary predictors check input pointers, tag and length. Z, Q, D and T treat the label as opaque bytes. A display should validate text separately. In the browser, scans must match a published payload byte for byte.
 
 The test covers concrete patches and individual fastener heads in controlled framing. A missed crack or the wrong part can have serious consequences. Use these demos to explore photo sorting and review the results manually. See [preparation, training and limitations](../training/inspection).
 
@@ -90,7 +96,7 @@ int tq_predict(const unsigned char *model, unsigned length, const unsigned char 
 
 Pass the decoded `model` bytes from the matching entry in [models.json](../docs/embedded/models.json), where they are stored in Base64. Pass the byte count and 3,072 interleaved RGB bytes in row order. Food & drink returns 0–3 for Curry, Beef bowl, Cappuccino and Ramen, with ties going to the first label. A binary classifier returns 1 above the threshold and 0 otherwise. A rejected input returns −1. The caller must supply the full image buffer.
 
-The main TensorQR app reads F5 and R as `TQV:` followed by Base44. To accept the F5 QR text directly, compile [transport.c](transport.c) by itself and pass the text length without a trailing NUL. This build uses 1,456 bytes of code and constants and 704 bytes of stack. Storing the 120-character code takes the Flash total to 1,576 bytes. For R (including C1), decode the [Base44 text](../docs/base44.js) first. The C1 build accepts printable ASCII labels with Maybe off. U, P3, B8, I, H, O1, J, E, L, G, Z, Q, X and Y use raw QR byte segments that can contain zeros.
+The main TensorQR app reads F5 and R as `TQV:` followed by Base44. To accept the F5 QR text directly, compile [transport.c](transport.c) by itself and pass the text length without a trailing NUL. This build uses 1,456 bytes of code and constants and 704 bytes of stack. Storing the 120-character code takes the Flash total to 1,576 bytes. For R (including C1), decode the [Base44 text](../docs/base44.js) first. The C1 build accepts printable ASCII labels with Maybe off. U, P3, B8, I, H, O1, J, E, L, G, Z, Q, X, Y, D, T, V and W use raw QR byte segments that can contain zeros.
 
 ## Measure Cortex-M4F size
 
@@ -102,7 +108,7 @@ for src in embedded/current.c embedded/*/predict.c embedded/transport.c; do
 done
 ```
 
-[measure.py](measure.py) reports the linked Flash span including alignment gaps, excluding the model. Check `linked` and `unresolved` before comparing. If linking fails, the script estimates the footprint from object sections. It estimates stack use by summing compiler frame sizes along the longest direct call chain. All sixteen classifier builds use zero static RAM and allocate no heap memory.
+[measure.py](measure.py) reports the linked Flash span including alignment gaps, excluding the model. Check `linked` and `unresolved` before comparing. If linking fails, the script estimates the footprint from object sections. It estimates stack use by summing compiler frame sizes along the longest direct call chain. All classifier builds use zero static RAM and allocate no heap memory.
 
 Add 3,072 bytes of RAM for a buffered image. If the model lives in RAM, add its size there and count only the code in Flash. For U that gives 3,444 bytes of RAM and 936 bytes of Flash. Budget separately for camera and QR handling, resizing, startup, callers, interrupts and device-specific storage alignment. These figures describe compiled code and estimated stack use. Runtime and energy consumption on hardware remain unmeasured.
 

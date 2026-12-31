@@ -92,7 +92,7 @@
         </div>
         <p class="hint">
           <span data-task="food">All five codes work here. F5 also works in <a href="./">TensorQR</a>.</span>
-          <span data-task="crack bolt" hidden>Scan any of these five codes here to switch models. <a class="use-web" href="./">Try the CNN in TensorQR</a>.</span>
+          <span data-task="crack bolt" hidden>Scan any of these codes here to switch models. <a class="use-web" href="./">Try the CNN in TensorQR</a>.</span>
           <span data-task="banana" hidden>All four codes work here. R also works in <a id="use-web" class="use-web" href="./">TensorQR</a> and O1 in <a href="research.html#banana/first/20">Research</a>.</span>
         </p>
       </section>
@@ -106,18 +106,18 @@
       <p>RAM includes a 3,072 B image (32 × 32 RGB) and the estimated peak inference stack. The classifiers use no static RAM or heap. To keep one model in RAM instead of Flash, move its byte count from Flash to RAM.</p>
       <p>We compiled each implementation for Cortex-M4F with Clang <code>-Oz</code> and measured its linked size. Stack estimates use compiler reports. These numbers exclude startup, interrupts, camera capture, resizing, QR decoding and storage alignment. We haven’t measured runtime or energy use on a board.</p>
       <p>F5, R and C1 use Base44 text in the QR. The table starts with decoded model bytes and excludes the text decoder. For F5 this decoder adds 217 B of code. The other formats use binary QR data. The browser runs the bundled C implementations as WebAssembly. Scanning only selects a known model.</p>
-      <p data-task="crack bolt" hidden>For one task, Diagonal needs 122 B and Strips needs 121 B, including the target name. Together they need 243 B. To fit both tasks in 124 B, choose Bands. Its shared code and two models need 100 + 11 + 11 = 122 B. The device maps X and Y to the target names. These totals exclude the display, model selection and alignment between programs.</p>
+      <p data-task="crack bolt" hidden>Slant uses 96 B for Crack and Tint uses 99 B for Hex bolt, including each target name. For both tasks on one device, choose Center and set Stored models to 2. Its 88 B program and two 4 B models use 96 B together. The device maps V and W to target names. Budget separately for model selection and display.</p>
       <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/embedded">C source and build instructions</a></p>
     </details>
     <details>
       <summary>Test photos and accuracy</summary>
       <div data-task="crack" hidden>
-        <p>All five classifiers used 7,485 test patches from <a href="playground.html#concrete-credits">Concrete Crack Images for Classification</a>. We separated blocks of filenames and removed identical inputs. Patches from one building may occur in more than one split. Try the third sample to see a fine crack that Diagonal, Lines and Bands miss. Edges and the CNN find it.</p>
+        <p>We tested on 7,485 patches from <a href="playground.html#concrete-credits">Concrete Crack Images for Classification</a>. The full dataset comes from 458 photos. Patches from the same building may appear in training and testing. After excluding 1,017 test patches very similar to training inputs, Slant scored 98.25% on the remaining 6,468. Try the third sample to compare how the models handle a fine crack.</p>
       </div>
       <div data-task="bolt" hidden>
-        <p>We tested on 95 cropped fastener heads from 37 <a href="playground.html#fastener-credits">ScrewDetectClassification photos</a>. Only 22 are hex bolts. Similar parts and lighting appear in the training and test sets. An empty scene is outside the test. Bands misses both hex bolts in the sample photos.</p>
+        <p>We tested on 95 cropped fastener heads from 37 <a href="playground.html#fastener-credits">ScrewDetectClassification photos</a>. The 22 hex bolts came from only 12 photos. Tint found all 22, but missed two when we rotated the same crops 90° clockwise. Training and test photos share similar parts and lighting. We did not test empty scenes.</p>
       </div>
-      <p data-task="crack bolt" hidden>Each row uses the same test images for the selected task. The thumbnails are separate examples. <a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training/inspection">Training and test details</a></p>
+      <p data-task="crack bolt" hidden>Each row uses the same test images for the selected task. The thumbnails are separate examples. <a href="https://github.com/KantoYamamoto/TensorQR/blob/main/training/inspection/audit.md">Image audit</a> · <a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training/inspection">Training and test details</a></p>
       <div data-task="banana" hidden>
         <p>All four Banana classifiers use the same 256 <a href="https://storage.googleapis.com/openimages/web/download_v7.html">Open Images</a> test crops as <a href="research.html#banana">Research</a>. Half contain a banana. The other half cover 32 categories with four images each. The models use 32 × 32 RGB input.</p>
         <p id="breakdown"></p>

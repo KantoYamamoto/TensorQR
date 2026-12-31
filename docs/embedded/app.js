@@ -19,13 +19,13 @@ const tasks = {
       ["assets/mug.jpg", "Mug"], ["assets/cat.jpg", "Tabby cat"]]
   },
   crack: {
-    title: "Crack", initial: "crack-diagonal",
+    title: "Crack", initial: "crack-slant",
     labels: ["not Crack", "Crack"],
     photos: [["assets/crack-1.jpg", "Cracked concrete"], ["assets/plain-1.jpg", "Uncracked concrete"],
       ["assets/crack-2.jpg", "Fine crack"], ["assets/plain-2.jpg", "Uncracked concrete"]]
   },
   bolt: {
-    title: "Hex bolt", initial: "bolt-strips",
+    title: "Hex bolt", initial: "bolt-tint",
     labels: ["not Hex bolt", "Hex bolt"],
     photos: [["assets/bolt-1.jpg", "Hex bolt"], ["assets/other-1.jpg", "Phillips screw"],
       ["assets/bolt-2.jpg", "Hex bolt"], ["assets/other-2.jpg", "Torx screw"]]
@@ -47,6 +47,9 @@ const formats = {
   "inspection-rings": ["G · Rings", "Five rings measure brightness and how edges run along or across the rim. Clipping strong reflections limits their influence."],
   "inspection-diagonal": ["Z · Diagonal", "Two diagonal scans count short dark streaks. Each group of eight pixels gets one vote."],
   "inspection-strips": ["Q · Strips", "Three narrow strips measure red, blue and changes in brightness. Keep the head centered and the lighting consistent."],
+  "inspection-slant": ["D · Slant", "Short diagonal runs through the middle of the image vote for dark streaks. Keep the crack away from the top and bottom edges."],
+  "inspection-tint": ["T · Tint", "Two overlapping strips measure color and texture. Center the head and use consistent lighting. Turning the photo can change the result."],
+  "inspection-center": ["Center", "Color and contrast in the middle 12 rows decide the result. One 88 B program and both 4 B models fit in 96 B. The first byte identifies the target."],
   "inspection-bands": ["Bands", "Four horizontal bands measure brightness and contrast. One 100 B program runs both 11 B models. Each code uses a target ID in place of a name."]
 };
 
@@ -64,8 +67,9 @@ async function prepare(row) {
   const {id, task, version, matrix, engine = id} = row;
   if (!Object.hasOwn(formats, engine) || !Object.hasOwn(tasks, task)) throw new Error("Unknown format.");
   const [title, explanation] = formats[engine];
-  const name = engine === "inspection-bands" ? (task === "crack" ? "X" : "Y") + " · " + title : title;
   const data = Uint8Array.from(atob(row.model), c => c.charCodeAt(0));
+  const namedByTag = engine === "inspection-bands" || engine === "inspection-center";
+  const name = namedByTag ? String.fromCharCode(data[0]) + " · " + title : title;
   const alpha = id === "current" || id === "banana-web" || engine === "inspection-cnn";
   const text = alpha ? "TQV:" + encodeBase44(data) : "";
   const qr = makeImage(alpha ? new TextEncoder().encode(text) : data, version, alpha);

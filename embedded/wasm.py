@@ -15,7 +15,8 @@ OUTPUT = HERE.parent / "docs" / "embedded"
 MODELS = ("current", "unary", "packed", "folded", "tiny",
           "banana-web", "banana-linear", "banana-int", "banana-one",
           "inspection-cnn", "inspection-edge", "inspection-lines", "inspection-rings",
-          "inspection-diagonal", "inspection-strips", "inspection-bands")
+          "inspection-diagonal", "inspection-strips", "inspection-bands",
+          "inspection-slant", "inspection-tint", "inspection-center")
 
 
 def build(output):

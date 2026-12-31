@@ -25,6 +25,8 @@ The original train, validation and test splits group annotations by source photo
 | Validation | 74 | 43 | 173 | 216 |
 | Test | 37 | 22 | 73 | 95 |
 
+The 22 positive test crops come from only 12 photos, including 11 that also contain other fasteners. The 73 negatives include only two hex washer screws. See the [image audit](../audit.md) for a rotation test and counts by split.
+
 The test images show similar parts and lighting to the training set. In 25 of the 95 test crops, the closest training crop differs by less than 10 intensity levels in root mean square over the 3,072 RGB bytes. The results measure performance on these specific crops. Evaluate separately on new hardware, lighting and camera positions.
 
 ## Rebuild the input files
