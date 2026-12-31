@@ -59,6 +59,11 @@ try {
   }
   await page.goto(demo);
   await result("Curry");
+  await click("header #embedded-link");
+  await page.waitForURL(new URL("embedded.html", base).href);
+  await page.waitForSelector('#rows [data-model="unary"]');
+  await page.goto(demo);
+  await result("Curry");
   await page.evaluate(() => {
     Object.defineProperty(navigator, "clipboard", {value: {writeText: text => { window.copied = text; }}});
   });

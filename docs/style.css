@@ -54,7 +54,7 @@ nav { position: relative; gap: 10px; }
 #more .icon { color: var(--accent); }
 .topbar .btn { white-space: nowrap; min-height: 42px; padding-block: 8px; font-size: 14px; }
 .topbar .icon { width: 18px; height: 18px; }
-#playground-link { background: #e2f5ec; color: #006047; border-color: #bce5d4; }
+.section-link { background: #e2f5ec; color: #006047; border-color: #bce5d4; }
 main.wrap { margin-block: auto; }
 .workspace {
   display: grid;
@@ -227,7 +227,7 @@ details[open] summary::after { content: "−"; }
 .qr-format li + li { margin-top: 8px; }
 
 @media (hover:hover) {
-  #playground-link:hover { background: #cceedd; border-color: #93d5ba; }
+  .topbar .btn.section-link:hover { background: #cceedd; border-color: #93d5ba; }
   .btn.primary:hover { background: #005340; }
   .btn:not(.primary):hover, .icon-btn:hover, .model-row:hover, #more button:hover { background: var(--soft); }
   #live[aria-pressed=true]:hover { background: #e6efeb; }
@@ -315,6 +315,22 @@ details[open] summary::after { content: "−"; }
   #score-open { font-size: 13px; }
   #label { font-size: 8vw; }
   .inspiration { font-size: 12px; }
+}
+
+@media (max-width: 480px) {
+  .topbar .section-link .icon { display: none; }
+}
+@media (max-width: 410px) {
+  .app-topbar { width: calc(100% - 24px); gap: 6px; }
+  .app-topbar .brand { font-size: 18px; gap: 5px; }
+  .app-topbar nav { gap: 5px; }
+  .app-topbar .section-link { padding-inline: 6px; font-size: 13px; }
+  #more-open { width: 36px; }
+}
+@media (max-width: 359px) {
+  .app-topbar { width: calc(100% - 18px); }
+  .app-topbar .brand { font-size: 16px; gap: 4px; }
+  .app-topbar .section-link { padding-inline: 4px; font-size: 12px; }
 }
 
 /* Keep the camera within reach next to the experiment links on small screens. */

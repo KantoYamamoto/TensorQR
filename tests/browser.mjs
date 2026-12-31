@@ -64,6 +64,8 @@ try {
   assert.match(await page.title(), /Sample photos/);
   assert.equal(await page.innerText("#image-type"), "Sample");
   assert.equal(await page.innerText("header #playground-link"), "Playground");
+  assert.equal(await page.innerText("header #embedded-link"), "Embedded");
+  assert.equal(await page.getAttribute("header #embedded-link", "href"), "embedded.html");
   assert.equal(await page.innerText(".controls #pick"), "Open photo");
   assert.equal(await page.innerText(".controls #input-link"), "Camera");
   assert.equal(await page.locator("#toggle-pixels, #qr-file, #scan-start").count(), 0);
@@ -90,7 +92,10 @@ try {
   await close();
   for (const width of [320, 375, 381, 390, 414, 768, 900, 1366]) {
     await page.setViewportSize({ width, height: 844 });
-    assert.ok(await page.isVisible("#playground-link"));
+    const playground = await page.locator("#playground-link").boundingBox();
+    const embedded = await page.locator("#embedded-link").boundingBox();
+    assert.ok(playground && embedded && playground.y === embedded.y);
+    assert.ok(playground.x + playground.width < embedded.x);
     assert.ok(await page.isVisible("#more-open"));
     assert.ok(await page.isVisible(".prediction #pixels"));
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

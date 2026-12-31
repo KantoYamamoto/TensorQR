@@ -29,10 +29,11 @@ const samples = `
 
 document.body.insertAdjacentHTML("beforeend", `
 <header class="masthead">
-  <div class="wrap topbar">
+  <div class="wrap topbar app-topbar">
     <a href="./" class="brand"><img width="34" height="34" src="assets/logo.svg" alt="">TensorQR</a>
     <nav aria-label="Tools">
-      <a id="playground-link" class="btn" href="playground.html">Playground<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowUpRight"/></svg></a>
+      <a id="playground-link" class="btn section-link" href="playground.html">Playground<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowUpRight"/></svg></a>
+      <a id="embedded-link" class="btn section-link" href="embedded.html">Embedded<svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowUpRight"/></svg></a>
       <button id="more-open" aria-label="More" aria-expanded="false" aria-controls="more" class="icon-btn">
         <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
       </button>
