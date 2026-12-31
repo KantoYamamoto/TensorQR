@@ -15,6 +15,7 @@ function showSlide(position) {
   image.src = source.src;
   image.alt = source.alt;
   const code = source.closest(".sample-code") !== null;
+  if (code) image.style.setProperty("--qr-unit", source.dataset.qrUnit);
   viewer.querySelector("h2").textContent = code ? models[source.closest(".sample").id].name : source.alt;
   image.classList.toggle("code", code);
   caption.textContent = code ? "Scan to load the model" : `${index + 1} / ${slides.length}`;
@@ -39,16 +40,24 @@ codes.forEach((code, position) => {
   const section = code.closest(".sample");
   const model = models[section.id];
   const link = section.querySelector(".try-model");
-  const spec = section.querySelector("[data-model-spec]");
-  if (spec) {
-    const version = qrVersion(encodeModel(model));
-    spec.textContent = modelSize(model) + " bytes · V" + version + "-M · Scores above " +
-      model.threshold + " give “" + model.name + "”.";
-  }
+  const version = qrVersion(encodeModel(model));
+  // Count the four-module quiet zone on both sides of the QR image.
+  code.dataset.qrUnit = (17 + 4 * version + 8) + "px";
+  const rule = model.kind === "linear4"
+    ? "The highest score wins, even on unrelated photos. Tap the score to compare all four labels."
+    : "Scores above " + model.threshold + " give “" + model.name + "”.";
+  section.querySelector("[data-model-spec]").textContent = modelSize(model) + " bytes · V" + version + "-M · " + rule;
   link.hash = modelHash(model);
   link.setAttribute("aria-label", "Try model: " + model.name);
   section.querySelector(".sample-code").onclick = () => openViewer(codes, position);
 });
+
+function openLinkedDetails() {
+  const section = document.getElementById(location.hash.slice(1));
+  if (section?.matches(".sample, #format")) section.querySelector("details").open = true;
+}
+window.addEventListener("hashchange", openLinkedDetails);
+openLinkedDetails();
 
 function setupPhotoStream() {
   const stream = document.querySelector("#photo-stream");
@@ -60,7 +69,7 @@ function setupPhotoStream() {
   // Keep the order fixed so each model can be tested on exactly the same sequence.
   const photos = [
     ["sample-03", "Curry rice"], ["hotdog", "Hot dog"], ["sushi", "Sushi platter"], ["mug", "Fish-pattern mug"],
-    ["sample-07", "Beef bowl"], ["pizza", "Pizza"], ["sample-13", "Coffee"], ["cat-ginger", "Ginger cat"],
+    ["sample-07", "Beef bowl"], ["pizza", "Pizza"], ["sample-13", "Cappuccino"], ["cat-ginger", "Ginger cat"],
     ["cat", "Tabby cat"], ["sample-10", "Ramen"], ["nigiri", "Tuna nigiri"],
     ["strawberries", "Strawberries"], ["mug-red", "Red mug"], ["sample-05c", "Curry with cabbage"],
     ["hotdogs", "Three hot dogs"], ["cat-black", "Black cat"], ["mountains", "Mountains"], ["sample-04", "Beef curry"],

@@ -9,7 +9,7 @@ const best = rows => rows.reduce((a,b) => a.hits > b.hits || (a.hits === b.hits 
 const axisTitles = {version:"QR version", limit:"Version limit", original:"Original version", method:"QR version", variant:"Training set"};
 const barName = (s,r) => s.axis === "variant" ? r.variant : r[s.axis === "limit" || s.axis === "original" ? "limit" : "version"];
 const details = (s,r) => {
-  if (s.id === "best") return r.source + (r.variant ? " · " + r.variant : "");
+  if (s.id === "best" || s.target === "hotdog") return r.source + (r.variant ? " · " + r.variant : "");
   if (s.axis === "limit") return "V" + r.limit + " limit";
   if (s.axis === "original") return "Original V" + r.limit;
   return r.variant || s.label;
@@ -26,10 +26,13 @@ async function start() {
 
   function scanned(bytes) {
     const code = data.weights.indexOf(btoa(String.fromCharCode(...bytes)));
-    if (current?.code === code) return;
+    if (current?.code === code) return current;
     const found = data.sets.find(s => s.rows.some(r => r.code === code));
-    if (found) chart(found, found.rows.find(r => r.code === code), true);
     // Unlisted model codes update the live reader only. They have no published score.
+    if (!found) return;
+    const row = found.rows.find(r => r.code === code);
+    chart(found, row, true);
+    return row;
   }
 
   function select(index, scanned = false) {
@@ -39,7 +42,7 @@ async function start() {
     const {total, name, dataset} = tasks[target];
     const qr = makeImage(payload(data.weights[r.code]), r.version, r.alpha);
     const predictor = decode(qr.bytes);
-    if (!scanned) camera.activate(predictor);
+    if (!scanned) camera.activate(predictor, r);
     const version = "V" + r.version + "-M";
     const modules = 17 + 4 * r.version;
     say("model-title", name + " · " + version);
@@ -61,7 +64,9 @@ async function start() {
       best: "Highest observed score at each actual size, including controls.",
       first: "One model per QR version in the first experiment.",
       revised: "We selected by validation score within each limit. Several limits can use the same QR. V1–V4 reuse the original models.",
-      compact: "Same predictions with a shorter encoding. Original V" + r.limit + " used " + r.was + " B.",
+      compact: r.was === r.length
+        ? "The size and predictions stayed the same."
+        : "Same predictions with a shorter encoding. Original V" + r.limit + " used " + r.was + " B.",
       training: "Same 535-weight classifier design. We varied the number and source of training photos.",
       augmentation: "Bars show the original test photos. See the results below for the transformed photos.",
       methods: "Four possible labels. Each bar is a different method, sorted by QR size."

@@ -15,10 +15,18 @@ export function catalog({weights, sets}) {
     "uncompressed_bytes","grayscale_correct","zoom_center_correct","zoom_left_correct","zoom_right_correct",
     "curry_correct","beef_bowl_correct","cappuccino_correct","ramen_correct"]];
   for (const set of sets) {
+    // The two high-resolution Hot dog runs fall back to the 32 px model at V1.
+    // Keep the experiment name stable and show the input size for each QR.
+    const mixedInput = set.target === "hotdog" && ["refit", "fine"].includes(set.id);
+    if (mixedInput) set.label = set.label.split(" · ")[0];
     const {target, label, rows} = set;
     (groups[target] ??= []).push(set);
     const {name, total} = tasks[target];
     for (const r of rows) {
+      if (mixedInput) {
+        const side = r.version === 1 ? 32 : 96;
+        r.variant = `V${r.version} uses ${side} × ${side} px`;
+      }
       r.length = payload(weights[r.code]).length;
       r.source = label;
       const alt = r.other == null ? "" : target === "banana" ? 256 : 499;

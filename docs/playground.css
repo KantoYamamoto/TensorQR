@@ -28,8 +28,6 @@
 .sample summary { color: var(--muted); font-size: 14px; }
 
 /* Keep the enlarged QR aligned to whole modules, including its four-module border. */
-img[src$="/curry.png"], img[src$="/hotdog.png"], img[src$="/sushi.png"], img[src$="/cat.png"], img[src$="/mug.png"] { --qr-unit: 85px; }
-img[src$="/food.png"] { --qr-unit: 93px; }
 .sample-code img, #viewer .code { image-rendering: pixelated; }
 #viewer .code { width: round(down, 100%, var(--qr-unit)); margin-inline: auto; }
 
@@ -79,4 +77,3 @@ img[src$="/food.png"] { --qr-unit: 93px; }
   }
   #stream-frame button { background: var(--soft); }
 }
-@media (max-width: 380px) { .topbar .btn .icon { display: none; } }

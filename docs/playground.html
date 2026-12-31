@@ -12,7 +12,7 @@
 </head>
 <body>
 <header class="masthead"><div class="wrap topbar">
-  <a href="./" class="brand"><img width="38" height="38" src="assets/logo.svg" alt="">TensorQR</a>
+  <a href="./" class="brand"><img width="34" height="34" src="assets/logo.svg" alt="">TensorQR</a>
   <nav class="sections" aria-label="Try TensorQR">
     <a class="btn" href="research.html">Research</a>
     <a class="btn" href="embedded.html">Embedded</a>
@@ -34,11 +34,11 @@
         <button class="sample-code" aria-haspopup="dialog"><img src="examples/curry.png" alt="Curry model QR code"></button>
         <div class="sample-actions">
           <a class="btn primary try-model" href="demo.html">Try model <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
-          <a class="inline-link" download href="examples/curry.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Download QR</a>
+          <a class="inline-link" download href="examples/curry.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Save QR</a>
         </div>
         <details>
           <summary>Model details &amp; credits</summary>
-          <p>41 bytes · V4-M · Scores above 4.109375 give “Curry”.</p>
+          <p data-model-spec></p>
           <p>This model got 117 of 140 photos right (83.6%). The alternatives were limited to beef bowls, cappuccinos and ramen. See the <a href="#food">Food &amp; drink</a> datasets below.</p>
           <p><a href="https://x.com/mattn_jp/status/2138089947425091821">mattn’s curry demo</a> adapted <a href="https://x.com/divamgupta/status/2137780964273316250">Divam Gupta’s hot dog idea</a>. The original <a href="https://github.com/mattn/tiny-curry">tiny-curry</a> fits Python code and weights into 396 bytes. TensorQR trained new weights for this QR.</p>
           <p><a href="assets/tiny-curry.txt">Yasuhiro Matsumoto · MIT license</a></p>
@@ -50,13 +50,13 @@
         <button class="sample-code" aria-haspopup="dialog"><img src="examples/hotdog.png" alt="Hot dog model QR code"></button>
         <div class="sample-actions">
           <a class="btn primary try-model" href="demo.html">Try model <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
-          <a class="inline-link" download href="examples/hotdog.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Download QR</a>
+          <a class="inline-link" download href="examples/hotdog.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Save QR</a>
         </div>
         <details>
           <summary>Model details &amp; credits</summary>
-          <p>72 bytes · V5-M · Scores above 9.875 give “Hot dog”.</p>
+          <p data-model-spec></p>
           <p>We trained on two sources. The model got 653 of 800 test photos right in <a href="https://d2l.ai/chapter_computer-vision/fine-tuning.html#hot-dog-recognition">Dive into Deep Learning</a> (81.6%) and 336 of 499 in <a href="https://www.kaggle.com/datasets/dansbecker/hot-dog-not-hot-dog">Dan Becker’s food dataset</a> (67.3%). Many of the first set’s alternatives are bananas.</p>
-          <p><a href="examples/hotdog-maybe.png" download>Download QR with Maybe</a> to try a lower threshold of 6.875. Load it and choose the cappuccino in Sample photos.</p>
+          <p><a href="examples/hotdog-maybe.png" download>Save QR with Maybe</a> to try a lower threshold of 6.875. In Sample photos, choose Open photo to load the saved code, then select the cappuccino.</p>
           <p><a href="https://x.com/divamgupta/status/2137780964273316250">Divam Gupta’s 398-byte original</a> inspired the earlier model trained with the <a href="https://github.com/mattn/tiny-curry/tree/main/train">tiny-curry trainer</a>.</p>
           <p><a href="https://github.com/KantoYamamoto/TensorQR/blob/main/training/compact.md#hot-dog">Test details</a></p>
         </details>
@@ -66,11 +66,11 @@
         <button class="sample-code" aria-haspopup="dialog"><img src="examples/sushi.png" alt="Sushi model QR code"></button>
         <div class="sample-actions">
           <a class="btn primary try-model" href="demo.html">Try model <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
-          <a class="inline-link" download href="examples/sushi.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Download QR</a>
+          <a class="inline-link" download href="examples/sushi.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Save QR</a>
         </div>
         <details>
           <summary>Model details &amp; credits</summary>
-          <p>78 bytes · V5-M · Scores above 12.28125 give “Sushi”.</p>
+          <p data-model-spec></p>
           <p>We trained on 650 sushi photos and 1,900 photos of other dishes from <a href="https://data.vision.ee.ethz.ch/cvl/datasets_extra/food-101/">Food-101</a>. The model recognized 183 of 250 sushi photos and rejected 188 of 250 other dishes (74.2% overall).</p>
           <p><a href="https://github.com/KantoYamamoto/TensorQR/blob/main/training/compact.md#sushi">Test details</a></p>
         </details>
@@ -80,11 +80,11 @@
         <button class="sample-code" aria-haspopup="dialog"><img src="examples/cat.png" alt="Cat model QR code"></button>
         <div class="sample-actions">
           <a class="btn primary try-model" href="demo.html">Try model <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
-          <a class="inline-link" download href="examples/cat.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Download QR</a>
+          <a class="inline-link" download href="examples/cat.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Save QR</a>
         </div>
         <details>
           <summary>Model details &amp; credits</summary>
-          <p>79 bytes · V5-M · Scores above −19.875 give “Cat”.</p>
+          <p data-model-spec></p>
           <p>Center one cat in the frame. The model recognized 842 of 1,183 cats and rejected 879 of 1,183 other photos (72.7% overall).</p>
           <p>We used cats and dogs from <a href="https://www.robots.ox.ac.uk/~vgg/data/pets/">Oxford-IIIT Pet</a>, plus images from <a href="https://www.cs.toronto.edu/~kriz/cifar.html">CIFAR-100</a> and <a href="https://www.kaggle.com/datasets/dansbecker/hot-dog-not-hot-dog">Dan Becker’s food dataset</a>.</p>
           <p><a href="https://github.com/KantoYamamoto/TensorQR/blob/main/training/compact.md#cat">Test details</a></p>
@@ -95,11 +95,11 @@
         <button class="sample-code" aria-haspopup="dialog"><img src="examples/mug.png" alt="Mug model QR code"></button>
         <div class="sample-actions">
           <a class="btn primary try-model" href="demo.html">Try model <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
-          <a class="inline-link" download href="examples/mug.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Download QR</a>
+          <a class="inline-link" download href="examples/mug.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Save QR</a>
         </div>
         <details>
           <summary>Model details &amp; credits</summary>
-          <p>80 bytes · V5-M · Scores above 11.796875 give “Mug”.</p>
+          <p data-model-spec></p>
           <p>Center the whole mug in the frame. The model recognized 95 of 142 mugs and rejected 107 of 142 other objects (71.1% overall).</p>
           <p>We cropped <a href="https://storage.googleapis.com/openimages/web/download_v7.html">Open Images</a> photos around mugs and 32 other types of objects. A small mug in a busy scene may be harder to recognize.</p>
           <p><a href="https://github.com/KantoYamamoto/TensorQR/blob/main/training/compact.md#mug">Test details</a></p>
@@ -110,13 +110,13 @@
         <button class="sample-code" aria-haspopup="dialog"><img src="examples/food.png" alt="Food &amp; drink model QR code"></button>
         <div class="sample-actions">
           <a class="btn primary try-model" href="demo.html">Try model <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
-          <a class="inline-link" download href="examples/food.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Download QR</a>
+          <a class="inline-link" download href="examples/food.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Save QR</a>
         </div>
         <details>
           <summary>Model details &amp; credits</summary>
-          <p>79 bytes · V5-M · Tap the score to see all four predictions. The model always picks one, even on unrelated photos.</p>
+          <p data-model-spec></p>
           <p>It got 106 of 140 test photos right (75.7%). We used curry, beef bowl and ramen photos from <a href="https://www.kaggle.com/datasets/coderlaviru/uecfood256">UEC FOOD 256</a> and cappuccino photos from <a href="https://commons.wikimedia.org/wiki/Category:Cups_of_cappuccino">Wikimedia Commons</a>. Differences between sources may influence the results.</p>
-          <p><a href="https://github.com/KantoYamamoto/TensorQR/tree/main/training#food--drink">Training photo credits</a></p>
+          <p><a href="https://github.com/KantoYamamoto/TensorQR/blob/main/training/cappuccino.csv">Cappuccino photo credits</a></p>
           <p><a href="https://github.com/KantoYamamoto/TensorQR/blob/main/training/compact.md#food-and-drink">Test details</a></p>
         </details>
       </section>
@@ -125,14 +125,14 @@
         <button class="sample-code" aria-haspopup="dialog"><img src="examples/crack.png" alt="Crack model QR code"></button>
         <div class="sample-actions">
           <a class="btn primary try-model" href="demo.html">Try model <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
-          <a class="inline-link" download href="examples/crack.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Download QR</a>
+          <a class="inline-link" download href="examples/crack.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Save QR</a>
         </div>
         <details>
           <summary>Model details &amp; credits</summary>
           <p data-model-spec></p>
           <p>This small CNN flags concrete photos for visual review. Fill the frame with the surface. It can miss cracks and cannot assess structural safety.</p>
           <p>On 7,485 concrete patches, the CNN missed 39 of 3,931 cracks and flagged 57 uncracked patches by mistake (98.7% correct).</p>
-          <p><a href="embedded.html#crack">Try Crack in Embedded</a> · <a href="#concrete-credits">Concrete dataset</a></p>
+          <p><a href="embedded.html#crack">Compare Crack models in Embedded</a> · <a href="#concrete-credits">Concrete dataset</a></p>
         </details>
       </section>
       <section class="sample" id="bolt">
@@ -140,14 +140,14 @@
         <button class="sample-code" aria-haspopup="dialog"><img src="examples/bolt.png" alt="Hex bolt model QR code"></button>
         <div class="sample-actions">
           <a class="btn primary try-model" href="demo.html">Try model <svg class="icon" aria-hidden="true"><use href="assets/icons.svg#ArrowRight"/></svg></a>
-          <a class="inline-link" download href="examples/bolt.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Download QR</a>
+          <a class="inline-link" download href="examples/bolt.png"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Download"/></svg>Save QR</a>
         </div>
         <details>
           <summary>Model details &amp; credits</summary>
           <p data-model-spec></p>
           <p>This small CNN sorts hex bolts from other screws. Look straight down at one fastener and fill the center of the frame with its head. Check the part by hand before use.</p>
           <p>On 95 cropped fastener heads, the CNN found 17 of 22 hex bolts and rejected 71 of 73 other fasteners (92.6% correct). Screws with a hex washer count as other fasteners.</p>
-          <p><a href="embedded.html#bolt">Try Hex bolt in Embedded</a> · <a href="#fastener-credits">Fastener dataset</a></p>
+          <p><a href="embedded.html#bolt">Compare Hex bolt models in Embedded</a> · <a href="#fastener-credits">Fastener dataset</a></p>
         </details>
       </section>
     </div>
@@ -182,7 +182,7 @@
         <li><a href="https://commons.wikimedia.org/wiki/File:Hotdog_three.jpg">Three hot dogs</a> · Sunbeam60</li>
         <li><a href="https://commons.wikimedia.org/wiki/File:Sushi_set,_Tokyo_Japan_(2010-09-14_by_Songshu888_@Pixabay_2091357).jpg">Sushi platter</a> · Jack (Songshu888)</li>
         <li><a href="https://commons.wikimedia.org/wiki/File:Content-Authenticity-Initiative-Photos-RuinDig_001.jpg">Fatty tuna nigiri</a> · RuinDig/Yuki Uchida</li>
-        <li><a href="https://commons.wikimedia.org/wiki/File:Cup_of_coffee_in_Caf%C3%A9_Butter_-_Prenzlauer_Berg,_Berlin.jpg">Cup of coffee</a> · Edward</li>
+        <li><a href="https://commons.wikimedia.org/wiki/File:Cup_of_coffee_in_Caf%C3%A9_Butter_-_Prenzlauer_Berg,_Berlin.jpg">Cup of coffee</a> (Cappuccino sample) · Edward</li>
         <li><a href="https://commons.wikimedia.org/wiki/File:Bowl_of_shio_ramen_with_pork.jpg">Shio ramen</a> · GiveMeMollusks</li>
         <li><a href="https://commons.wikimedia.org/wiki/File:Pizza_Margherita_-_San_Francisco,_CA.jpg">Pizza Margherita</a> · Daderot</li>
         <li><a href="https://commons.wikimedia.org/wiki/File:EightStrawberries.jpg">Strawberries</a> · RitaE</li>
@@ -193,7 +193,7 @@
         <li><a href="https://commons.wikimedia.org/wiki/File:Mug_of_English_Breakfast_Tea.jpg">Fish-pattern mug</a> · Lisaisanut</li>
         <li><a href="https://commons.wikimedia.org/wiki/File:My_Red_magic_mug.JPG">Red mug</a> · Michibeckmichal</li>
       </ul>
-      <p>The curry, beef bowl, coffee and ramen photos come from <a href="https://github.com/mattn/tiny-curry/tree/7cbb037abae69e248e684db034191193d70b2ab2/video/photos">tiny-curry’s video assets</a>.</p>
+      <p>The curry, beef bowl, cappuccino and ramen photos come from <a href="https://github.com/mattn/tiny-curry/tree/7cbb037abae69e248e684db034191193d70b2ab2/video/photos">tiny-curry’s video assets</a>.</p>
       <p id="concrete-credits">Concrete samples from Çağlar Fırat Özgenel (2019), <a href="https://data.mendeley.com/datasets/5y9wdsg2zt/2">Concrete Crack Images for Classification, v2</a>. The four original image patches are shared unchanged under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
       <ul class="sources">
         <li><a href="assets/crack-1.jpg">Cracked concrete 1</a></li>

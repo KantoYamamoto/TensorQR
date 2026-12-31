@@ -1,4 +1,5 @@
 import {readQR} from "./qr/read.js";
+import {size} from "./catalog.js";
 import {resize} from "./resize.js";
 import * as objects from "./objects/model.js";
 import * as legacy from "./legacy/model.js";
@@ -49,19 +50,18 @@ export function reader(onScan) {
     $("answer").dataset.kind = kind;
     if ($("answer").textContent !== label) $("answer").textContent = label;
   }
-  function activate(next, scanned = false) {
+  function activate(next, row, scanned = false) {
     active = next;
     $("warning").textContent = "";
     const {name, description, full} = active.model;
-    $("classifier").textContent = [scanned ? "Scanned QR" : "", name, description, active.length + " B"].filter(Boolean).join(" · ");
+    $("classifier").textContent = [scanned ? "Scanned QR" : "", name, description, size(row ?? active)].filter(Boolean).join(" · ");
     $("view").classList.toggle("full", !!full);
     $("message").textContent = stream ? "Show an object to classify it, or scan another Research QR." : "";
     predict(!stream && photo ? draw(photo) : null);
   }
   function scan(bytes) {
     const next = decode(bytes);
-    onScan(bytes);
-    activate(next, true);
+    activate(next, onScan(bytes), true);
   }
   function tick() {
     if (!stream) return;

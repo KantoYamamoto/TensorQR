@@ -39,19 +39,32 @@ for (const engine of [chromium,webkit]) {
     await page.click('[data-target="hotdog"]'); await waitText("#accuracy","89.75%");
     await page.click('[data-target="food"]'); await waitText("#accuracy","77.86%");
     const food = await download("#download");
+    await waitText("#classifier","493 chars");
     await page.click("#samples button:nth-child(7)");
     await waitText("#answer","Curry");
+    await page.goto(url+"#banana/compact/20");
+    await waitText("#note","size and predictions stayed the same");
+    await page.goto(url+"#mug/compact/11");
+    await waitText("#note","shorter encoding");
+    await page.goto(url+"#hotdog/refit/20");
+    await waitText("#note","Final fit · V1 uses 32 × 32 px");
+    await page.goto(url+"#hotdog/fine/20");
+    await waitText("#note","First fit · V1 uses 32 × 32 px");
     await page.goto(url+"#mug/revised/5");
     await waitText("#size","V16-M");
-    for(const width of [320,375,390,600,768,1280]){
+    for(const width of [320,375,390,431,481,600,768,1280]){
       await page.setViewportSize({width,height:850});
       await noOverflow();
+      assert.ok(await page.locator("header .brand").evaluate(brand => brand.scrollWidth <= brand.clientWidth),
+        "Logo must fit beside the navigation at " + width + " px");
       if(width===375) { await page.evaluate(()=>window.scrollTo(0,0));await shot("mobile"); }
     }
     for(const [buffer,label] of [[food,"Food & drink"],[banana,"Banana"],[mug,"Mug"]]){
       const [fc] = await Promise.all([page.waitForEvent("filechooser"),page.click("#scan")]);
       await fc.setFiles({name:"test.png",mimeType:"image/png",buffer});
       await waitText("#classifier","Scanned QR · "+label);
+      const size = (await page.innerText("#size")).split(" · ").at(-1);
+      assert.ok((await page.innerText("#classifier")).endsWith(size));
       assert.equal(await page.innerText("#warning"),"");
     }
     await page.addInitScript(()=>{

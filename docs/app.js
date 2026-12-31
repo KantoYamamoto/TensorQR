@@ -601,7 +601,7 @@ $("#gallery-open").onclick = async () => {
   openDialog($("#gallery"));
   try {
     const items = await fetchGallery();
-    list.textContent = items.length ? "" : "No models yet. To add yours, choose Create QR and then Publish to gallery.";
+    list.textContent = items.length ? "" : "No models yet. To add yours, choose Create QR → Web link → Publish to gallery.";
     for (const {model, author, issueURL} of items) {
       const item = el("div", "gallery-item");
       const row = rowFor(model, "@" + author + " · " + predictionLabels(model).join(" / "));

@@ -43,7 +43,7 @@ export function setFieldModel(row) {
   $("#field-name").textContent = row.name;
   const crack = row.task === "crack";
   $("#field-positive").textContent = crack ? "Cracked concrete" : "Hex bolts";
-  $("#field-negative").textContent = crack ? "Clear concrete" : "Other fasteners";
+  $("#field-negative").textContent = crack ? "Uncracked concrete" : "Other fasteners";
 }
 
 $("#field-min-target").textContent = minimum(missLimit);

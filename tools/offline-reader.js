@@ -10,7 +10,8 @@ function classify() {
   const image = source.firstElementChild;
   if (!model || !image || image.readyState < 2) {
     label.textContent = "—";
-    $("#score").textContent = model ? "Point the camera at an object or open a photo." : "Load a TensorQR model to classify this photo.";
+    $("#score").textContent = model ? "Point the camera at an object or open a photo."
+      : image ? "Load a TensorQR model to classify this photo." : "Load a model, then point the camera at an object or open a photo.";
     return;
   }
   const result = predict(model, pixels(image));
@@ -22,6 +23,7 @@ function classify() {
 
 function loadModel(text) {
   model = modelFromText(text);
+  source.dataset.hint = "Start the camera or open a photo";
   $("#model-name").textContent = model.name;
   $("#reader").open = false;
   $("#code-input").value = error.textContent = "";

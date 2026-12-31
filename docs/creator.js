@@ -37,7 +37,7 @@ export function setupCreator(dialog, onCreated) {
             <label>Maybe threshold
               <input name="maybeThreshold" type="number" step="any" aria-describedby="creator-maybe-help" required disabled>
             </label>
-            <p class="hint" id="creator-maybe-help">Scores between the two thresholds show “maybe”.</p>
+            <p class="hint" id="creator-maybe-help">Scores above this value and up to the main threshold show “maybe”.</p>
           </div>
         </div>
       </fieldset>
@@ -121,7 +121,7 @@ export function setupCreator(dialog, onCreated) {
     example.textContent = multiple ? "Load Food & drink example" : "Load Curry example";
     form.querySelector("#weights-help").textContent = multiple
       ? "Base64 F5 weights with labels A, B, C and D."
-      : "Base64 weights from a single-target model.";
+      : "Base64 weights from a TensorQR feature bank or C1 CNN.";
     updateSize();
   }
 

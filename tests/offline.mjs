@@ -124,6 +124,7 @@ try {
   assert.equal(await reader.textContent("#model-name"), "No model loaded");
   await reader.setInputFiles("#photo-file", "docs/examples/food.png");
   await reader.getByText("Food & drink", { exact: true }).waitFor();
+  assert.match(await reader.locator("#source").evaluate(el => getComputedStyle(el, "::before").content), /open a photo/);
   await reader.setInputFiles("#photo-file", "docs/assets/sample-10.jpg");
   await reader.getByText("Ramen", { exact: true }).waitFor();
   await reader.setInputFiles("#photo-file", { name: "tea.png", mimeType: "image/png", buffer });

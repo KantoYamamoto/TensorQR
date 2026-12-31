@@ -61,7 +61,7 @@ header span, p, label { color: #5f706b; font-size: 14px; }
 header span { margin-left: auto; }
 main { display: grid; margin-block: 26px; grid-template-columns: 1.1fr 1fr; gap: 36px; align-items: center; }
 #source { display: grid; place-items: center; background: #f2f6f4; border-radius: 20px; overflow: hidden; aspect-ratio: 1; }
-#source:empty::before { content: "Scan a TensorQR code"; font-weight: 600; }
+#source:empty::before { content: attr(data-hint); font-weight: 600; }
 #source img, video { width: 100%; height: 100%; object-fit: cover; min-height: 0; }
 section { min-width: 0; overflow-wrap: anywhere; }
 h2 { font-size: 20px; font-weight: 600; }
@@ -86,7 +86,7 @@ textarea { display: block; margin: 8px 0; }
 <body>
 <header><img width="34" height="34" src="${logo}" alt=""><h1>TensorQR</h1><span>Offline reader</span></header>
 <main>
-  <div id="source"></div>
+  <div id="source" data-hint="Scan a TensorQR code"></div>
   <section>
     <h2 id="model-name">No model loaded</h2>
     <strong id="label" aria-live="polite">—</strong>
@@ -97,7 +97,7 @@ textarea { display: block; margin: 8px 0; }
       <input type="file" id="photo-file" accept="image/*" hidden>
     </div>
     <p id="error" role="alert"></p>
-    <p>All processing stays on this device. You can open a saved QR image if the camera is unavailable.</p>
+    <p>Use a model code from Playground or Create QR. You can open a saved QR image if the camera is unavailable. All processing stays on this device.</p>
     <details id="reader">
       <summary>Paste code</summary>
       <form id="paste">

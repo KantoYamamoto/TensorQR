@@ -246,9 +246,11 @@ for (const engine of [chromium, webkit]) {
       if (category === "banana") await prediction("Banana");
       assert.equal(await page.getAttribute("#raw", "href"), "data:application/octet-stream;base64," + model, id);
     }
-    await task("banana");
-    await page.click("#use-web");
-    await page.waitForFunction(() => document.querySelector("#model-open .current-name")?.textContent === "Banana");
+    for (const [key, name] of [["food", "Food & drink"], ["crack", "Crack"], ["bolt", "Hex bolt"], ["banana", "Banana"]]) {
+      await page.goto(url + "#" + key);
+      await page.click(".use-web:visible");
+      await page.waitForFunction(expected => document.querySelector("#model-open .current-name")?.textContent === expected, name);
+    }
     await page.goto(base.href);
     await page.waitForFunction(() => document.querySelector("#model-open .current-name")?.textContent === "Curry");
     await page.setInputFiles("#photo-file", { name: "banana.png", mimeType: "image/png", buffer: bananaQR });

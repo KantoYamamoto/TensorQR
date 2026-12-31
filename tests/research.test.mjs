@@ -56,3 +56,19 @@ test("The chart uses actual versions, and export retains every trial", () => {
   assert.equal(groups.food[0].rows.length,10);
   assert.throws(()=>decode(new TextEncoder().encode("https://example.org")));
 });
+
+test("Both 96 px Hot dog runs reuse the 32 px full-frame model at V1", () => {
+  const versionOne = id => groups.hotdog.find(s => s.id === id).rows.find(r => r.version === 1);
+  const {code} = versionOne("full");
+  const {model} = decode(payload(data.weights[code]));
+  assert.equal(model.side, 32);
+  assert.equal(model.full, true);
+  for (const id of ["refit", "fine"]) {
+    assert.equal(versionOne(id).code, code);
+    const run = groups.hotdog.find(s => s.id === id);
+    for (const row of run.rows) {
+      const {side} = decode(payload(data.weights[row.code])).model;
+      assert.ok(csv.includes(`Hot dog,${run.label},V${row.version} uses ${side} × ${side} px,`));
+    }
+  }
+});

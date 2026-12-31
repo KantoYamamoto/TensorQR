@@ -2,7 +2,7 @@ import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { curry, hotdog, sushi, cat, mug, food, crack, bolt } from "../docs/presets.js";
-import { modelURL } from "../docs/qr.js";
+import { modelURL, qrVersion } from "../docs/qr.js";
 import {
   createTarget, createFour, defaultMaybeThreshold, encodeModel, modelFromText, modelHash, modelSize
 } from "../docs/compact.js";
@@ -507,9 +507,12 @@ try {
   for (const [id, model] of Object.entries(samples)) {
     const section = page.locator("section#" + id);
     assert.equal(await section.locator("h2 .model-art").textContent(), emoji[id]);
+    const version = qrVersion(encodeModel(model));
+    const spec = await section.locator("[data-model-spec]").textContent();
+    assert.ok(spec.startsWith(modelSize(model) + " bytes · V" + version + "-M"));
+    if (model.threshold !== undefined) assert.ok(spec.includes("above " + model.threshold + " "));
     if (id === "crack" || id === "bolt") {
       assert.ok(await section.locator('a[href="embedded.html#' + id + '"]').count());
-      assert.ok((await section.locator("[data-model-spec]").textContent()).includes(modelSize(model) + " bytes"));
     }
     const src = new URL("examples/" + id + ".png", base).href;
     const tryModel = section.locator(".try-model");
@@ -528,6 +531,8 @@ try {
     await section.locator(".sample-code").click();
     await checkImage(src);
     assert.equal(await viewer.locator("h2").innerText(), model.name);
+    const width = await viewer.locator("img").evaluate(img => img.clientWidth);
+    assert.equal(width % (17 + 4 * version + 8), 0, "Whole QR modules for " + model.name);
     const index = codes.indexOf(src);
     await page.keyboard.press("ArrowLeft");
     await checkImage(codes.at(index - 1));
@@ -550,6 +555,9 @@ try {
   await page.goto(new URL("credits.html?from=demo#food", base).href, {waitUntil:"commit"});
   await page.waitForURL(new URL("playground.html?from=demo#food", base).href);
   assert.equal(await page.innerText("h1"), "Playground");
+  await page.waitForSelector("#food details[open]");
+  await page.goto(new URL("playground.html?from=demo#curry", base).href);
+  await page.waitForSelector("#curry details[open]");
   assert.deepEqual(errors,[]);
   console.log("PASS · camera-free sample photos, live thumbnail, photos and QR files, creation, sharing, gallery, offline Playground");
 } finally {

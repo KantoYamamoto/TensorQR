@@ -4,7 +4,7 @@
 
 Point your camera at an object to classify it. Point it at a TensorQR code to switch classifiers, then keep using the same camera. Your photos stay on your device.
 
-Each model fits in **80 bytes or less**, including all trained weights, labels and thresholds. **Model data** QR codes use Version 5 or smaller with error correction M. Once the reader is on your device, it can switch models offline. The QR reader, writer and classifiers run in plain JavaScript without external libraries.
+Models for the main app fit in **80 bytes or less**, including all trained weights, labels and thresholds. **Model data** QR codes use Version 5 or smaller with error correction M. Once the reader is on your device, it can switch models offline. The main app’s QR reader, writer and classifiers run in plain JavaScript without external libraries. Research and Embedded have their own readers for experimental formats and larger models.
 
 ## Try it
 
