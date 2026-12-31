@@ -172,6 +172,10 @@ document.body.insertAdjacentHTML("beforeend", `
 <dialog id="help" aria-labelledby="help-title">
   <div class="dialog-head"><h2 id="help-title">How it works</h2><button class="icon-btn close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#X"/></svg></button></div>
   <div class="dialog-body stack">
+    <figure class="technical-video">
+      <video controls playsinline muted preload="none" poster="assets/tensorqr-technical.jpg" src="assets/tensorqr-technical.mp4" aria-labelledby="video-title"></video>
+      <figcaption><span id="video-title">From QR code to prediction · 45 s</span><a href="assets/tensorqr-technical.mp4" download>Save MP4</a></figcaption>
+    </figure>
     <p>Models for the main TensorQR app fit in 80 bytes or less, including labels, settings and trained weights. Your browser classifies photos locally. Crack and Hex bolt use small convolutional neural networks (CNNs). The other built-in models use color, edges and texture.</p>
     <p><strong>Offline use.</strong> <span data-offline-status role="status">Preparing this browser for offline use…</span> For a device without internet, <a href="offline.html" download="TensorQR.html">download the offline reader</a> and transfer the HTML file.</p>
     <p><strong>Try a model.</strong> Select ${isSamplesPage ? 'a sample photo' : 'Start camera'} or choose Open photo. The 32 × 32 preview shows the model input. Tap the score for details or the model name to switch models.</p>

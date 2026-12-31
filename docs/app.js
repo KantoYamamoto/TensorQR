@@ -109,6 +109,7 @@ function openDialog(dialog) {
 }
 all(".close").forEach(button => button.onclick = () => button.closest("dialog").close());
 $("#help-open").onclick = () => openDialog($("#help"));
+$("#help").addEventListener("close", () => $("#help video").pause());
 const prepareCreator = setupCreator($("#creator"), model => {
   activate(model, { save: true });
   const four = model.kind === "linear4";
