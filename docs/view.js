@@ -93,7 +93,6 @@ document.body.insertAdjacentHTML("beforeend", `
 </main>
 <footer class="wrap">
   <span><svg class="icon" aria-hidden="true"><use href="assets/icons.svg#Lock"/></svg>Photos stay on your device</span>
-  <p class="inspiration">Inspired by <a href="https://x.com/mattn_jp/status/2138089947425091821" target="_blank" rel="noopener noreferrer">@mattn_jp</a> and <a href="https://x.com/divamgupta/status/2137780964273316250" target="_blank" rel="noopener noreferrer">@divamgupta</a> on X</p>
   <a href="research.html">Research</a>
   <a href="embedded.html">Embedded</a>
   <button id="help-open" aria-haspopup="dialog">How it works</button>

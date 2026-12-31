@@ -57,7 +57,7 @@ try {
   const positive = await color("#label");
   assert.equal(await page.isChecked("#maybe"), false);
   assert.equal(await page.getAttribute("html", "lang"), "en");
-  assert.equal(await page.locator('footer a[href^="https://x.com/"]').count(), 2);
+  assert.doesNotMatch(await page.innerText("footer"), /inspired by/i);
   assert.equal(await page.locator("#creator input[type=file], #creator [role=tab]").count(), 0);
   assert.equal(await page.locator("#creator [name=weights]").count(), 1);
   assert.equal(await page.locator("#photos button").count(), photoCounts.samples);
@@ -416,6 +416,8 @@ try {
   await page.waitForURL(new URL("playground.html", base).href);
   assert.equal(await page.title(), "TensorQR Playground");
   assert.equal(await page.innerText("h1"), "Playground");
+  assert.equal(await page.locator('#curry details a[href="https://x.com/mattn_jp/status/2138089947425091821"]').count(), 1);
+  assert.equal(await page.locator('#hotdog details a[href="https://x.com/divamgupta/status/2137780964273316250"]').count(), 1);
   assert.deepEqual(await page.locator("header nav a").allInnerTexts(), ["Research", "Embedded", "Camera"]);
   assert.equal(await page.getAttribute("header nav a:first-child","href"),"research.html");
   assert.equal(await page.getAttribute("html", "lang"), "en");

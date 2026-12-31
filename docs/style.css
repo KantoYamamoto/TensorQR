@@ -152,11 +152,8 @@ footer span { gap: 6px; margin-right: auto; }
 footer a { text-decoration: none; color: inherit; }
 footer .icon { width: 15px; height: 15px; }
 footer a, footer button { padding-block: 8px; }
-.inspiration { margin-right: auto; }
-.inspiration a { color: var(--accent); font-weight: 550; }
 @media (max-width: 940px) {
   footer.wrap { flex-wrap: wrap; row-gap: 0; }
-  .inspiration { width: 100%; margin-top: 5px; order: 1; text-align: center; }
 }
 
 /* Model picker and saved models */
@@ -314,7 +311,6 @@ details[open] summary::after { content: "−"; }
   .model-row { padding-inline: 9px; gap: 9px; }
   #score-open { font-size: 13px; }
   #label { font-size: 8vw; }
-  .inspiration { font-size: 12px; }
 }
 
 @media (max-width: 480px) {
