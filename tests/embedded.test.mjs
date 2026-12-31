@@ -28,7 +28,11 @@ const measurements = {
   "crack-edge": [3, 38, 466, 192],
   "bolt-edge":  [3, 41, 466, 192],
   "crack-lines": [1, 11, 238, 56],
-  "bolt-rings":  [2, 26, 270, 48]
+  "bolt-rings":  [2, 26, 270, 48],
+  "crack-diagonal": [1, 8, 114, 20],
+  "bolt-strips": [1, 13, 108, 20],
+  "crack-bands": [1, 11, 100, 20],
+  "bolt-bands": [1, 11, 100, 20]
 };
 
 const binaryMatrices = {
@@ -41,7 +45,11 @@ const binaryMatrices = {
   "crack-edge": [[3538, 16], [27, 3904]],
   "bolt-edge": [[70, 3], [1, 21]],
   "crack-lines": [[3540, 14], [20, 3911]],
-  "bolt-rings": [[71, 2], [0, 22]]
+  "bolt-rings": [[71, 2], [0, 22]],
+  "crack-diagonal": [[3527, 27], [21, 3910]],
+  "bolt-strips": [[69, 4], [0, 22]],
+  "crack-bands": [[3502, 52], [141, 3790]],
+  "bolt-bands": [[63, 10], [5, 17]]
 };
 
 test("Embedded reports separate measurements for food, banana and both inspection tasks", () => {
@@ -73,8 +81,26 @@ const expected = {
   "banana-one": [0, 0, 1, 1, 1, 1, 0], "banana-int": [0, 0, 1, 0, 1, 0, 0],
   "crack-cnn": [1, 1, 1, 1, 1, 0, 0], "crack-edge": [1, 1, 1, 1, 1, 0, 0],
   "bolt-cnn": [0, 0, 0, 0, 0, 0, 1], "bolt-edge": [0, 0, 0, 0, 0, 1, 1],
-  "crack-lines": [1, 1, 1, 1, 1, 0, 0], "bolt-rings": [0, 0, 0, 0, 0, 1, 1]
+  "crack-lines": [1, 1, 1, 1, 1, 0, 0], "bolt-rings": [0, 0, 0, 0, 0, 1, 1],
+  "crack-diagonal": [0, 1, 1, 0, 1, 0, 0], "bolt-strips": [0, 0, 0, 1, 0, 1, 1],
+  "crack-bands": [0, 0, 1, 1, 1, 0, 0], "bolt-bands": [1, 1, 0, 0, 0, 1, 1]
 };
+
+test("Both inspection tasks fit the 124 B budget individually and together with Bands", () => {
+  const row = id => models.find(m => m.id === id);
+  const length = m => Buffer.from(m.model, "base64").length;
+  for (const [id, label] of [["crack-diagonal", "Crack"], ["bolt-strips", "Hex bolt"]]) {
+    const m = row(id);
+    assert.ok(m.code + length(m) <= 124);
+    assert.equal(Buffer.from(m.model, "base64").toString("ascii", 1, 1 + label.length), label);
+  }
+  const crack = row("crack-bands"), bolt = row("bolt-bands");
+  assert.equal(crack.engine, bolt.engine);
+  assert.equal(crack.code, bolt.code);
+  assert.ok(crack.code + length(crack) + length(bolt) <= 124);
+  assert.equal(Buffer.from(crack.model, "base64")[0], 88);
+  assert.equal(Buffer.from(bolt.model, "base64")[0], 89);
+});
 
 test("The single-feature baseline reuses the exact V1 Banana QR from Research", () => {
   const {weights, sets} = JSON.parse(read("../research/results.json"));
@@ -119,9 +145,13 @@ for (const { id, task, engine = id, version, model } of models) {
       assert.equal(main.name, "Banana");
       assert.deepEqual(results, inputs.map(rgb => predict(main, rgb).index));
     }
-    if (engine === "inspection-lines" || engine === "inspection-rings") {
+    if (engine.startsWith("inspection-") && engine !== "inspection-cnn" && engine !== "inspection-edge") {
       assert.equal(tq_predict(address, bytes.length - 1, image), -1);
       assert.equal(tq_predict(address, bytes.length + 1, image), -1);
+      assert.equal(tq_predict(0, bytes.length, image), -1);
+      assert.equal(tq_predict(address, bytes.length, 0), -1);
+    }
+    if (engine === "inspection-lines" || engine === "inspection-rings") {
       ram[address + 1] = 0;
       assert.equal(tq_predict(address, bytes.length, image), -1);
       ram[address + 1] = bytes[1];

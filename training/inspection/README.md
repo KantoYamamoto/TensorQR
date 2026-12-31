@@ -1,23 +1,27 @@
 # Visual inspection with a model QR
 
-Try [Crack](https://kantoyamamoto.github.io/TensorQR/playground.html#crack) on a close-up of concrete or [Hex bolt](https://kantoyamamoto.github.io/TensorQR/playground.html#bolt) on a single fastener head viewed from above. Each task has a CNN that works in the main app and Embedded, plus two smaller classifiers for [Embedded](../../embedded/README.md#visual-inspection). All run locally on 32 × 32 RGB crops.
+Try [Crack](https://kantoyamamoto.github.io/TensorQR/playground.html#crack) on a close-up of concrete or [Hex bolt](https://kantoyamamoto.github.io/TensorQR/playground.html#bolt) on a single fastener head viewed from above. Each task has a CNN that works in the main app and Embedded, plus four smaller classifiers for [Embedded](../../embedded/README.md#visual-inspection). All run locally on 32 × 32 RGB crops.
 
 These demos classify the whole crop. They cannot locate or measure a crack, assess structural safety, count parts or check whether a bolt is tight. Review the photos yourself and evaluate on images from the intended camera, site and lighting before using a classifier in a workflow.
 
 ## Test results
 
-Each group of three uses identical test crops with Maybe off. Balanced accuracy gives equal weight to finding targets and rejecting other images. A miss means the model rejected a target. A false alarm means it marked another image as the target.
+Each group of five uses identical test crops with Maybe off. Balanced accuracy gives equal weight to finding targets and rejecting other images. A miss means the model rejected a target. A false alarm means it marked another image as the target.
 
 | Target | Model | QR | Correct | Accuracy | Balanced accuracy | Misses | False alarms |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | Crack | CNN | 75 B · V5-M | 7,389/7,485 | 98.72% | 98.70% | 39/3,931 | 57/3,554 |
 | Crack | Edges | 38 B · V3-M | 7,442/7,485 | 99.43% | 99.43% | 27/3,931 | 16/3,554 |
 | Crack | Lines | 11 B · V1-M | 7,451/7,485 | 99.55% | 99.55% | 20/3,931 | 14/3,554 |
+| Crack | Diagonal | 8 B · V1-M | 7,437/7,485 | 99.36% | 99.35% | 21/3,931 | 27/3,554 |
+| Crack | Bands | 11 B · V1-M | 7,292/7,485 | 97.42% | 97.48% | 141/3,931 | 52/3,554 |
 | Hex bolt | CNN | 78 B · V5-M | 88/95 | 92.6% | 87.3% | 5/22 | 2/73 |
 | Hex bolt | Edges | 41 B · V3-M | 91/95 | 95.8% | 95.7% | 1/22 | 3/73 |
 | Hex bolt | Rings | 26 B · V2-M | 93/95 | 97.9% | 98.6% | 0/22 | 2/73 |
+| Hex bolt | Strips | 13 B · V1-M | 91/95 | 95.8% | 97.3% | 0/22 | 4/73 |
+| Hex bolt | Bands | 11 B · V1-M | 80/95 | 84.2% | 81.8% | 5/22 | 10/73 |
 
-Lines made nine fewer errors than Edges, including seven fewer misses. Rings made two fewer errors than Edges. Only 22 test crops contain hex bolts, so one miss changes recall by about 4.5 percentage points. The thumbnails are separate from these tests. The third Crack thumbnail shows a fine crack that Lines misses.
+Lines made nine fewer errors than Edges, including seven fewer misses. Rings made two fewer errors than Edges. Only 22 test crops contain hex bolts, so one miss changes recall by about 4.5 percentage points. The thumbnails are separate from these tests. Lines, Diagonal and Bands all miss the fine crack in the third Crack thumbnail. Bands also misses both demo hex bolts. See [Flash costs including inference code](../../embedded/README.md#visual-inspection).
 
 These are exploratory comparisons on reused test sets. We also tried a shared four-region classifier (7,442/7,485 and 89/95) and an earlier ring classifier (91/95). The final ring filter came from a separate search using grouped training folds. None of the test crops entered fitting. Independent photos from a new site or production line would provide a stronger estimate of generalization.
 
@@ -80,6 +84,24 @@ The [ring classifier](../../embedded/inspection-rings/predict.c) uses five conce
 
 The byte-mode QR holds ASCII `G`, eight printable label bytes, a signed 16-bit little-endian threshold in units of 1,024 and 15 signed bytes. The [trainer](../../embedded/inspection-rings/train.cpp) fits class-balanced logistic regression on standardized features and chooses an integer scale that minimizes squared deviation from its training scores. We used five folds grouped by source photograph to compare features and regularization. All crops from a given photo stay together. The quantized model scored 799/842 across the training folds (seed 1423) and 205/216 on the separate validation set after refitting on all 842 training crops.
 
+## Diagonal
+
+[Diagonal](../../embedded/inspection-diagonal/predict.c) walks the blue channel at strides of 31 and 33 pixels, wrapping around the 1,024-pixel buffer. Each odd stride visits every pixel once. The groups follow approximate diagonals, with some groups crossing a row or image boundary. In each group of eight, a vote requires twice the mean minus the minimum and maximum to exceed a learned cutoff. Both directions contribute to one count.
+
+The eight bytes are ASCII `Z`, the five bytes of `Crack`, contrast cutoff 14 and vote threshold 24. More than 24 votes means Crack. We compared channels, strides and group lengths on training and validation data. For the selected geometry, the [trainer](../../embedded/inspection-diagonal/train.cpp) searches 64 contrast cutoffs and 256 vote thresholds. It weights validation errors three times as heavily as training errors and penalizes the gap between misses and false alarms. Validation gave 40 misses and 30 false alarms on 5,616 crops.
+
+## Strips
+
+[Strips](../../embedded/inspection-strips/predict.c) measures three vertical strips on rows 8–23 of a centered head. It sums blue intensity on columns 18–25, red on columns 4–11 and absolute two-row differences in blue on columns 10–17. The score is 33 times the blue sum minus 16 times the red sum and 119 times the difference sum. A score above 13 × 1,024 predicts Hex bolt. The model can pick up the color of the hardware or lighting. Check the results under different illumination and part orientations.
+
+The 13 bytes are ASCII `Q`, eight target bytes, a signed threshold in units of 1,024 and three unsigned weight magnitudes. The [trainer](../../embedded/inspection-strips/train.cpp) uses the same [class-balanced logistic fit](../../embedded/inspection-fit.h) and source-photo grouping as Rings. Five-fold training predictions gave 754/842 correct. After refitting on all training crops, validation gave 197/216 correct.
+
+## Bands
+
+[Bands](../../embedded/inspection-bands/predict.c) splits the 32 × 32 image into four horizontal bands of eight rows. It sums green brightness in each band and counts rises above a learned contrast cutoff over a four-pixel distance. The comparison follows flat raster order across row boundaries and skips the final four pixels. The score combines the four brightness sums and four counts, with each count scaled by 128.
+
+Each 11-byte QR carries one target ID (`X` for Crack or `Y` for Hex bolt), a signed threshold in units of 4,096, the unsigned contrast cutoff, four signed count weights and four signed brightness weights. The [trainer](../../embedded/inspection-bands/train.cpp) fits balanced logistic regression and chooses a contrast cutoff from 20 to 64 in steps of four by the sum of training and validation balanced accuracies. Validation gave 5,399/5,616 correct for Crack and 176/216 for Hex bolt.
+
 ## Rebuild and evaluate
 
 Run from the repository root with Python 3, Pillow and a C/C++17 toolchain. Save the concrete ZIP mirror as `.work/cracks.zip`. The fastener script downloads its source images on the first run. Each record in the prepared files holds a binary label followed by 3,072 RGB bytes in row order.
@@ -90,7 +112,7 @@ python3 training/inspection/bolts/prepare.py .work/bolts --download
 python3 training/inspection/evaluate.py .work/cracks .work/bolts
 ```
 
-The evaluation script tests the six published models against the stored confusion matrices. To train new models from the prepared splits, run the following commands.
+The evaluation script tests the ten published models against the stored confusion matrices. To train new models from the prepared splits, run the following commands.
 
 ```sh
 clang++ -O3 -std=c++17 -ffp-contract=off training/inspection/train.cpp -o .work/fit
@@ -104,5 +126,12 @@ c++ -O3 -std=c++17 embedded/inspection-lines/train.cpp -o .work/fit-lines
 python3 embedded/inspection-rings/groups.py .work/bolts > .work/folds.txt
 clang++ -O2 -std=c++17 embedded/inspection-rings/train.cpp -o .work/fit-rings
 .work/fit-rings 'Hex bolt' .work/bolts/train32.bin .work/folds.txt > .work/bolt-rings.bin
+clang++ -O3 -std=c++17 embedded/inspection-diagonal/train.cpp -o .work/fit-diagonal
+.work/fit-diagonal .work/cracks/train32.bin .work/cracks/val32.bin > .work/crack-diagonal.bin
+clang++ -O3 -std=c++17 -ffp-contract=off embedded/inspection-strips/train.cpp -o .work/fit-strips
+.work/fit-strips 'Hex bolt' .work/bolts/train32.bin .work/folds.txt > .work/bolt-strips.bin
+clang++ -O3 -std=c++17 -ffp-contract=off embedded/inspection-bands/train.cpp -o .work/fit-bands
+.work/fit-bands Crack .work/cracks/train32.bin .work/cracks/val32.bin > .work/crack-bands.bin
+.work/fit-bands 'Hex bolt' .work/bolts/train32.bin .work/bolts/val32.bin > .work/bolt-bands.bin
 python3 training/inspection/evaluate.py .work/cracks .work/bolts --models .work
 ```

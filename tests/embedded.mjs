@@ -9,7 +9,8 @@ const asset = path => fileURLToPath(new URL("../docs/" + path, import.meta.url))
 const models = JSON.parse(readFileSync(asset("embedded/models.json"), "utf8"));
 const ids = ["current", "unary", "packed", "folded", "tiny",
   "banana-web", "banana-linear", "banana-one", "banana-int",
-  "crack-cnn", "bolt-cnn", "crack-edge", "bolt-edge", "crack-lines", "bolt-rings"];
+  "crack-cnn", "bolt-cnn", "crack-edge", "bolt-edge", "crack-lines", "bolt-rings",
+  "crack-diagonal", "bolt-strips", "crack-bands", "bolt-bands"];
 assert.deepEqual(models.map(row => row.id).sort(), ids.toSorted());
 
 for (const engine of [chromium, webkit]) {
@@ -102,8 +103,17 @@ for (const engine of [chromium, webkit]) {
       await task(key);
       await page.reload();
       const crack = key === "crack";
-      await selected(crack ? "crack-lines" : "bolt-rings");
-      assert.equal(await page.locator("#rows button[data-model]").count(), 3);
+      await selected(crack ? "crack-diagonal" : "bolt-strips");
+      assert.equal(await page.locator("#rows button[data-model]").count(), 5);
+      await prediction(label);
+      assert.match(await page.innerText("#stats"), crack ? /122 B Flash/ : /121 B Flash/);
+      assert.match(await page.innerText("#errors"), crack ? /Missed 21 of 3,931/ : /Missed 0 of 22/);
+      await row(key + "-bands").click();
+      assert.match(await page.innerText("#stats"), /111 B Flash/);
+      await page.selectOption("#copies", "2");
+      assert.match(await page.innerText("#stats"), /122 B Flash/);
+      await page.selectOption("#copies", "1");
+      await row(crack ? "crack-lines" : "bolt-rings").click();
       assert.match(await page.innerText("#stats"), crack ? /249 B Flash/ : /296 B Flash/);
       assert.match(await page.innerText("#errors"), crack ? /Missed 20 of 3,931/ : /Missed 0 of 22/);
       await page.selectOption("#copies", "2");
@@ -130,9 +140,8 @@ for (const engine of [chromium, webkit]) {
     await page.setInputFiles("#file", asset("research/banana.png"));
     await prediction("Banana");
 
-    // Browser download throttling can drop bursts of more than 20 files.
-    // Exercise Save QR for every model and Save model once per task.
-    const downloaded = new Set();
+    // Keep each download burst below the browser's 20-file limit.
+    // Each model's QR and raw link are checked, plus a binary download.
     let bananaQR;
     for (const { id, task: category, model } of models) {
       await task(category);
@@ -149,9 +158,8 @@ for (const engine of [chromium, webkit]) {
       assert.ok(await page.locator("#reference").isHidden());
       if (category === "banana") await prediction("Banana");
       assert.equal(await page.getAttribute("#raw", "href"), "data:application/octet-stream;base64," + model, id);
-      if (!downloaded.has(category)) {
+      if (id === "bolt-strips") {
         assert.deepEqual(await download("#raw", ".bin"), Buffer.from(model, "base64"), id);
-        downloaded.add(category);
       }
     }
     await task("banana");
@@ -164,7 +172,7 @@ for (const engine of [chromium, webkit]) {
     await page.setInputFiles("#photo-file", asset("research/banana2.png"));
     await page.waitForFunction(() => document.querySelector("#label")?.textContent === "Banana");
     assert.deepEqual(errors, []);
-    console.log(engine.name(), "Embedded · offline reload, layout, Flash totals, photos, 15 QR round trips and Banana in the main app OK");
+    console.log(engine.name(), "Embedded · offline reload, layout, Flash totals, photos, 19 QR round trips and Banana in the main app OK");
   } finally {
     await browser.close();
   }
